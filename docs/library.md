@@ -1,0 +1,56 @@
+# Template library
+
+The **Library** button opens a window with the tabs **My templates**, **Import** and **Export**. A template is a plain `.json` file – you can send it on, keep it as a backup or move it to another Home Assistant.
+
+## Export
+
+1. In the design select one or more objects (Shift / Ctrl + click adds more) and press **Export**, or on the **Export** tab pick **Whole card** (all views, states, settings, popup).
+2. Give the template a name, a description and tags.
+3. Press **Create the template**. Then download it as a file, copy it to the clipboard, or press **Save to My**.
+
+### Entities
+
+- For the **file**, entities are replaced with placeholders. The recipient picks their own on import. For each entity you can edit the name they will see. Sample values (state, attributes) help the preview look right even without their entities. Private attributes (location, entity picture, …) are not carried over.
+- **Save to My** keeps **your own entities** in the template, with no placeholders – when you insert it later, the entities are already yours.
+
+### Images
+
+Images from `/local/…` are embedded directly into the file (each max 400 kB, 2 MB in total). Larger ones stay as a link.
+
+## Import
+
+Drag a file into the window, paste the text, or paste an https address. Before inserting you see:
+
+- a **preview**,
+- the **entity selection** (replace the placeholders with your own entities),
+- **warnings**.
+
+You can add a card as a **new view**, insert it as **objects** into the current view (or into the selected group), or **replace** the whole card.
+
+You can also import YAML of a `layout-card` configuration.
+
+### Security
+
+`[[[ … ]]]` templates are JavaScript that runs in your browser with access to your Home Assistant, so review a foreign template first. The import window lists templates, actions (for example `lock.unlock`), external addresses and missing embedded cards. Import with templates requires your consent. The option **Import without JS templates and actions** removes them.
+
+## My templates
+
+My templates are stored per user in Home Assistant, so you see them on all your devices. One template can be at most about 3.5 MB. From My templates you can insert, preview or remove a template.
+
+## File format
+
+A template file looks like this (shortened):
+
+```json
+{
+  "magic_cards_template": 1,
+  "type": "object",
+  "meta": { "id": "author/name", "name": "Name", "description": "", "author": "", "version": "1.0.0", "tags": [] },
+  "slots": [ { "id": "s1", "domain": "light", "label": "Light" } ],
+  "assets": [],
+  "requires": { "custom_cards": [] },
+  "payload": { "objects": [] }
+}
+```
+
+`type` is `object` or `card`. Placeholders in the payload look like `@slot:s1@`.

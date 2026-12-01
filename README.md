@@ -1,1 +1,97 @@
-# magic-cards
+# Magic Cards
+
+[![hacs_badge](https://img.shields.io/badge/HACS-Custom-orange.svg)](https://github.com/hacs/integration)
+[![Validate](https://github.com/filipjurik/magic-cards/actions/workflows/validate.yml/badge.svg)](https://github.com/filipjurik/magic-cards/actions/workflows/validate.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+
+**Magic Cards** is a visual (WYSIWYG) card designer for Home Assistant. You build a card from objects – rectangles, texts, icons, images, sliders, gauges, graphs, switches, keypads and more – place them freely on a canvas, style them, and bind them to your entities. No YAML and no JavaScript are needed, although both are available when you want them.
+
+It is a standalone card: it does not depend on `custom:button-card` or any other card.
+
+<!-- Screenshots: add images to docs/images/ and reference them here, e.g.
+![Magic Cards editor](docs/images/editor.png) -->
+
+## Features
+
+- **Visual editor** – drag, resize, group and align objects on a canvas; undo / redo; multi-select; copy / paste; a layer list with drag-and-drop ordering, collapsible groups and hide / lock switches.
+- **Many object kinds** – rectangle, text, icon, image, embedded card, buttons, slider, select, group, song lyrics, graph, gauge, camera, switch, keypad, view switcher.
+- **States** – change the look of an object (or the whole card) according to an entity state, without writing templates.
+- **Templates** – use `[[[ JavaScript ]]]` templates in almost any field, or build them by clicking with the built-in **Template helper**.
+- **Actions** – toggle, more-info, navigate, URL, call service (with a guided service helper), switch view, open popup, lock card, keypad key.
+- **Views** – several screens in one card, with a view switcher and swipe / slide / fade transitions.
+- **Grid layout** – a visual grid designer so cards adapt to the dashboard width.
+- **Light and dark theme** – design the card once and store only the differences for the other theme.
+- **Popups** – any card can be a popup (a window or a drawer) opened from another card, an automation or a service call.
+- **Card lock** – lock a card with a PIN after a period of inactivity, with your own lock screen and keypad.
+- **Template library** – export objects or whole cards as `.json`, import them elsewhere, keep your own templates in **My templates**.
+
+## Installation
+
+### HACS (custom repository)
+
+1. In Home Assistant open **HACS**.
+2. Open the menu (three dots, top right) → **Custom repositories**.
+3. Paste `https://github.com/filipjurik/magic-cards`, choose the type **Dashboard** (called *Lovelace* in older HACS versions) and click **Add**.
+4. Find **Magic Cards** in HACS and click **Download**.
+5. Reload the browser page (Ctrl + F5).
+
+HACS registers the dashboard resource for you.
+
+### Manual installation
+
+1. Download the contents of the [`dist`](dist) folder.
+2. Copy all `.js` files into `/config/www/community/magic-cards/` (keep them together in one folder – the main file loads the others from the same place).
+3. In Home Assistant go to **Settings → Dashboards → ⋮ → Resources** (turn on *Advanced mode* in your profile if you do not see it) and add:
+   - URL: `/local/community/magic-cards/magic-cards.js`
+   - Type: **JavaScript module**
+4. Reload the browser page (Ctrl + F5).
+
+## Quick start
+
+1. Edit a dashboard, click **Add card** and pick **Magic Cards**.
+2. In the editor click **Design**, add an object with the **+ …** buttons (for example **+ Rectangle** and **+ Text**), drag it where you want it and set its look in the settings next to the canvas.
+3. In the **Card** tab pick the entity of the card; objects without their own entity use it.
+4. Press **Save**.
+
+A longer walk-through is in [Getting started](docs/getting-started.md).
+
+## Documentation
+
+| Topic | What it covers |
+| --- | --- |
+| [Getting started](docs/getting-started.md) | The editor, your first card, card settings |
+| [Objects](docs/objects.md) | Every object kind and the shared settings |
+| [States and themes](docs/states-and-themes.md) | Card / object states, light and dark theme |
+| [Templates and the Template helper](docs/templates.md) | `[[[ ]]]` templates and the click-to-build helper |
+| [Actions](docs/actions.md) | Tap / double-tap / hold actions and the service helper |
+| [Layout: views, grid, devices](docs/layout.md) | Views, the grid designer, preview on devices |
+| [Popups](docs/popup.md) | Popup cards, opening a popup, the optional integration |
+| [Card lock and keypad](docs/lock-and-keypad.md) | PIN lock, custom lock screen, keypad key action |
+| [Template library](docs/library.md) | Export, import and My templates |
+| [Troubleshooting](docs/troubleshooting.md) | Common problems and fixes |
+
+## Optional companion: Magic Cards Popup integration
+
+The popup feature of the card works on its own. If you want to open popups from **automations and scripts** with the service `magic_cards_popup.open`, install the optional integration [magic-cards-popup](https://github.com/filipjurik/magic-cards-popup). See [Popups](docs/popup.md).
+
+## Files in this repository
+
+| File | Purpose |
+| --- | --- |
+| `dist/magic-cards.js` | The card and the editor (the file registered as a dashboard resource) |
+| `dist/magic-cards-popup.js` | Popup engine (loaded together with the card) |
+| `dist/magic-cards-template.js` | Template helper (loaded when the editor needs it) |
+| `dist/magic-cards-action.js` | Service helper for the *Call service* action |
+| `dist/magic-cards-grid.js` | Grid designer |
+| `dist/magic-cards-help.js` | In-editor help |
+| `dist/magic-cards-library.js` | Template library (export / import / My templates) |
+
+You only register `magic-cards.js`; it loads the others from the same folder when they are needed.
+
+## Support
+
+Found a bug or have an idea? Please open an [issue](https://github.com/filipjurik/magic-cards/issues). Include your Home Assistant version, the browser, and the card configuration (**Show code editor** in the card editor).
+
+## License
+
+[MIT](LICENSE)
