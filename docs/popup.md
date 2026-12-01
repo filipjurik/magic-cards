@@ -7,6 +7,8 @@ Magic Cards includes a popup engine. It is loaded together with the card, so no 
 1. In the **Card** tab tick **This card is a popup** and enter a **name**. The card is hidden on the dashboard (you can turn that off with *Hide card on dashboard*).
 2. In the **Popup settings** set the window: size, position, animation, background, closing and who may see it. The content of the window is always this card. If you do not enter a width and height, they are taken from the card.
 
+![A popup on the dashboard](images/popup-result.png)
+
 ## Opening a popup
 
 - **From a Magic Cards object**: set the action to **Open popup** and pick the name (optionally the view to open on).
@@ -40,6 +42,8 @@ Magic Cards includes a popup engine. It is loaded together with the card, so no 
 - **From JavaScript**: `window.MagicCardsPopup.open({ id: 'kitchen' })`, `window.MagicCardsPopup.close()`, `window.MagicCardsPopup.names()`.
 
 ## The separate popup card
+
+![Popup card editor](images/popup-editor.png)
 
 The card `custom:magic-cards-popup` is a popup with a whole dashboard, a URL or any other card as the content (instead of a Magic Cards design). Its main options:
 

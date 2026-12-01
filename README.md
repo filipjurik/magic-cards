@@ -8,8 +8,19 @@
 
 It is a standalone card: it does not depend on `custom:button-card` or any other card.
 
-<!-- Screenshots: add images to docs/images/ and reference them here, e.g.
-![Magic Cards editor](docs/images/editor.png) -->
+## Screenshots
+
+The editor with a gauge on a photo background, designed in the dark theme (left: the editor, right: the card on the dashboard):
+
+![Magic Cards editor in the dark theme](docs/images/editor-dark-theme.png)
+
+Objects on the canvas – a gauge and switches with a custom look:
+
+![Objects on the canvas](docs/images/editor-canvas.png)
+
+The layer list and the settings of the selected object:
+
+![Layer list and object settings](docs/images/editor-settings.png)
 
 ## Features
 
