@@ -1,20 +1,21 @@
 /*!
- * magic-cards-action  (v1.5.0) – súčasť balíka Magic Cards
- * Pomocník pre akciu „Zavolať službu“ (Magic Cards).
- *   1) vyber doménu a službu – zoznam sa načíta z Home Assistanta (hass.services)
- *   2) pomocník ponúkne všetky polia služby (názov, popis, povinné, typ podľa selectora: áno/nie, číslo, výber, entita, text, JSON…)
- *   3) každé pole môže byť pevná hodnota, hodnota objektu Výber, stav alebo atribút entity, JSON alebo vlastná šablóna [[[ ]]]
- * Hodnoty šablón sa zisťujú až v okamihu kliknutia – karta šablóny v dátach vyhodnotí pri spustení akcie.
+ * magic-cards-action  (v1.5.0) – part of the Magic Cards bundle
+ * Helper for the "Call service" action (Magic Cards).
+ *   1) pick a domain and a service – the list is loaded from Home Assistant (hass.services)
+ *   2) the helper offers all service fields (name, description, required, type by selector: yes/no, number, select, entity, text, JSON…)
+ *   3) each field can be a fixed value, the value of a Select object, a state or an entity attribute, JSON or a custom template [[[ ]]]
+ * Template values are determined only at click time – the card evaluates the templates in the data when the action runs.
  *
- * Použitie:  McdActionHelper.open({
- *   parent,      // element, do ktorého sa vloží <dialog> (napr. shadowRoot editora)
- *   hass,        // objekt hass
- *   service,     // napr. 'media_player.play_media' (môže byť prázdne)
- *   data,        // uložené dáta akcie
- *   selects,     // [{ id, name, entity, pairs: [[hodnota, názov], …] }] – objekty Výber na karte
- *   entity,      // entita objektu (pre „stav / atribút“ bez vlastnej entity, náhľad a doménu navrchu)
- *   target,      // uložený cieľ akcie { entity_id } (prázdne = zdedená entita); použije sa aj pri TESTe
- *   onApply(data, service, target) })   // target = { entity_id } alebo null (zdedená entita)
+ * Usage:  McdActionHelper.open({
+ *   parent,      // the element the <dialog> is inserted into (e.g. the editor's shadowRoot)
+ *   hass,        // the hass object
+ *   service,     // e.g. 'media_player.play_media' (may be empty)
+ *   data,        // the saved action data
+ *   selects,     // [{ id, name, entity, pairs: [[value, name], …] }] – Select objects on the card
+ *   entity,      // the object entity (for "state / attribute" without its own entity, the preview and the domain on top)
+ *   target,      // the saved action target { entity_id } (empty = inherited entity); also used for the TEST
+ *   onApply(data, service, target) })   // target = { entity_id } or null (inherited entity)
+
  */
 (() => {
   'use strict';
@@ -33,7 +34,7 @@
   };
   const J = (v) => JSON.stringify(v);
   const DYN_RE = /^\s*\[\[\[([\s\S]*)\]\]\]\s*$/;
-  /* rovnaké vyhodnotenie ako v karte (náhľad toho, čo sa pošle) */
+  /* the same evaluation as in the card (a preview of what is sent) */
   function actData(d, hass, eid) {
     const st = (hass && hass.states) || {}, ent = eid ? st[eid] : undefined;
     const ev = (v) => {
@@ -44,7 +45,7 @@
     };
     return ev(d);
   }
-  /* polia služby z hass.services (aj vnorené sekcie, napr. „advanced_fields“); pole „media“ je len výber v UI – služba chce media_content_id + media_content_type */
+  /* service fields from hass.services (also nested sections, e.g. "advanced_fields"); the "media" field is only a UI selector – the service wants media_content_id + media_content_type */
   function svcFields(hass, svc) {
     const [d, s] = String(svc || '').split('.'), def = (((hass && hass.services) || {})[d] || {})[s];
     const out = [];
@@ -64,7 +65,7 @@
   }
   const selType = (sel) => { const t = Object.keys(sel || {})[0] || 'text'; return t; };
   const exTxt = (v) => (v === undefined || v === null ? '' : typeof v === 'string' ? v : J(v));
-  /* štýly (v shadowRoote editora sa uplatnia aj jeho vlastné) */
+  /* styles (in the editor's shadow root its own ones also apply) */
   const CSS = `dialog::backdrop{background:rgba(0,0,0,.5)}
 .ah{font-family:var(--paper-font-body1_-_font-family,Roboto,sans-serif)}
 .ah .tb{font:inherit;font-size:13px;cursor:pointer;border:1px solid var(--divider-color,#ccc);background:var(--card-background-color,#fff);color:var(--primary-text-color,#212121);border-radius:8px;padding:5px 10px;display:inline-flex;align-items:center;gap:4px}
@@ -83,7 +84,7 @@
 @media (max-width:560px){.ah .row{grid-template-columns:1fr 1fr}.ah .svc{grid-template-columns:1fr}}`;
   const KINDS = [['text', 'fixed value'], ['sel', 'value of the Select object'], ['state', 'entity state'], ['attr', 'entity attribute'], ['json', 'JSON (list, object)'], ['raw', 'custom template [[[ ]]]']];
 
-  /* ───── jednoduchý YAML (zápis a čítanie akcie v tvare ako v Home Assistante) ───── */
+  /* ───── simple YAML (writing and reading an action in the Home Assistant format) ───── */
   const yq = (s) => {
     s = String(s);
     if (s === '' || /^[\s]|[\s]$|^[-?:,\[\]{}#&*!|>'"%@`]|: | #|^(true|false|yes|no|on|off|null|~)$/i.test(s) || /^-?\d+(\.\d+)?$/.test(s) || /\n/.test(s)) return JSON.stringify(s);
@@ -148,10 +149,10 @@
     const parent = opts.parent || document.body, hass = opts.hass || { states: {}, services: {} }, apply = opts.onApply || (() => {});
     const sels = opts.selects || [], SEL = () => window.__mcdSel || {};
     let svc = opts.service || '';
-    /* cieľová entita: prázdne = zdedená entita objektu / karty */
+    /* target entity: empty = the inherited entity of the object / card */
     const t0 = opts.target && opts.target.entity_id; let tgtEnt = Array.isArray(t0) ? t0.join(', ') : (t0 || '');
     const tgtObj = () => { const v = String(tgtEnt || '').trim(); if (!v) return undefined; return { entity_id: /,/.test(v) && !/^\s*\[\[\[/.test(v) ? v.split(',').map((x) => x.trim()).filter(Boolean) : v }; };
-    /* domény zadaných entít – podľa nich sa ponúkajú len použiteľné služby */
+    /* domains of the entered entities – only the usable services are offered for them */
     const tgtDoms = () => { const v = String(tgtEnt || '').trim(); if (!v || /^\s*\[\[\[/.test(v)) return []; return [...new Set(v.split(',').map((x) => x.trim().split('.')[0]).filter((x) => x && hass.states && Object.keys(hass.states).some((id) => id.startsWith(x + '.'))))]; };
     const svcOk = (d, s) => {
       const D = tgtDoms(); if (!D.length) return true;
@@ -162,14 +163,14 @@
     };
     const entDom = String(opts.entity || '').split('.')[0];
     const uid = 'ah' + Math.random().toString(36).slice(2, 8);
-    /* riadok: { k, kind, v, oid, ent, attr, f (popis poľa), opt (nevyplnené pole služby) } */
+    /* row: { k, kind, v, oid, ent, attr, f (field description), opt (unfilled service field) } */
     const parse = (k, v, f) => {
       if (typeof v === 'string') {
         const m = /\/\*dv:([\s\S]*?)\*\//.exec(v); if (m) { try { return Object.assign({ k, f }, JSON.parse(m[1])); } catch (e) { /* */ } }
         if (DYN_RE.test(v)) return { k, f, kind: 'raw', v };
         return { k, f, kind: 'text', v };
       }
-      /* známe pole služby (áno/nie, číslo…) ostane ako pevná hodnota s vlastným ovládaním; neznáme ako JSON */
+      /* a known service field (yes/no, number…) stays as a fixed value with its own control; an unknown one as JSON */
       if (f && (typeof v === 'boolean' || typeof v === 'number')) return { k, f, kind: 'text', v: String(v) };
       return { k, f, kind: 'json', v: J(v) };
     };
@@ -177,7 +178,7 @@
     const data0 = opts.data || {};
     const fOf = (k) => info.fields.find((x) => x.k === k);
     rows = Object.keys(data0).filter((k) => !(k === 'media' && data0.media_content_id !== undefined)).map((k) => { const kk = k === 'media' ? 'media_content_id' : k; return parse(kk, data0[k], fOf(kk)); });
-    /* pri prvom otvorení sa ponúknu všetky polia služby (nevyplnené sa neposielajú) */
+    /* on first open all service fields are offered (unfilled ones are not sent) */
     const fillFields = () => info.fields.forEach((f) => { if (!rows.some((r) => r.k === f.k)) rows.push({ k: f.k, f, kind: 'text', v: '', opt: true }); });
     if (!rows.length) fillFields();
     const selVal = (oid) => {
@@ -207,7 +208,7 @@
       }
       return r.v;
     };
-    /* prázdna pevná hodnota sa neposiela */
+    /* an empty fixed value is not sent */
     const filled = (r) => String(r.k || '').trim() && !(r.kind === 'text' && String(r.v == null ? '' : r.v) === '');
     const build = () => { const d = {}; rows.forEach((r) => { if (filled(r)) d[r.k.trim()] = gen(r); }); return d; };
 
@@ -215,7 +216,7 @@
     const body = h('div', { style: 'padding:14px 16px' });
     const close = () => { try { dlg.close(); } catch (e) { /* */ } dlg.remove(); };
     const pre = h('pre'), warn = h('div', { class: 'warn' });
-    /* TEST: zavolá službu s aktuálnymi dátami (nič neukladá) a vypíše výsledok */
+    /* TEST: calls the service with the current data (saves nothing) and prints the result */
     const tres = h('span', { style: 'margin-right:auto;font-size:13px' });
     const testB = h('button', { class: 'tb', title: 'Call the service now – without saving', onclick: async () => {
       const [d, s] = String(svc || '').split('.');
@@ -227,7 +228,7 @@
       catch (e) { tres.style.color = 'var(--error-color,#db4437)'; tres.textContent = '✗ Error: ' + ((e && (e.message || e.code)) || String(e)); }
       finally { testB.disabled = false; }
     } }, h('ha-icon', { icon: 'mdi:play-circle-outline' }), 'TEST');
-    /* YAML akcie ako v Home Assistante (Vývojárske nástroje → Akcie): vygeneruje sa, alebo sa dá vložiť a načítať */
+    /* action YAML as in Home Assistant (Developer tools → Actions): it is generated, or it can be pasted and loaded */
     let yEval = true, yEdit = false;
     const yTa = h('textarea', { spellcheck: 'false', style: 'min-height:130px' });
     const yMsg = h('span', { class: 'hint', style: 'margin-left:auto' });
@@ -271,7 +272,7 @@
     const inp = (val, ph, fn, list, type) => { const x = h('input', { type: type || 'text', value: val == null ? '' : val, placeholder: ph || '', list: list || null }); x.addEventListener('input', () => { fn(x.value); prev(); }); return x; };
     const sel = (opts2, cur, fn) => { const x = h('select', {}, opts2.map(([v, l]) => h('option', { value: v, selected: String(cur) === String(v) }, l))); x.addEventListener('change', () => { fn(x.value); prev(); }); return x; };
     const entList = h('datalist', { id: uid + '-ent' }, Object.keys(hass.states || {}).sort().map((i) => h('option', { value: i })));
-    /* editor pevnej hodnoty podľa typu poľa (selector) */
+    /* fixed value editor by field type (selector) */
     const fixedEd = (r) => {
       const f = r.f || {}, s = f.selector || {}, ty = selType(s), o = s[ty] || {}, ph = f.example !== undefined ? 'e.g. ' + exTxt(f.example) : (f.def !== undefined ? 'default: ' + exTxt(f.def) : 'hodnota');
       if (ty === 'boolean') return sel([['', '(do not send)'], ['true', 'yes (true)'], ['false', 'no (false)']], r.v || '', (v) => { r.v = v; });
@@ -289,22 +290,22 @@
     const domains = () => { const td = tgtDoms()[0] || entDom; return Object.keys(hass.services || {}).filter((d) => Object.keys(hass.services[d] || {}).some((s) => svcOk(d, s))).sort((a, b) => (a === td ? -1 : b === td ? 1 : 0) || a.localeCompare(b)); };
     const draw = () => {
       const [cd, cs] = String(svc || '').split('.');
-      /* výber domény a služby */
+      /* domain and service selection */
       const dSel = h('select', {}, h('option', { value: '' }, '— domain —'), domains().map((d) => h('option', { value: d, selected: d === cd }, d + ' (' + Object.keys(hass.services[d] || {}).filter((s) => svcOk(d, s)).length + ')')));
       const sList = cd && hass.services && hass.services[cd] ? Object.keys(hass.services[cd]).filter((s) => svcOk(cd, s) || s === cs).sort() : [];
       const sSel = h('select', {}, h('option', { value: '' }, cd ? '— service —' : '(pick a domain first)'), sList.map((s) => { const d = hass.services[cd][s] || {}; return h('option', { value: s, selected: s === cs, title: d.description || '' }, s + (d.name && d.name !== s ? ' – ' + d.name : '')); }));
       const setSvc = (nv) => {
         if (nv === svc) return; svc = nv; info = svcFields(hass, svc);
-        /* hodnoty polí s rovnakým kľúčom ostanú, ostatné nevyplnené polia sa nahradia poľami novej služby */
-        /* po zmene služby ostanú len vyplnené polia, ktoré má aj nová služba; ostatné sa zrušia */
+        /* values of fields with the same key stay, the other unfilled fields are replaced by the fields of the new service */
+        /* after a service change only the filled fields that the new service also has stay; the others are dropped */
         rows = info.def ? rows.filter((r) => filled(r) && fOf(r.k)).map((r) => Object.assign(r, { f: fOf(r.k), opt: false })) : [];
         fillFields(); draw();
       };
-      /* zmena domény: polia sa vynulujú (služba sa vyberá nanovo; ak má doména jedinú službu, vyberie sa sama) */
+      /* domain change: the fields are reset (the service is picked again; if the domain has a single service, it is picked automatically) */
       dSel.addEventListener('change', () => { const d = dSel.value; const list = d ? Object.keys(hass.services[d] || {}) : []; rows = []; svc = ''; info = svcFields(hass, ''); if (d && list.length === 1) setSvc(d + '.' + list[0]); else { svc = d ? d + '.' : ''; draw(); } });
       sSel.addEventListener('change', () => setSvc(cd + '.' + sSel.value));
       const sd = info.def;
-      /* cieľová entita – zoznam všetkých entít; po zadaní sa ponúknu len služby, ktoré sa na ňu dajú použiť */
+      /* target entity – a list of all entities; after it is set only the services usable for it are offered */
       const tl = h('datalist', { id: uid + '-te' }, Object.keys(hass.states || {}).sort().map((i) => h('option', { value: i, label: ((hass.states[i] || {}).attributes || {}).friendly_name || '' })));
       const tIn = inp(tgtEnt, opts.entity ? 'empty = inherited entity (' + opts.entity + ')' : 'empty = inherited object / card entity', (v) => { tgtEnt = v; }, uid + '-te');
       tIn.addEventListener('change', () => draw());
@@ -322,7 +323,7 @@
         else if (r.kind === 'state') val = inp(r.ent, 'empty = object entity', (v) => { r.ent = v.trim(); }, uid + '-ent');
         else if (r.kind === 'attr') val = h('div', { style: 'display:grid;grid-template-columns:1fr 1fr;gap:4px' }, inp(r.ent, 'entity (empty = object’s)', (v) => { r.ent = v.trim(); }, uid + '-ent'), inp(r.attr, 'attribute', (v) => { r.attr = v.trim(); }));
         else if (r.kind === 'text') { const ed = fixedEd(r); ed.addEventListener('input', () => { r.opt = false; }); ed.addEventListener('change', () => { r.opt = false; }); val = ed; }
-        else { const t = h('textarea', { placeholder: r.kind === 'json' ? '["a", "b"]  alebo  {"x": 1}' : '[[[ return … ]]]' }); t.value = r.v || ''; t.addEventListener('input', () => { r.v = t.value; prev(); }); val = t; }
+        else { const t = h('textarea', { placeholder: r.kind === 'json' ? '["a", "b"]  or  {"x": 1}' : '[[[ return … ]]]' }); t.value = r.v || ''; t.addEventListener('input', () => { r.v = t.value; prev(); }); val = t; }
         const kEl = f ? h('div', { class: 'k', title: f.description || '' }, f.name !== f.k ? f.name : f.k, f.required ? h('span', { class: 'req' }, ' *') : null, h('small', {}, f.k + (f.description ? ' · ' + f.description : '')))
           : inp(r.k, 'key', (v) => { r.k = v; r.f = fOf(v.trim()); }, uid + '-k');
         return h('div', { class: 'row' }, kEl, ks, val, h('button', { class: 'tb danger', title: 'Remove field', onclick: () => { rows.splice(i, 1); draw(); } }, '✕'));

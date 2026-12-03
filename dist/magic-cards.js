@@ -1,16 +1,17 @@
 /*!
- * magic-cards  (v2.9.95) – súčasť balíka Magic Cards
- * WYSIWYG návrhár kariet pre Home Assistant – samostatný, bez závislosti od custom:button-card.
- *   custom:magic-cards  – karta; vykresľuje ju vlastný vykresľovač <mcd2-card>
- *   vizuálny editor             – plátno (ťahanie / zmena veľkosti), strom objektov,
- *                                 vlastnosti + ľubovoľné CSS
- * Vychádza z projektu button-card-designer (v1.0.174).
+ * magic-cards  (v2.9.134) – part of the Magic Cards bundle
+ * WYSIWYG card designer for Home Assistant – standalone, no dependency on custom:button-card.
+ *   custom:magic-cards  – the card; drawn by its own renderer <mcd2-card>
+ *   visual editor             – canvas (drag / resize), object tree,
+ *                                 properties + arbitrary CSS
+ * Based on the button-card-designer project (v1.0.174).
+
  */
-/* ==== magic-cards-template: externý súbor ====
- * Návrhár gridu je v súbore magic-cards-grid.js, pomocník pre akciu v magic-cards-action.js, popup v magic-cards-popup.js (rovnaký priečinok).
- * Šablónovací pomocník je v samostatnom súbore magic-cards-template.js (rovnaký priečinok ako táto karta) a upravuje sa samostatne.
- * Karta ho potrebuje len v editore, preto sa načíta až pri otvorení editora (na dashboarde sa nesťahuje).
- * Ak je magic-cards-template.js zaregistrovaný aj ako samostatný zdroj, použije sa ten. */
+/* ==== magic-cards-template: external file ====
+ * The grid designer is in magic-cards-grid.js, the action helper in magic-cards-action.js, the popup in magic-cards-popup.js (same folder).
+ * The template helper is in a separate file, magic-cards-template.js (same folder as this card), and is edited separately.
+ * The card needs it only in the editor, so it is loaded when the editor is opened (it is not downloaded on the dashboard).
+ * If magic-cards-template.js is also registered as a separate resource, that one is used. */
 (() => {
   if (window.__mcdThLoad) return;
   let base = '';
@@ -32,7 +33,7 @@
     return pr;
   };
 })();
-/* návod a príklady (magic-cards-help.js) – načíta sa až pri otvorení pomoci / príkladov v editore */
+/* guide and examples (magic-cards-help.js) – loaded only when help / examples are opened in the editor */
 (() => {
   if (window.__mcdHelpLoad) return;
   let base = '';
@@ -54,7 +55,7 @@
     return pr;
   };
 })();
-/* knižnica šablón (magic-cards-library.js) – načíta sa až pri otvorení Knižnice v editore */
+/* template library (magic-cards-library.js) – loaded only when the Library is opened in the editor */
 (() => {
   if (window.__mcdLibLoad) return;
   let base = '';
@@ -76,8 +77,8 @@
     return pr;
   };
 })();
-/* popup (magic-cards-popup.js) je súčasť balíka: načíta sa hneď so štartom, aby fungovali akcie magic_cards_popup: na každom dashboarde.
-   Ak je zaregistrovaný aj ako samostatný resource, nenačíta sa druhýkrát. */
+/* popup (magic-cards-popup.js) is part of the bundle: loaded right at startup so that magic_cards_popup: actions work on every dashboard.
+   If it is also registered as a separate resource, it is not loaded twice. */
 (() => {
   if (window.__mcPopupAuto) return; window.__mcPopupAuto = true;
   let base = '';
@@ -93,11 +94,11 @@
     sc.onerror = () => console.warn('[magic-cards] failed to load ' + sc.src);
     document.head.append(sc);
   };
-  /* krátky odklad: ak je popup aj samostatný resource, stihne sa zaregistrovať skôr */
+  /* short delay: if the popup is also a separate resource, it gets to register first */
   setTimeout(go, 300);
 })();
 
-/* pomocník pre dáta akcie: samostatný súbor magic-cards-action.js v rovnakom priečinku, načíta sa až pri prvom použití */
+/* action data helper: separate file magic-cards-action.js in the same folder, loaded on first use */
 (() => {
   if (window.__mcdAhLoad) return;
   let base = '';
@@ -120,8 +121,8 @@
   };
 })();
 
-/* návrhár gridu: samostatný súbor magic-cards-grid.js v rovnakom priečinku, načíta sa až pri prvom použití
- * (vlastný blok s vlastným loaderom pomocníka) */
+/* grid designer: separate file magic-cards-grid.js in the same folder, loaded on first use
+ * (its own block with its own helper loader) */
 (() => {
   if (window.__mcdGdLoad) return;
   let base = '';
@@ -148,7 +149,7 @@
   if (window.__mcDesigner2Loaded) return;
   window.__mcDesigner2Loaded = true;
 
-  /* ═════════════ pomocné funkcie ═════════════ */
+  /* ═════════════ helper functions ═════════════ */
   const h = (tag, props, ...kids) => {
     const e = document.createElement(tag);
     for (const [k, v] of Object.entries(props || {})) {
@@ -167,16 +168,19 @@
   };
   const clone = (o) => JSON.parse(JSON.stringify(o === undefined ? null : o));
   const num = (v, d = 0) => { const n = parseFloat(v); return isNaN(n) ? d : n; };
-  /* rozmery karty: číslo = px, relatívny zápis (100 %, 50vh, calc(…)) sa ponechá */
+  /* card dimensions: a number = px, a relative value (100 %, 50vh, calc(…)) is kept as is */
   const isRelDim = (v) => /^\s*(-?\d+(\.\d+)?\s*(%|vh|vw|rem|em)|calc\(.*\))\s*$/i.test(String(v == null ? '' : v));
   const dimCss = (v, d) => (isRelDim(v) ? String(v).trim().replace(/\s+(?=%)/, '') : num(v, d) + 'px');
   const dimIn = (v) => { v = String(v).trim(); return isRelDim(v) ? v.replace(/\s+(?=%)/, '') : num(v); };
-  /* nápoveda k funkciám objektov: [kód, význam] */
+  /* help for object functions: [code, meaning] */
   const HELP = {
     slider: { title: 'Help – slider texts', intro: 'You can put placeholders into the slider text; the card replaces them with current values. Example: “Brightness: {value}”.', rows: [
       ['{value}', 'slider value with unit (e.g. 65%)'], ['{num}', 'just the number of the value, rounded to 1 decimal place'], ['{unit}', 'value unit (set in the “Value unit” field)'],
       ['{name}', 'name (friendly_name) of the controlled entity'], ['{min}', 'slider minimum'], ['{max}', 'slider maximum'],
-      ['[[[ return … ]]]', 'JS template – evaluated by the card; its result may also contain the placeholders above']] },
+      ['[[[ return … ]]]', 'JS template – evaluated by the card; its result may also contain the placeholders above'],
+      ['slider.value', 'live slider value – use it in a template of ANOTHER object (e.g. a Text); it changes while the slider is dragged. Example: [[[ return "Set " + (slider.value ?? 0) + " °C"; ]]]'],
+      ['slider.<object id>.value', 'value of one particular slider (the object ID, e.g. slider.slider_1.value); also .dragging, .min, .max'],
+      ['slider.dragging', 'true while the slider is being dragged (false when released)']] },
     countdown: { title: 'Help – countdown texts', intro: 'Placeholders in the text are replaced with the current timer state (timer.*) and refreshed every second. Example: “Remaining {time}”.', rows: [
       ['{time}', 'remaining time by length: 3 d 4 h (more than a day), 1:05:09 (more than an hour), 05:09 (less than an hour)'], ['{hms}', 'always HH:MM:SS; hours can exceed 24 (e.g. 75:00:00)'],
       ['{d}', 'remaining whole days'], ['{h}', 'hours (00 – 23) after subtracting days, always 2 digits (01 – 09)'], ['{m}', 'minutes (00 – 59), always 2 digits (05)'], ['{s}', 'seconds (00 – 59), always 2 digits (09)'], ['{hh} {mm} {ss}', 'same as {h} {m} {s}'],
@@ -189,7 +193,7 @@
       ['user', 'logged-in user (user.name)'], ['variables', 'card variables (if provided)'], ['config', 'card configuration'], ['html(text)', 'returns the text unchanged (for compatibility)'],
       ['[[[ return entity.state ]]]', 'example: state of the card entity'], ['Template helper', 'the button above this help builds the template by clicking']] },
   };
-  /* stred objektu (pivot) = stred rámika + posun (px); mení sa len poloha stredu (krížik), objekt zostáva v rámiku; okolo stredu sa objekt otáča */
+  /* object center (pivot) = center of the box + offset (px); only the position of the center (crosshair) changes, the object stays in its box; the object rotates around the center */
   const ctrOf = (o) => ({ x: num(o.cx, 0), y: num(o.cy, 0) });
   const ORIGIN_RE = /^calc\(50% [+-] [\d.]+px\) calc\(50% [+-] [\d.]+px\)$/;
   function applyOrigin(o) {
@@ -204,13 +208,13 @@
     }
     return a;
   };
-  let CLIP = null; /* schránka vrstiev (spoločná pre všetky karty na stránke) */
+  let CLIP = null; /* layer clipboard (shared by all cards on the page) */
   const walk = (list, fn, parent = null) => (list || []).forEach((o, i) => {
     fn(o, list, i, parent);
     if (o.children) walk(o.children, fn, o);
   });
 
-  /* ═════════════ farby (rgba) ═════════════ */
+  /* ═════════════ colors (rgba) ═════════════ */
   function parseColor(v) {
     v = (v || '').trim(); let m;
     if (v.toLowerCase() === 'transparent') return { r: 0, g: 0, b: 0, a: 0 };
@@ -239,6 +243,35 @@
     if (cur.trim()) out.push(cur.trim());
     return out;
   }
+  /* SVG paint from a color or a CSS gradient (linear / radial / conic) – shared by the slider arc and the graph */
+  function svgPaint(val, id, W, H, defs) {
+      val = String(val || '').trim(); if (!/gradient\(/i.test(val)) return val;
+      const g = parseGradient(val);
+      if (!g || g.custom || !g.stops) { const m = /(rgba?\([^)]*\)|hsla?\([^)]*\)|#[0-9a-f]{3,8})/i.exec(val); return m ? m[1] : 'none'; }
+      const n = g.stops.length, st = g.stops.map((q, i) => `<stop offset="${q.p === '' ? (n > 1 ? i / (n - 1) : 0) : parseFloat(q.p) / 100}" stop-color="${q.c}"/>`).join('');
+      if (g.type === 'conic') {
+        /* SVG has no conic gradient – it is rendered into an image (canvas) and used as a pattern */
+        try {
+          const KWc = { center: 50, left: 0, right: 100, top: 0, bottom: 100 }, tc = String(g.at || 'center').trim().toLowerCase().split(/\s+/);
+          const pcc = (w) => (/^-?[\d.]+%$/.test(w) ? parseFloat(w) : (w in KWc ? KWc[w] : 50));
+          let a = tc[0] || 'center', b2 = tc[1] || 'center'; if (a === 'top' || a === 'bottom') { const x = a; a = b2; b2 = x; }
+          const w = Math.max(1, Math.round(W)), h2 = Math.max(1, Math.round(H)), cv = document.createElement('canvas'); cv.width = w; cv.height = h2;
+          const cx = cv.getContext('2d'), cg = cx.createConicGradient((((g.angle || 0) - 90) * Math.PI) / 180, w * pcc(a) / 100, h2 * pcc(b2) / 100);
+          g.stops.forEach((q, i) => { const o = q.p === '' ? (n > 1 ? i / (n - 1) : 0) : parseFloat(q.p) / 100; cg.addColorStop(Math.max(0, Math.min(1, o)), q.c); });
+          cx.fillStyle = cg; cx.fillRect(0, 0, w, h2);
+          defs.push(`<pattern id="${id}" patternUnits="userSpaceOnUse" x="0" y="0" width="${W}" height="${H}"><image href="${cv.toDataURL()}" x="0" y="0" width="${W}" height="${H}"/></pattern>`);
+        } catch (e) { const m = /(rgba?\([^)]*\)|hsla?\([^)]*\)|#[0-9a-f]{3,8})/i.exec(val); return m ? m[1] : 'none'; }
+      } else if (g.type === 'radial') {
+        const KW = { center: 50, left: 0, right: 100, top: 0, bottom: 100 }, t = String(g.at || 'center').trim().toLowerCase().split(/\s+/);
+        const pc = (w) => (/^-?[\d.]+%$/.test(w) ? parseFloat(w) : (w in KW ? KW[w] : 50));
+        let a = t[0] || 'center', b2 = t[1] || (t[0] === 'top' || t[0] === 'bottom' ? 'center' : 'center'); if (a === 'top' || a === 'bottom') { const x = a; a = b2; b2 = x; }
+        defs.push(`<radialGradient id="${id}" gradientUnits="userSpaceOnUse" cx="${W * pc(a) / 100}" cy="${H * pc(b2) / 100}" r="${Math.hypot(W, H) / 2}">${st}</radialGradient>`);
+      } else {
+        const th = (g.angle || 0) * Math.PI / 180, dx = Math.sin(th), dy = -Math.cos(th), L = Math.abs(W * dx) + Math.abs(H * dy);
+        defs.push(`<linearGradient id="${id}" gradientUnits="userSpaceOnUse" x1="${W / 2 - dx * L / 2}" y1="${H / 2 - dy * L / 2}" x2="${W / 2 + dx * L / 2}" y2="${H / 2 + dy * L / 2}">${st}</linearGradient>`);
+      }
+      return `url(#${id})`;
+    }
   function parseGradient(v) {
     const m = /^\s*(linear|radial|conic)-gradient\(([\s\S]*)\)\s*$/i.exec(v || '');
     if (!m) return null;
@@ -247,7 +280,7 @@
     const g = { type, angle: type === 'conic' ? 0 : 180, shape: 'ellipse', at: 'center' };
     const first = parts[0] || '';
     if (type === 'conic') {
-      /* conic-gradient([from <uhol>deg] [at <poloha>], farby…) */
+      /* conic-gradient([from <angle>deg] [at <position>], colors…) */
       const cm = /^(?:from\s+(-?[\d.]+)deg)?\s*(?:at\s+(.+))?$/i.exec(first);
       if (cm && (cm[1] !== undefined || cm[2] !== undefined)) { if (cm[1] !== undefined) g.angle = parseFloat(cm[1]); if (cm[2] !== undefined) g.at = cm[2].trim(); parts.shift(); }
       else if (!parseColor(first) && /\s(from|at)\s|^(from|at)\s|^in\s/i.test(first)) return { custom: true };
@@ -278,7 +311,7 @@
   };
 
   /* ═════════════ model ═════════════ */
-  /* predvolené animácie ikon (keyframes sa vkladajú priamo do obsahu poľa) */
+  /* default icon animations (keyframes are inserted directly into the field content) */
   const ANIMS = {
     spin: { label: 'Rotation', dur: 2, ease: 'linear', kf: '0%{transform:rotate(0)}100%{transform:rotate(360deg)}' },
     'spin-rev': { label: 'Rotation (reverse)', dur: 2, ease: 'linear', kf: '0%{transform:rotate(360deg)}100%{transform:rotate(0)}' },
@@ -293,7 +326,7 @@
   const ANIM_OFF = ['off', 'unavailable', 'unknown', 'closed', 'idle', 'paused', 'standby', 'locked', 'not_home', 'away', 'disarmed'];
   const KIND_LABEL = { box: 'Rectangle', circle: 'Circle', text: 'Text', icon: 'Icon', image: 'Image', card: 'Card', slider: 'Slider', buttons: 'Buttons', group: 'Group', select: 'Select', lyrics: 'Lyrics', graph: 'Graph', gauge: 'Gauge', camera: 'Camera', pager: 'View switcher', switch: 'Switch', keypad: 'Keypad' };
   const KIND_ICON = { switch: 'mdi:toggle-switch-outline', pager: 'mdi:dots-horizontal-circle-outline', gauge: 'mdi:gauge', camera: 'mdi:cctv', graph: 'mdi:chart-areaspline', lyrics: 'mdi:text-box-music-outline', box: 'mdi:rectangle-outline', circle: 'mdi:circle-outline', text: 'mdi:format-text', icon: 'mdi:star-outline', image: 'mdi:image-outline', card: 'mdi:card-text-outline', slider: 'mdi:tune-variant', buttons: 'mdi:gesture-tap-button', group: 'mdi:group', select: 'mdi:form-dropdown', keypad: 'mdi:dialpad' };
-  /* skupiny nastavení objektu Keypad (jedna skupina = jeden blok v editore) */
+  /* setting groups of the Keypad object (one group = one block in the editor) */
   const KPG = {
     kpact: ['action', 'alarmAct', 'armAct', 'service', 'data', 'target', 'length', 'maxLen', 'clearAfter', 'vibrate', 'shuffle'],
     kplay: ['gap', 'padding', 'leftKey', 'rightKey', 'labels'],
@@ -302,23 +335,27 @@
     kpfn: ['fnBg', 'fnColor', 'enterBg', 'enterColor', 'clearIcon', 'backIcon', 'enterIcon', 'clearText', 'backText', 'enterText', 'fnSize'],
     kpfb: ['okColor', 'badColor', 'flash', 'noShake']
   };
-  /* ═════════════ klávesnica a zámok karty – spoločné pomocné funkcie ═════════════ */
+  /* ═════════════ keypad and card lock – shared helper functions ═════════════ */
+  /* unknown slider ids resolve to an empty object, so slider.<id>.value is undefined (not a TypeError) before the slider has been touched */
+  const SL_NONE = { value: undefined, num: undefined, min: undefined, max: undefined, dragging: false, id: '' };
+  const slSafe = (S) => new Proxy(S, { get: (t, k) => (k in t || typeof k === 'symbol' ? t[k] : SL_NONE) });
+  const SL_EMPTY = { value: undefined, num: undefined, min: undefined, max: undefined, dragging: false, id: '' };
   const KP_EMPTY = { value: '', length: 0, dots: '', fb: '', locked: false, state: '' };
-  /* najvyššia karta magic-cards, v ktorej prvok leží (cez tieňové korene) */
+  /* the topmost magic-cards card that contains the element (through shadow roots) */
   function kpRoot(el) {
     let n = el, r = null;
     for (let i = 0; n && i < 40; i++) { const rt = n.getRootNode && n.getRootNode(), hst = rt && rt.host; if (!hst) break; if (hst.localName === 'magic-cards') r = hst; n = hst; }
     return r;
   }
-  /* PIN zadaný v popupe (lock.popup): klávesnica v popupe nájde zamknutú kartu podľa názvu popupu a overí kód */
+  /* PIN entered in a popup (lock.popup): the keypad in the popup finds the locked card by the popup name and verifies the code */
   function kpPopupLock(el, code) {
-    const rt = kpRoot(el) || (el && el.localName === 'magic-cards' ? el : null), nm = rt && rt._cfg && !rt._cfg.lock && rt._cfg.popup_name, W = window.__mcLockWait, lc = nm && W && W[nm];
+    const rt = kpRoot(el) || (el && el.localName === 'magic-cards' ? el : null), nm = rt && rt._cfg && !(rt._cfg.lock && rt._cfg.lock.on && rt._cfg.lock.hash) && rt._cfg.popup_name, W = window.__mcLockWait, lc = nm && W && W[nm];
     if (!lc || !lc.isConnected || !lc._lk || !lc._lk.locked || !lc._lkCfg()) return undefined;
     const ok = lc._lkVerify(code);
     if (ok) setTimeout(() => { lc._lkUnlock(); try { window.MagicCardsPopup && window.MagicCardsPopup.close(); } catch (e) { /* */ } }, 350);
     return ok;
   }
-  /* SHA-256 v čistom JS (crypto.subtle nie je dostupné na http) */
+  /* SHA-256 in plain JS (crypto.subtle is not available over http) */
   function sha256(str) {
     const K = [0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5, 0x3956c25b, 0x59f111f1, 0x923f82a4, 0xab1c5ed5, 0xd807aa98, 0x12835b01, 0x243185be, 0x550c7dc3, 0x72be5d74, 0x80deb1fe, 0x9bdc06a7, 0xc19bf174, 0xe49b69c1, 0xefbe4786, 0x0fc19dc6, 0x240ca1cc, 0x2de92c6f, 0x4a7484aa, 0x5cb0a9dc, 0x76f988da, 0x983e5152, 0xa831c66d, 0xb00327c8, 0xbf597fc7, 0xc6e00bf3, 0xd5a79147, 0x06ca6351, 0x14292967, 0x27b70a85, 0x2e1b2138, 0x4d2c6dfc, 0x53380d13, 0x650a7354, 0x766a0abb, 0x81c2c92e, 0x92722c85, 0xa2bfe8a1, 0xa81a664b, 0xc24b8b70, 0xc76c51a3, 0xd192e819, 0xd6990624, 0xf40e3585, 0x106aa070, 0x19a4c116, 0x1e376c08, 0x2748774c, 0x34b0bcb5, 0x391c0cb3, 0x4ed8aa4a, 0x5b9cca4f, 0x682e6ff3, 0x748f82ee, 0x78a5636f, 0x84c87814, 0x8cc70208, 0x90befffa, 0xa4506ceb, 0xbef9a3f7, 0xc67178f2];
     const b = unescape(encodeURIComponent(str)), l = b.length, w = [];
@@ -340,7 +377,7 @@
   }
   const kpHasAny = (v) => (v && typeof v === 'object' ? Object.keys(v).some((k) => kpHasAny(v[k])) : v !== undefined && v !== null && v !== '');
   const kpPinHash = (salt, pin) => { let x = salt + ':' + pin; for (let i = 0; i < 300; i++) x = sha256(x + salt); return x; };
-  /* čo sa stane po potvrdení kódu: zavolá službu / zapíše do entity; vráti { bad, p } (p = Promise z hass.callService, alebo null) */
+  /* what happens after the code is confirmed: calls a service / writes to an entity; returns { bad, p } (p = Promise from hass.callService, or null) */
   function kpRun(h, c, code, ent) {
     const act = c.action || 'event', st = ent && h && h.states ? h.states[ent] : null; let p = null, bad = false;
     try {
@@ -364,6 +401,14 @@
     const cfg = Object.assign({ type: 'custom:magic-cards' }, c || {});
     cfg.css = isObj(cfg.css) ? cfg.css : {};
     cfg.objects = Array.isArray(cfg.objects) ? cfg.objects : [];
+    if (cfg.layouts !== undefined) {
+      if (!Array.isArray(cfg.layouts)) delete cfg.layouts;
+      else {
+        const ls = new Set();
+        cfg.layouts = cfg.layouts.filter((l) => isObj(l) && l.id && !ls.has(l.id) && ls.add(l.id));
+        if (!cfg.layouts.length) delete cfg.layouts;
+      }
+    }
     if (cfg.state_defs !== undefined && !Array.isArray(cfg.state_defs)) delete cfg.state_defs;
     if (cfg.states !== undefined && !isObj(cfg.states)) delete cfg.states;
     const sseen = new Set();
@@ -394,7 +439,7 @@
       if (Array.isArray(o.children)) fix(o.children);
     });
     fix(cfg.objects);
-    /* pohľady: prvý je vždy „main“ (hlavná karta) */
+    /* views: the first one is always "main" (the main card) */
     if (cfg.views !== undefined) {
       if (!Array.isArray(cfg.views)) delete cfg.views;
       else {
@@ -409,11 +454,11 @@
     return cfg;
   }
 
-  /* ═════════════ pohľady (viac obrazoviek v jednej karte) ═════════════
+  /* ═════════════ views (multiple screens in one card) ═════════════
    * cfg.views = [{ id: 'main', name }, { id, name, size?, width?, height?, grid?, css?, bg_image? }]
-   * objekt patrí pohľadu o.view (chýba = hlavný), o.view = '*' = na všetkých pohľadoch.
-   * Pohľad má predvolene veľkosť hlavnej karty; size: true = vlastná šírka/výška. Grid a pozadie má každý pohľad vlastné. */
-  /* náhľad na zariadeniach: približná šírka stĺpca (miesta pre kartu) na dashboarde */
+   * an object belongs to the view o.view (missing = main), o.view = '*' = on all views.
+   * A view has the size of the main card by default; size: true = its own width/height. Each view has its own grid and background. */
+  /* preview on devices: approximate column width (space for the card) on the dashboard */
   const DEVICES = [['', 'Custom width', 0], ['phone-s', 'Phone small (~ 360 px)', 344], ['phone', 'Phone (~ 412 px)', 396], ['tab-col', 'Tablet – column', 370], ['tab', 'Tablet – full width', 740], ['desk', 'Desktop – column', 480], ['desk-w', 'Desktop – wide column', 600]];
   const VIEW_BG = ['background', 'background-color', 'background-image', 'background-size', 'background-position', 'background-repeat'];
   const hasViews = (cfg) => !!(cfg && Array.isArray(cfg.views) && cfg.views.length > 1);
@@ -435,7 +480,7 @@
     c.__view = vid;
     return c;
   }
-  /* vrstva zámku: len objekty s danou rolou (screen / pin), priehľadná karta rovnakých rozmerov */
+  /* lock layer: only objects with the given role (screen / pin), a transparent card of the same size */
   function projectLock(full, role) {
     const c = clone(full); delete c.views; delete c.__view;
     c.objects = (c.objects || []).filter((o) => o && o.lockrole === role);
@@ -443,10 +488,10 @@
     delete c.bg_image; ACTION_KEYS.forEach((k) => { delete c[k]; });
     c.__lockLayer = true; return c;
   }
-  /* ═════════════ témy (svetlá / tmavá) ═════════════
-   * cfg.theme_base = 'light' | 'dark' – téma, ktorá je v konfigurácii celá; cfg.themes = { <druhá téma>: rozdiel oproti základnej }.
-   * Rozdiel: { $set: hodnota } nahradí hodnotu, { $del: 1 } zmaže kľúč, { $arr: { m, n, d, o } } je rozdiel poľa objektov s id
-   * (m = upravené podľa id, n = nové, d = zmazané id, o = poradie id); inak je to mapa kľúč → rozdiel. */
+  /* ═════════════ themes (light / dark) ═════════════
+   * cfg.theme_base = 'light' | 'dark' – the theme that is complete in the configuration; cfg.themes = { <other theme>: difference from the base }.
+   * Difference: { $set: value } replaces the value, { $del: 1 } deletes the key, { $arr: { m, n, d, o } } is the difference of an array of objects with id
+   * (m = modified by id, n = new, d = deleted ids, o = id order); otherwise it is a key → difference map. */
   const TH_KEYS = ['theme_base', 'themes'];
   const thStrip = (c) => { const o = Object.assign({}, c); TH_KEYS.forEach((k) => { delete o[k]; }); return o; };
   const thSame = (a, b) => JSON.stringify(a) === JSON.stringify(b);
@@ -484,14 +529,94 @@
     Object.keys(d).forEach((k) => { if (d[k] && d[k].$del) delete o[k]; else o[k] = thApply(o[k], d[k]); });
     return o;
   }
-  /* celá konfigurácia pre danú tému ('light' | 'dark'); bez tém sa vráti konfigurácia ako je */
+  /* the complete configuration for the given theme ('light' | 'dark'); without themes the configuration is returned as it is */
   function thEff(full, t) {
     const m = thStrip(full), b = full && full.theme_base, d = full && full.themes && full.themes[t];
     return !b || t === b || !isObj(d) ? m : thApply(m, d);
   }
 
-  /* „zmrazenie“ druhej témy pri úprave základnej: vzhľad existujúcich objektov a karty druhej témy zostane, zdieľa sa štruktúra
-   * (nové / zmazané / preusporiadané objekty a pohľady) a obsahové kľúče (entita, akcie, názov…) */
+  /* ───── responsive layouts ─────
+   * cfg.layouts = [{ id, max_width, height?, grid?, objects?: { <object id>: { <geometry css keys>, abs? } } }]
+   * The card uses the layout with the smallest max_width that is >= the card width (no layout = the base). A layout changes only the geometry:
+   * the whole grid (columns / rows / areas / gap / grid mode) and per object the position / size keys (left, top, right, bottom, width, height…) and abs. */
+  const laySet = (o, p, val) => {
+    const a = p.split('.'), last = a.pop(); let v = o;
+    for (const k of a) { if (!isObj(v[k])) { if (val === '' || val === undefined || val === null) return; v[k] = {}; } v = v[k]; }
+    if (val === '' || val === undefined || val === null) delete v[last]; else v[last] = val;
+  };
+  const hasLay = (c) => !!(c && Array.isArray(c.layouts) && c.layouts.length);
+  const layMax = (l) => { const n = parseFloat(l && l.max_width); return n > 0 ? n : 0; };
+  /* index (in c.layouts) of the layout for the card width w, or -1 */
+  function layPick(c, w) {
+    const L = c && Array.isArray(c.layouts) ? c.layouts : []; let best = -1, bm = Infinity;
+    if (!(w > 0)) return -1;
+    L.forEach((l, i) => { const m = layMax(l); if (m && w <= m + 0.5 && m < bm) { bm = m; best = i; } });
+    return best;
+  }
+  /* the configuration with the layout applied (a copy; c itself stays untouched) */
+  const LAY_SHARED = ['id', 'kind', 'name', 'entity', 'tap_action', 'hold_action', 'double_tap_action', 'lockrole', 'view', 'locked', 'hidden', 'popup', 'children'];
+  const layStrip = (o) => { const r = {}; Object.keys(o).forEach((k) => { if (!LAY_SHARED.includes(k)) r[k] = o[k]; }); return r; };
+  function layApply(c, L) {
+    if (!c || !isObj(L)) return c;
+    const o = Object.assign({}, c);
+    if (isObj(L.grid)) o.grid = clone(L.grid);
+    if (L.height !== undefined) { if (L.height === '' || L.height === null) delete o.height; else o.height = L.height; }
+    if (isObj(L.css)) o.css = thApply(c.css || {}, L.css);
+    const D = isObj(L.o) ? L.o : {}, G = isObj(L.objects) ? L.objects : {};
+    if (Object.keys(D).length || Object.keys(G).length) {
+      o.objects = clone(c.objects || []);
+      walk(o.objects, (ob) => {
+        const d = D[ob.id];
+        if (isObj(d)) {
+          const ch = ob.children, r = thApply(layStrip(ob), d);
+          Object.keys(ob).forEach((k) => { if (!LAY_SHARED.includes(k)) delete ob[k]; });
+          Object.keys(r).forEach((k) => { if (!LAY_SHARED.includes(k)) ob[k] = r[k]; });
+          if (ch) ob.children = ch;
+        }
+        const g = G[ob.id]; if (!isObj(g)) return; /* the older format: only the position / size keys (flat) */
+        ob.css = Object.assign({}, ob.css);
+        Object.keys(g).forEach((k) => {
+          if (k === 'abs') { if (g.abs) ob.abs = true; else delete ob.abs; }
+          else if (k.indexOf('.') > 0 || k === 'icon_size') { const top = k.split('.')[0]; if (isObj(ob[top])) ob[top] = Object.assign({}, ob[top]); laySet(ob, k, g[k]); }
+          else if (g[k] === '' || g[k] === null || g[k] === undefined) delete ob.css[k];
+          else ob.css[k] = g[k];
+        });
+      });
+    }
+    return o;
+  }
+  /* the editor works on the configuration with the layout applied; this splits what it edited: everything that differs from the base (except the shared
+   * entities, actions, names and the structure) goes back into the layout as a difference, the base stays as it was. eff = the base the layout is applied to,
+   * m = the edited result; returns { base, layout } */
+  function laySplit(eff, m, L, withGrid) {
+    const base = clone(m), layout = Object.assign({}, L), same = (a, b) => JSON.stringify(a === undefined ? null : a) === JSON.stringify(b === undefined ? null : b);
+    delete layout.objects;
+    if (!same(m.height, eff.height)) layout.height = m.height === undefined || m.height === null ? '' : m.height; else delete layout.height;
+    if (eff.height === undefined) delete base.height; else base.height = eff.height;
+    if (withGrid) {
+      if (!same(m.grid, eff.grid)) { if (isObj(m.grid)) layout.grid = clone(m.grid); else layout.grid = { off: true, areas: ['.'] }; } else delete layout.grid;
+      if (isObj(eff.grid)) base.grid = clone(eff.grid); else delete base.grid;
+    }
+    if (!hasViews(eff)) {
+      const dc = thDiff(eff.css || {}, m.css || {});
+      if (dc !== undefined) layout.css = dc; else delete layout.css;
+      base.css = clone(eff.css || {});
+    }
+    const em = new Map(); walk(eff.objects || [], (o) => { em.set(o.id, o); });
+    const lo = {};
+    walk(base.objects || [], (o) => {
+      const b = em.get(o.id); if (!b) return;
+      const sb = layStrip(b), d = thDiff(sb, layStrip(o));
+      if (d !== undefined) lo[o.id] = d;
+      Object.keys(o).forEach((k) => { if (!LAY_SHARED.includes(k)) delete o[k]; });
+      Object.keys(sb).forEach((k) => { o[k] = clone(sb[k]); });
+    });
+    if (Object.keys(lo).length) layout.o = lo; else delete layout.o;
+    return { base, layout };
+  }
+
+  /* "freezing" the other theme when the base is edited: the look of existing objects and of the card in the other theme stays, the structure is shared
+   * (new / deleted / reordered objects and views) and the content keys (entity, actions, name…) */
   const TH_SHARED_OBJ = ['id', 'kind', 'name', 'entity', 'tap_action', 'hold_action', 'double_tap_action', 'lockrole', 'view', 'locked', 'hidden', 'abs', 'popup'];
   const TH_KEEP_CARD = ['css', 'objects', 'views', 'theme_base', 'themes'];
   function thFreeze(oldM, newM, oldO) {
@@ -517,7 +642,7 @@
     if (newM.views) out.views = syncList(newM.views, out.views, oldM.views); else delete out.views;
     return out;
   }
-  /* úpravy jedného pohľadu (proj) sa zapíšu späť do celej konfigurácie (full) */
+  /* changes of a single view (proj) are written back to the whole configuration (full) */
   function mergeView(full, proj, vid) {
     const out = clone(proj); delete out.__view;
     if (!hasViews(out)) { if (out.views) delete out.views; out.objects.forEach((o) => { delete o.view; }); return out; }
@@ -580,39 +705,39 @@
       Object.assign(o.css, { width: '260px', height: '40px' });
       if (preset === 'countdown') { o.name = 'Countdown ' + n; o.slider.cd = {}; o.slider.thumbW = '0px'; o.slider.texts = [{ text: '{time}', size: '16px', weight: '600', color: '#ffffff' }]; }
     }
-    if (kind === 'select') { /* na pohľad obyčajný biely obdĺžnik; po kliknutí sa rozbalí zoznam možností */
+    if (kind === 'select') { /* on the face a plain white rectangle; clicking it expands the list of options */
       o.select = {};
       Object.assign(o.css, { width: '220px', height: '40px', background: 'rgba(255, 255, 255, 1)', 'border-radius': '8px', color: 'rgba(28, 28, 28, 1)', 'font-size': '16px' });
     }
-    if (kind === 'gauge') { /* ukazovateľ s farebnými pásmami a ručičkou – len zobrazuje */
+    if (kind === 'gauge') { /* indicator with colored bands and a needle – display only */
       o.gauge = { bands: [{ to: '20', color: 'rgba(33, 150, 243, 1)' }, { from: '20', to: '24', color: 'rgba(76, 175, 80, 1)' }, { from: '24', color: 'rgba(244, 67, 54, 1)' }], min: '10', max: '30' };
       Object.assign(o.css, { width: '220px', height: '160px', color: 'rgba(255, 255, 255, 1)' });
     }
-    if (kind === 'pager') { /* bodky / záložky na prepínanie pohľadov karty – predvolene na všetkých pohľadoch */
+    if (kind === 'pager') { /* dots / tabs for switching the card views – on all views by default */
       o.pager = { style: 'dots' }; o.view = '*';
       Object.assign(o.css, { width: '120px', height: '24px' });
     }
-    if (kind === 'switch') { /* posuvný prepínač zapnuté / vypnuté – ovláda entitu, bez entity len prepína vzhľad */
+    if (kind === 'switch') { /* sliding on / off switch – controls the entity, without an entity it only toggles the look */
       o.switch = { thumbShadow: '0px 1px 4px 0px rgba(0, 0, 0, 0.4)' };
       Object.assign(o.css, { width: '64px', height: '34px' });
     }
-    if (kind === 'keypad') { /* číselná klávesnica s displejom – kód odovzdá službe (napr. Alarmo), entite alebo udalosti */
+    if (kind === 'keypad') { /* numeric keypad with a display – passes the code to a service (e.g. Alarmo), an entity or an event */
       o.keypad = { placeholder: 'Enter PIN' };
       Object.assign(o.css, { width: '240px', height: '340px' });
     }
-    if (kind === 'camera') { /* obraz z kamery (camera.*), image.* alebo URL s obnovou */
+    if (kind === 'camera') { /* camera image (camera.*), image.* or a URL with refresh */
       o.camera = {};
       Object.assign(o.css, { width: '320px', height: '180px', background: 'rgba(0, 0, 0, 1)', 'border-radius': '12px' });
     }
-    if (kind === 'graph') { /* graf histórie číselnej entity – len zobrazuje, nedá sa naň kliknúť */
+    if (kind === 'graph') { /* history graph of a numeric entity – display only, cannot be clicked */
       o.graph = {};
       Object.assign(o.css, { width: '300px', height: '150px', background: 'rgba(0, 0, 0, 1)', 'border-radius': '12px' });
     }
-    if (kind === 'lyrics') { /* texty piesne z LRCLIB podľa entity media_player */
+    if (kind === 'lyrics') { /* song lyrics from LRCLIB based on a media_player entity */
       o.lyrics = {};
       Object.assign(o.css, { width: '280px', height: '160px', background: 'rgba(0, 0, 0, 0.35)', 'border-radius': '12px', color: 'rgba(255, 255, 255, 1)', 'font-size': '16px', 'font-weight': '600', 'text-align': 'center' });
     }
-    if (kind === 'group') { o.group = { dir: 'row', gap: '8px', align: 'center' }; delete o.css.width; delete o.css.height; } /* bez rozmerov = prispôsobí sa obsahu */
+    if (kind === 'group') { o.group = { dir: 'row', gap: '8px', align: 'center' }; delete o.css.width; delete o.css.height; } /* without dimensions = adapts to the content */
     if (kind === 'image') { o.src = ''; o.fit = 'cover'; Object.assign(o.css, { width: '100px', height: '100px' }); }
     return o;
   }
@@ -636,48 +761,48 @@
     return cfg;
   }
 
-  /* ═════════════ generátor button-card konfigurácie ═════════════ */
-  /* holé čísla v rozmerových vlastnostiach sa berú ako px (40 → 40px, 40% ostáva) */
+  /* ═════════════ button-card configuration generator ═════════════ */
+  /* bare numbers in dimension properties are taken as px (40 → 40px, 40% stays) */
   const LEN_PROP = /^(left|right|top|bottom|inset|width|height|min-width|min-height|max-width|max-height|margin|margin-(top|right|bottom|left)|padding|padding-(top|right|bottom|left)|border-width|border-(top|right|bottom|left)-width|border-radius|border-(top|bottom)-(left|right)-radius|outline-width|font-size|letter-spacing|word-spacing|text-indent|gap|row-gap|column-gap|grid-gap)$/;
   const bareLen = (v) => String(v).trim().split(/\s+/).map((t) => (/^-?(\d+\.?\d*|\.\d+)$/.test(t) && parseFloat(t) !== 0 ? t + 'px' : t)).join(' ');
   const cssList = (css) => Object.keys(css || {}).filter((k) => css[k] !== '' && css[k] != null).map((k) => ({ [k]: LEN_PROP.test(k) ? bareLen(css[k]) : String(css[k]) }));
   const ACTION_KEYS = ['tap_action', 'hold_action', 'double_tap_action'];
   const hasAction = (o) => ACTION_KEYS.some((k) => o[k] && o[k].action && o[k].action !== 'none');
   const gridOn = (cfg) => !!(cfg && isObj(cfg.grid) && Array.isArray(cfg.grid.areas) && !cfg.grid.off && cfg.grid.areas.some((r) => String(r).trim()));
-  /* vložená karta určená len na zobrazenie (grafy) štandardne prepúšťa kliknutia na kartu pod ňou */
+  /* an embedded display-only card (graphs) lets clicks through to the card below it by default */
   const cardPass = (o) => o.passClick !== undefined ? !!o.passClick : /^custom:(mini-graph-card|apexcharts-card|mini-graph|history-graph|statistics-graph|sparkline)/.test(String((o.card && o.card.type) || ''));
   const inheritsAct = (o) => !ACTION_KEYS.some((k) => o[k] && o[k].action) && o.ripple !== 'on';
   const needsCard = (o) => o.kind === 'group' || o.kind !== 'card' && o.kind !== 'slider' && o.kind !== 'buttons' && o.kind !== 'select' && o.kind !== 'lyrics' && o.kind !== 'graph' && o.kind !== 'gauge' && o.kind !== 'camera' && o.kind !== 'pager' && o.kind !== 'switch' && o.kind !== 'keypad' && !!((o.children && o.children.length) || o.entity || hasAction(o) || o.ripple === 'on');
 
-  /* ═════════════ výber (custom:mcd2-select) ═════════════ */
+  /* ═════════════ select (custom:mcd2-select) ═════════════ */
   const SEL_LEN = ['size', 'radius', 'itemH', 'itemPad', 'maxH', 'width'], SEL_STR = ['bg', 'color', 'family', 'weight', 'border', 'shadow', 'hover', 'selBg', 'selColor'];
-  /* hodnoty objektov Výber bez entity („Výber na tejto karte“) – pamätajú sa v prehliadači a môžu určovať entitu iných objektov */
+  /* values of Select objects without an entity ("Select on this card") – remembered in the browser and can determine the entity of other objects */
   const SEL_STORE = (() => {
     if (window.__mcdSel) return window.__mcdSel;
-    const m = {}; try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k && k.startsWith('mcdsel:')) m[k.slice(7)] = localStorage.getItem(k); } } catch (e) { /* bez úložiska */ }
+    const m = {}; try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k && k.startsWith('mcdsel:')) m[k.slice(7)] = localStorage.getItem(k); } } catch (e) { /* no storage */ }
     window.__mcdSel = m; return m;
   })();
   const selSet = (sid, v) => { SEL_STORE[sid] = v; try { localStorage.setItem('mcdsel:' + sid, v); } catch (e) { /* */ } window.dispatchEvent(new CustomEvent('mcd-sel-change', { detail: { sid, value: v } })); };
-  /* rozpis možností objektu Výber: [[hodnota, názov], …] */
+  /* list of options of the Select object: [[value, name], …] */
   const selPairs = (o) => {
     const S = (o && o.select) || {}, lv = (ln) => { const m = /^([^=|]+?)\s*[=|]\s*(.+)$/.exec(ln); return m && !/:\/\//.test(m[1]) ? [m[1].trim(), m[2].trim()] : null; };
     return String(S.options || '').split('\n').map((x) => x.trim()).filter(Boolean).map((ln) => { const p = lv(ln); return p ? [p[1], p[0]] : [ln, ln]; });
   };
   function selectCard(o, ent, cfg) {
     const S = o.select || {}, c = { type: 'custom:mcd2-select' };
-    /* zdedená entita karty sa použije len ak je to input_select / select (karta môže mať napr. media_player) */
-    const e = o.entity || (ent && /^(input_select|select)\./.test(dynEval(ent)) ? ent : ''); if (e) c.entity = e; else c.sid = o.id; /* bez entity: výber sa pamätá v prehliadači */
+    /* the inherited card entity is used only if it is an input_select / select / climate (HVAC mode); the card may have e.g. a media_player */
+    const e = o.entity || (ent && /^(input_select|select|climate)\./.test(dynEval(ent)) ? ent : ''); if (e) c.entity = e; else c.sid = o.id; /* without an entity: the selection is remembered in the browser */
     if (S.dir && S.dir !== 'down') c.dir = S.dir;
     ['gap', 'pad', 'arrowSize'].forEach((k) => { if (S[k] !== undefined && S[k] !== '') c[k] = bareLen(S[k]); });
     ['ph', 'align', 'icon', 'arrowColor'].forEach((k) => { if (S[k] !== undefined && String(S[k]).trim() !== '') c[k] = String(S[k]); });
     if (S.arrow === false) c.arrow = false;
     if (S.noRotate) c.noRotate = true;
     if (S.closeOnSelect === false) c.closeOnSelect = false;
-    /* riadok možnosti: „hodnota“ alebo „Názov=hodnota“ (aj „Názov|hodnota“); zobrazí sa názov, do služby sa posiela hodnota; hodnota môže obsahovať ďalšie „=“ (URL) */
+    /* option row: "value" or "Name=value" (also "Name|value"); the name is shown, the value is sent to the service; the value may contain further "=" (URL) */
     const lv = (ln) => { const m = /^([^=|]+?)\s*[=|]\s*(.+)$/.exec(ln); return m && !/:\/\//.test(m[1]) ? [m[1].trim(), m[2].trim()] : null; };
     const opts = [], names = {};
     String(S.options || '').split('\n').map((x) => x.trim()).filter(Boolean).forEach((ln) => { const p = lv(ln); if (p && p[0] && p[1]) { opts.push(p[1]); names[p[1]] = p[0]; } else opts.push(ln); });
-    /* samé holé názvy (bez „Názov=hodnota“): hodnoty sa berú z entity podľa poradia, zadané riadky sú len zobrazené názvy; ak entita možnosti nemá, berú sa ako hodnoty */
+    /* bare names only (no "Name=value"): values are taken from the entity by order, the entered rows are only display names; if the entity has no options, they are used as values */
     if (opts.length) { if (Object.keys(names).length) c.options = opts; else c.labels = opts; }
     String(S.names || '').split('\n').forEach((ln) => { const i = ln.indexOf('='); if (i > 0 && ln.slice(i + 1).trim() !== '') names[ln.slice(0, i).trim()] = ln.slice(i + 1).trim(); });
     if (Object.keys(names).length) c.names = names;
@@ -685,14 +810,14 @@
     SEL_LEN.forEach((k) => { if (SL[k] !== undefined && SL[k] !== '') L[k] = bareLen(SL[k]); });
     SEL_STR.forEach((k) => { if (SL[k] !== undefined && String(SL[k]).trim() !== '') L[k] = String(SL[k]); });
     if (Object.keys(L).length) c.list = L;
-    if (cfg && cfg.__selopen === o.id) c.open = true; /* len náhľad v editore: zoznam ostane rozbalený */
-    /* prechod (transition) objektu = animácia vysunutia / zasunutia zoznamu */
+    if (cfg && cfg.__selopen === o.id) c.open = true; /* editor preview only: the list stays expanded */
+    /* object transition = animation of the list sliding out / in */
     if (o.css && o.css.transition && String(o.css.transition).trim()) c.anim = String(o.css.transition).trim();
     return c;
   }
 
-  /* ═════════════ ukazovateľ (custom:mcd2-gauge) ═════════════ */
-  /* priebeh animácie (easing) – rovnaký zoznam ako pri prechode; použité pre animácie ručičky */
+  /* ═════════════ gauge (custom:mcd2-gauge) ═════════════ */
+  /* animation easing – the same list as for the transition; used for needle animations */
   const NEEDLE_EASE = [['ease', 'ease (smooth)'], ['linear', 'linear (uniform)'], ['ease-in', 'ease-in (slow start)'], ['ease-out', 'ease-out (slow end)'], ['ease-in-out', 'ease-in-out (slow start and end)'], ['cubic-bezier(0.34,1.56,0.64,1)', 'bounce (slight overshoot)'], ['step-start', 'jump at the start'], ['step-end', 'jump at the end']];
   function gaugeCard(o, ent) {
     const G = o.gauge || {}, c = { type: 'custom:mcd2-gauge' };
@@ -707,7 +832,7 @@
     ['attr', 'track', 'needleColor', 'hubColor', 'vColor', 'label', 'fill', 'shadow', 'needleShadow'].forEach((k) => { if (G[k] !== undefined && String(G[k]).trim() !== '') c[k] = String(G[k]); });
     ['upto', 'round', 'minmax', 'shadowUnder', 'needleShadowUnder'].forEach((k) => { if (G[k]) c[k] = true; });
     if (G.needle === false) c.needle = false;
-    /* rysky (mierka) – rovnaké nastavenia ako pri slideri */
+    /* ticks (scale) – the same settings as for the slider */
     if (G.ticks) {
       c.ticks = true;
       TK_NUM.forEach((k) => { const x = parseFloat(G[k]); if (!isNaN(x)) c[k] = x; });
@@ -715,7 +840,7 @@
       if (G.tickPos && G.tickPos !== 'out') c.tickPos = String(G.tickPos);
       if (G.tickNoMinor) c.tickMinor = false;
     }
-    /* kónický gradient podkladu oblúka (len podklad; farebné pásma sa kreslia nad ním) */
+    /* conic gradient of the arc base (base only; the color bands are drawn over it) */
     if (G.trackGrad && G.trackGrad.on && Array.isArray(G.trackGrad.stops)) {
       const st = G.trackGrad.stops.map((x) => ({ at: num(x && x.at), color: String((x && x.color) || '') })).filter((x) => x.at !== undefined && x.color);
       if (st.length >= 2) { c.trackGrad = { cx: 50, cy: 50, stops: st.sort((a, b) => a.at - b.at) }; }
@@ -725,8 +850,8 @@
     c.bands = (G.bands || []).map((b) => ({ from: num(b.from), to: num(b.to), color: b.color || '' })).filter((b) => b.color);
     return c;
   }
-  /* ═════════════ kamera / obrázok (custom:mcd2-camera) ═════════════ */
-  /* ═════════════ prepínač pohľadov (custom:mcd2-pager) ═════════════ */
+  /* ═════════════ camera / image (custom:mcd2-camera) ═════════════ */
+  /* ═════════════ view switcher (custom:mcd2-pager) ═════════════ */
   function pagerCard(o, cfg) {
     const P = o.pager || {}, c = { type: 'custom:mcd2-pager' };
     c.views = (hasViews(cfg) ? cfg.views : [{ id: 'main', name: 'Main' }]).map((v) => ({ id: v.id, name: v.name || v.id, icon: v.icon || '' }));
@@ -735,16 +860,16 @@
     if (isObj(P.css)) { const t = {}; ['font-family', 'font-weight', 'font-style', 'text-transform', 'letter-spacing', 'padding'].forEach((k) => { if (P.css[k] !== undefined && String(P.css[k]).trim() !== '') t[k] = P.css[k]; }); if (Object.keys(t).length) c.text = t; }
     return c;
   }
-  /* ═════════════ prepínač (custom:mcd2-switch) ═════════════ */
+  /* ═════════════ switch (custom:mcd2-switch) ═════════════ */
   const SW_STR = ['onColor', 'offColor', 'thumbColor', 'thumbOffColor', 'textShadow', 'onText', 'offText', 'textColor', 'textOffColor', 'font', 'weight', 'onIcon', 'offIcon', 'iconColor', 'thumbShadow', 'trackShadow', 'ease'];
   const SW_NUM = ['dur', 'thumbW', 'thumbH', 'radius', 'thumbRadius', 'textSize', 'iconSize', 'pad', 'textPad', 'iconPad'];
-  /* stavy prepínača: každý stav nesie len zmenené nastavenia; aktívne stavy vyberie šablóna podľa stavu entity (rovnako ako pri slideri) */
+  /* switch states: each state carries only the changed settings; the active states are chosen by a template according to the entity state (same as for the slider) */
   function switchCard(o, ent) {
     const c = swCfg(o, ent, o.switch || {});
     const sts = objStates(o).filter((x) => x.switch && Object.keys(x.switch).length);
     if (sts.length) {
       c.states = sts.map((x) => slDiff(c, swCfg(o, ent, slMerge(o.switch || {}, x.switch))));
-      /* šablóna stActive mení konfiguráciu pri každej zmene entity a HA kvôli nej vytvorí prvok nanovo – jazdec by len preskočil. Preto sa pri jednoduchých podmienkach (on, off…) nepridáva a stav sa určí priamo v prepínači. */
+      /* the stActive template changes the configuration on every entity change and HA recreates the element because of it – the thumb would just jump. That is why it is not added for simple conditions (on, off…) and the state is determined directly in the switch. */
       const cx = (ostEid && ostEid !== c.entity) || sts.some((x) => { const t = String(x.state == null ? '' : x.state).trim(); return !t || t === '@hover' || t.slice(0, 3) === '[[['; });
       if (cx) c.stActive = deepTpl(`[[[ ${ostHead(ostEid)}${stateJs(sts.map((x) => ({ state: x.state })))}const ix = []; S.forEach((x, i) => { if (m(x.state)) ix.push(i); }); return ix.join(','); ]]]`);
 c.stWhen = sts.map((x) => String(x.state == null ? '' : x.state));
@@ -763,7 +888,7 @@ c.stWhen = sts.map((x) => String(x.state == null ? '' : x.state));
     if (S.on) c.on = true;
     return c;
   }
-  /* ═════════════ klávesnica (custom:mcd2-keypad) ═════════════ */
+  /* ═════════════ keypad (custom:mcd2-keypad) ═════════════ */
   const KP_NUM = ['gap', 'padding', 'keyRadius', 'keyFontSize', 'dispH', 'dispRadius', 'dispSize', 'dispGap', 'fnSize', 'pressScale', 'vibrate', 'length', 'maxLen', 'clearAfter', 'flash', 'dur'];
   function keypadCard(o, ent) {
     const c = kpCfg(o, ent, o.keypad || {});
@@ -825,7 +950,7 @@ c.stWhen = sts.map((x) => String(x.state == null ? '' : x.state));
     return c;
   }
 
-  /* ═════════════ rad tlačidiel (custom:mcd2-buttons) ═════════════ */
+  /* ═════════════ button row (custom:mcd2-buttons) ═════════════ */
   const BT_TXT = ['font-size', 'font-family', 'font-weight', 'font-style', 'letter-spacing', 'text-transform', 'text-decoration'];
   const BT_KEYS = ['margin-top', 'margin-right', 'margin-bottom', 'margin-left', 'background', 'border', 'border-radius', 'border-width', 'border-style', 'border-color', 'box-shadow', 'width', 'height'];
   function buttonsCard(o, ent) {
@@ -851,7 +976,7 @@ c.stWhen = sts.map((x) => String(x.state == null ? '' : x.state));
       const pack = (m) => { const r = {}; Object.keys(m).forEach((k) => { if (m[k].length) r[k] = m[k]; }); return r; };
       const ps = pack(sty);
       if (Object.keys(ps).length) x.styles = ps;
-      /* farby podľa stavu entity (staré on_bg / on_icon / on_color sa berú ako stav „on“) */
+      /* colors by entity state (the old on_bg / on_icon / on_color are taken as the "on" state) */
       const sts = Array.isArray(b.states) ? b.states : ((b.on_bg || b.on_icon || b.on_color) ? [{ state: 'on', bg: b.on_bg, icon: b.on_icon, color: b.on_color }] : []);
       const ss = [];
       sts.forEach((sd) => {
@@ -924,7 +1049,7 @@ c.stWhen = sts.map((x) => String(x.state == null ? '' : x.state));
 
   /* ═════════════ slider (custom:my-slider-v2) ═════════════ */
   const SL_COLOR_MODES = ['temperature', 'hue', 'saturation'];
-  /* nové vlastnosti slidera → [časť, CSS vlastnosť, dĺžka?] */
+  /* new slider properties → [part, CSS property, length?] */
   const SL_X = {
     thumbW: ['thumb', 'width', 1], thumbH: ['thumb', 'height', 1], thumbRadius: ['thumb', 'border-radius', 1], thumbBorder: ['thumb', 'border', 0], thumbShadow: ['thumb', 'box-shadow', 0], shadow: ['container', 'box-shadow', 0],
     iconColor: ['icon', 'color', 0], iconSize: ['icon', '--mdc-icon-size', 1],
@@ -938,18 +1063,17 @@ c.stWhen = sts.map((x) => String(x.state == null ? '' : x.state));
     media_player: [['volume', 'Volume'], ['seekbar', 'Track position']],
   };
   const ARC_NUM = ['arcStart', 'arcEnd', 'arcWidth', 'arcRadius', 'arcDx', 'arcDy'];
-  /* padding textu: každé samotné číslo dostane px („5 10“ → „5px 10px“) */
+  /* text padding: every bare number gets px ("5 10" → "5px 10px") */
   const padCss = (v) => String(v == null ? '' : v).trim().split(/\s+/).filter(Boolean).map((t) => (/^-?[\d.]+$/.test(t) ? t + 'px' : t)).join(' ');
   const TX_STR = ['text', 'x', 'y', 'font', 'size', 'weight', 'color', 'shadow', 'boxShadow', 'bg', 'radius', 'pad', 'align'], TX_NUM = ['dx', 'dy', 'rotate'];
-  const TK_NUM = ['tickStep', 'tickLen', 'tickMinorLen', 'tickWidth', 'tickMinorWidth', 'tickGap'];
+  const TK_NUM = ['tickStep', 'tickLen', 'tickMinorLen', 'tickWidth', 'tickMinorWidth', 'tickGap', 'tickHideStart', 'tickHideEnd'];
   const tkNum = (v, d) => { const x = parseFloat(v); return isNaN(x) ? d : x; };
-  /* ako ďaleko od oblúka (von / dovnútra) siahajú rysky */
+  /* how far from the arc (outwards / inwards) the ticks reach */
   function tickExt(c) {
-    if (!c.ticks) return { out: 0, in: 0 };
-    const len = tkNum(c.tickLen, 10), gap = tkNum(c.tickGap, 3), sw = Math.max(1, tkNum(c.arcWidth, 12)), pos = c.tickPos || 'out';
-    return pos === 'in' ? { out: 0, in: sw / 2 + gap + len } : pos === 'mid' ? { out: len / 2, in: len / 2 } : { out: sw / 2 + gap + len, in: 0 };
+    /* ticks are decoration only: their size, gap and position no longer change the size or the fit of the arc (or of the object box) */
+    return { out: 0, in: 0 };
   }
-  /* ohraničenie oblúka (stred kruhu = [0,0]): uhly od a0 o S stupňov, polomer r, ext = polovica jazdca / hrúbky */
+  /* arc bounds (circle center = [0,0]): angles from a0 by S degrees, radius r, ext = half of the thumb / thickness */
   function arcBounds(a0, S, r, ext, tk) {
     let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
     const add = (x, y) => { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; };
@@ -959,22 +1083,22 @@ c.stWhen = sts.map((x) => String(x.state == null ? '' : x.state));
     return { x0, x1, y0, y1 };
   }
   const SL_ST = ['track', 'progress', 'thumb', 'icon', 'iconColor'];
-  let IN_EDITOR = false; /* buildConfig práve skladá náhľad v editore (akcie odpočtu sa tam nevykonávajú) */
-  /* odpočet: len časovač (timer.*) a smer výplne */
+  let IN_EDITOR = false; /* buildConfig is currently building the preview in the editor (countdown actions are not executed there) */
+  /* countdown: only the timer (timer.*) and the fill direction */
   function cdCfg(d, e) {
     const r = {}, en = d.entity || (/^timer\./.test(e || '') ? e : ''); if (en) r.entity = en;
     if (d.up) r.up = true;
     return r;
   }
-  /* entita, podľa ktorej sa vyhodnocujú stavy objektu; odpočet sa riadi svojím časovačom, nie entitou karty */
+  /* entity used to evaluate the object states; the countdown is driven by its own timer, not by the card entity */
   function ostEntity(o, ent) {
     const d = o && o.kind === 'slider' && o.slider && o.slider.cd;
     if (d) { const e = d.entity || (/^timer\./.test(o.entity || ent || '') ? (o.entity || ent) : ''); if (e) return e; }
     return o.entity || ent || '';
   }
-  /* stav slidera = len rozdiel oproti základu (null = hodnota sa v stave zruší) */
+  /* slider state = only the difference from the base (null = the value is cancelled in the state) */
   const slMerge = (base, ov) => { const r = Object.assign({}, base); Object.keys(ov || {}).forEach((k) => { if (ov[k] === null) delete r[k]; else r[k] = ov[k]; }); return r; };
-  /* konfigurácia prvku + zmeny z aktívnych stavov (prvý stav v zozname má prednosť); stActive = zoznam indexov aktívnych stavov zo šablóny */
+  /* element configuration + changes from the active states (the first state in the list has priority); stActive = list of indexes of the active states from the template */
   const stEff = (c) => {
     if (!c || !Array.isArray(c.states) || !c.states.length) return c || {};
     const ix = String(c.stActive == null ? '' : c.stActive).split(',').filter((x) => x !== '').map(Number);
@@ -982,7 +1106,7 @@ c.stWhen = sts.map((x) => String(x.state == null ? '' : x.state));
     ix.slice().reverse().forEach((i) => { const d = c.states[i]; if (!d || typeof d !== 'object') return; Object.keys(d).forEach((k) => { if (d[k] === null) delete o[k]; else o[k] = d[k]; }); });
     return o;
   };
-  /* rozdiel dvoch konfigurácií slidera po kľúčoch (styles po častiach); null = kľúč sa zruší */
+  /* difference of two slider configurations by keys (styles by parts); null = the key is cancelled */
   function slDiff(a, b) {
     const out = {};
     new Set([...Object.keys(a), ...Object.keys(b)]).forEach((k) => {
@@ -995,7 +1119,7 @@ c.stWhen = sts.map((x) => String(x.state == null ? '' : x.state));
     });
     return out;
   }
-  /* konfigurácia slidera + jeho stavy: každý stav nesie len zmenené časti, aktívne stavy vyberie šablóna podľa stavu entity */
+  /* slider configuration + its states: each state carries only the changed parts, the active states are chosen by a template according to the entity state */
   function sliderCard(o, ent) {
     const c = sliderCfg(o, ent, o.slider || {});
     const sts = objStates(o).filter((x) => x.slider && Object.keys(x.slider).length);
@@ -1008,6 +1132,7 @@ c.stWhen = sts.map((x) => String(x.state == null ? '' : x.state));
   function sliderCfg(o, ent, s) {
     const e = o.entity || ent;
     const c = { type: 'custom:mcd2-slider' };
+    if (o.id) c.oid = o.id; /* object ID: the live value is published to templates as slider.<id> */
     if (e) c.entity = e;
     if (s.attribute) c.attribute = s.attribute; else if (s.mode) c.mode = s.mode;
     ['zeroOp', 'opFrom', 'opTo', 'opVFrom', 'opVTo'].forEach((k) => { const x = parseFloat(String(s[k] == null ? '' : s[k]).replace(',', '.')); if (!isNaN(x)) c[k] = x; });
@@ -1051,7 +1176,7 @@ c.stWhen = sts.map((x) => String(x.state == null ? '' : x.state));
     const ct = s.colorTrack === 'on' || s.colorTrack === 'off' ? s.colorTrack === 'on' : (!s.attribute && (s.mode === 'rgb' || SL_COLOR_MODES.includes(s.mode)));
     if (s.colorTrack === 'on' || (auto && ct && s.mode !== 'rgb')) c.colorTrack = true; else if (s.colorTrack === 'off') c.colorTrack = false;
     const R = s.radius !== undefined && s.radius !== '' ? bareLen(s.radius) : '';
-    /* stavy slidera: farba podkladu, výplne, jazdca, ikona a jej farba (šablóny sa vyhodnotia podľa stavu entity) */
+    /* slider states: track color, fill, thumb, icon and its color (templates are evaluated by the entity state) */
     const stl = objStates(o).filter((x) => SL_ST.some((k) => ostSet(x, k)));
     const tpl = (k, base) => {
       const list = stl.filter((x) => ostSet(x, k));
@@ -1065,7 +1190,7 @@ c.stWhen = sts.map((x) => String(x.state == null ? '' : x.state));
       progress: cssList({ background: ct ? '' : tpl('progress', s.progress) }),
       thumb: cssList({ background: tpl('thumb', s.thumb) }),
     };
-    if (s.shadow !== undefined && String(s.shadow).trim() !== '') c.shadow = String(s.shadow).trim(); /* tieň podľa skutočného tvaru slidera (drop-shadow), nie podľa obdĺžnika objektu */
+    if (s.shadow !== undefined && String(s.shadow).trim() !== '') c.shadow = String(s.shadow).trim(); /* shadow following the actual slider shape (drop-shadow), not the object rectangle */
     const tic = tpl('icon', s.thumbIcon ? String(s.thumbIcon) : '');
     if (tic) c.thumb_icon = tic;
     const icol = tpl('iconColor', s.iconColor);
@@ -1075,7 +1200,7 @@ c.stWhen = sts.map((x) => String(x.state == null ? '' : x.state));
       const [part, prop, len] = SL_X[k];
       (sty[part] = sty[part] || []).push({ [prop]: len ? bareLen(s[k]) : String(s[k]) });
     });
-    /* okraj jazdca (šírka, štýl, farba; farba môže byť gradient) a okraj pásu */
+    /* thumb border (width, style, color; the color may be a gradient) and the strip border */
     { const W = s.thumbBorderW !== undefined && s.thumbBorderW !== '' ? bareLen(s.thumbBorderW) : '', S = s.thumbBorderS || '', C = s.thumbBorderC ? String(s.thumbBorderC) : '';
       if (W || S || C) {
         const th = (sty.thumb = (sty.thumb || []).filter((x) => !('border' in x)));
@@ -1094,9 +1219,9 @@ c.stWhen = sts.map((x) => String(x.state == null ? '' : x.state));
     }
     return c;
   }
-  const SL_KNOWN = ['type', 'shadow', 'entity', 'attribute', 'mode', 'vertical', 'flipped', 'inverse', 'min', 'max', 'step', 'showValue', 'bubble', 'swipe', 'label', 'allowTapping', 'intermediate', 'colorTrack', 'colorFromEntity', 'thumb_icon', 'styles', 'shape', 'arcStart', 'arcEnd', 'arcWidth', 'arcRadius', 'arcDx', 'arcDy', 'arcCap', 'centerValue', 'unit', 'ticks', 'tickStep', 'tickLen', 'tickMinorLen', 'tickWidth', 'tickMinorWidth', 'tickGap', 'tickColor', 'tickPos', 'tickMinor', 'texts', 'trackBorder'];
+  const SL_KNOWN = ['type', 'oid', 'shadow', 'entity', 'attribute', 'mode', 'vertical', 'flipped', 'inverse', 'min', 'max', 'step', 'showValue', 'bubble', 'swipe', 'label', 'allowTapping', 'intermediate', 'colorTrack', 'colorFromEntity', 'thumb_icon', 'styles', 'shape', 'arcStart', 'arcEnd', 'arcWidth', 'arcRadius', 'arcDx', 'arcDy', 'arcCap', 'centerValue', 'unit', 'ticks', 'tickStep', 'tickLen', 'tickMinorLen', 'tickWidth', 'tickMinorWidth', 'tickGap', 'tickHideStart', 'tickHideEnd', 'tickColor', 'tickPos', 'tickMinor', 'texts', 'trackBorder'];
   const SL_STY = { card: ['width', 'height', 'background', 'box-shadow', 'border', 'border-radius'], container: ['border-radius', 'overflow', 'box-shadow'], track: ['background', 'border-radius'], progress: ['background'], thumb: ['background', 'width', 'height', 'border-radius', 'border', 'box-shadow'], icon: ['color', '--mdc-icon-size'], label: ['font-family', 'font-size', 'color', 'font-weight', 'text-shadow'], bubble: ['font-family', 'font-size', 'color', 'font-weight', 'background'] };
-  /* späť z my-slider-v2 na objekt Slider; ak karta obsahuje niečo, čo editor nevie, vráti null (zostane vložená karta) */
+  /* back from my-slider-v2 to the Slider object; if the card contains something the editor does not know, it returns null (the embedded card stays) */
   function sliderFromCard(card) {
     if (Object.keys(card).some((k) => !SL_KNOWN.includes(k))) return null;
     const st = {};
@@ -1151,13 +1276,13 @@ c.stWhen = sts.map((x) => String(x.state == null ? '' : x.state));
     return s;
   }
 
-  /* stavy ikony → JS šablóna (button-card ju vyhodnotí pri každej zmene entity) */
+  /* icon states → JS template (button-card evaluates it on every entity change) */
   const encTpl = (str) => str.replace(/\[\[\[/g, '\\u005b\\u005b\\u005b').replace(/\]\]\]/g, '\\u005d\\u005d\\u005d');
   const iconStates = (o) => (Array.isArray(o.istates) ? o.istates.filter((x) => x && String(x.state || '').trim() !== '') : []);
   const stateJs = (list) => `const S = ${encTpl(JSON.stringify(list, (k, v) => (k === 'thSpec' || k === '__pk' ? undefined : v)))}; const st = entity ? String(entity.state) : ''; `
     + `const m = (x) => { x = String(x == null ? '' : x).trim(); if (!x) return false; if (x === '@hover') return !!(this && this._hovHas && this._hovHas(${JSON.stringify(ostOid)})); if (x.slice(0, 3) === '\\u005b\\u005b\\u005b' && x.slice(-3) === '\\u005d\\u005d\\u005d') { try { let b = x.slice(3, -3).trim(); if (!/\\breturn\\b/.test(b)) b = 'return (' + b + ');'; return !!(new Function('entity', 'states', 'hass', 'state', b))(entity, states, hass, entity ? entity.state : undefined); } catch (e) { return false; } } return !!entity && String(entity.state).toLowerCase() === x.toLowerCase(); }; `
     + `let c = {}; S.slice().reverse().forEach((x) => { if (m(x.state)) c = Object.assign(c, x, x.css ? { css: Object.assign({}, c.css, x.css) } : {}); }); `;
-  /* šablóny v konfigurácii vnorenej karty vyhodnocuje button-card už pri rodičovi (s jeho entitou) – preto ich tam zabalíme, aby ich vyhodnotila až vnorená karta */
+  /* templates in the configuration of a nested card are evaluated by button-card already at the parent (with its entity) – so we wrap them so that the nested card evaluates them */
   let nestDepth = 0;
   const wrapTpl = (t) => `[[[ return ${encTpl(JSON.stringify(t))}; ]]]`;
   const unwrapTpl = (t) => { const m = /^\s*\[\[\[ return ("(?:[^"\\]|\\.)*"); \]\]\]\s*$/.exec(String(t || '')); if (!m) return t; try { return JSON.parse(m[1]); } catch (e) { return t; } };
@@ -1180,31 +1305,31 @@ c.stWhen = sts.map((x) => String(x.state == null ? '' : x.state));
     return deepTpl(`[[[ ${stateJs(iconStates(o))}return c.bg || ${JSON.stringify(fb)}; ]]]`);
   }
 
-  /* ───── vlastné stavy ostatných objektov (obdĺžnik, text, obrázok, vložená karta) ─────
-     stav = { state, css:{…zmenené vlastnosti…}, text, src, fit, textRot } – ukladá sa len rozdiel oproti základu */
+  /* ───── custom states of the other objects (rectangle, text, image, embedded card) ─────
+     state = { state, css:{…changed properties…}, text, src, fit, textRot } – only the difference from the base is stored */
   const OST_KINDS = ['box', 'circle', 'text', 'image', 'card', 'icon', 'buttons', 'slider', 'group', 'select', 'lyrics', 'graph', 'gauge', 'camera', 'switch', 'keypad'];
   const OST_LEG = { bg: 'background', color: 'color', opacity: 'opacity', shadow: 'box-shadow', tshadow: 'text-shadow' };
   const OST_CONTENT = ['text', 'src', 'fit', 'textRot', 'icon', 'icon_size', 'icon_shadow', 'icon_stroke', 'anim', 'anim_dur', 'anim_when'];
   const ostSet = (x, k) => x[k] !== undefined && String(x[k]).trim() !== '';
   function objStates(o) {
     if (!OST_KINDS.includes(o.kind)) return [];
-    /* staré stavy ikony (istates: bg / farba ikony / iná ikona / animácia) sa prevedú na nový tvar */
+    /* old icon states (istates: bg / icon color / other icon / animation) are converted to the new shape */
     if (Array.isArray(o.istates)) {
       const mig = o.istates.filter(Boolean).map((x) => { const n = { state: x.state }; const css = {}; if (x.bg) css.background = x.bg; if (x.icon) css.color = x.icon; if (Object.keys(css).length) n.css = css; if (x.mdi) n.icon = x.mdi; if (x.anim) n.anim = x.anim; return n; });
       o.ostates = (Array.isArray(o.ostates) ? o.ostates : []).concat(mig); delete o.istates;
     }
     if (!Array.isArray(o.ostates)) return [];
-    /* staré stavy slidera (track / progress / thumb / icon / iconColor priamo v stave) → rovnaký tvar ako nastavenia slidera: x.slider = { … } */
+    /* old slider states (track / progress / thumb / icon / iconColor directly in the state) → the same shape as the slider settings: x.slider = { … } */
     if (o.kind === 'slider') o.ostates.forEach((x) => { if (!x) return; const LG = { track: 'track', progress: 'progress', thumb: 'thumb', icon: 'thumbIcon', iconColor: 'iconColor' }; Object.keys(LG).forEach((k) => { if (x[k] !== undefined) { if (String(x[k]).trim() !== '') (x.slider = x.slider || {})[LG[k]] = x[k]; delete x[k]; } }); });
     o.ostates.forEach((x) => { if (!x) return; Object.keys(OST_LEG).forEach((k) => { if (x[k] !== undefined) { if (String(x[k]).trim() !== '') (x.css = x.css || {})[OST_LEG[k]] = x[k]; delete x[k]; } }); });
     return o.ostates.filter((x) => x && String(x.state || '').trim() !== '');
   }
-  /* entita, podľa ktorej sa stavy objektu vyhodnocujú (vlastná alebo zdedená) – hľadá sa priamo v hass.states, takže funguje aj vo vnorených kartách */
-  let ostEid = '', ostOid = ''; /* ostOid = ID objektu, ktorého stavy sa práve skladajú (pre stav „myš nad objektom“) */
+  /* entity used to evaluate the object states (own or inherited) – looked up directly in hass.states, so it also works in nested cards */
+  let ostEid = '', ostOid = ''; /* ostOid = ID of the object whose states are being assembled (for the "mouse over object" state) */
   const ostHead = (eid) => `var entity = ${eid ? `states[${JSON.stringify(eid)}]` : 'undefined'}; `;
   const jsLit = (v) => encTpl(JSON.stringify(String(v)));
 
-  /* obrázok: výška sa dopočíta zo šírky podľa reálneho pomeru strán (ak nie je zapnutá manuálna výška) */
+  /* image: the height is derived from the width by the real aspect ratio (unless a manual height is on) */
   function imgAutoH(o) {
     if (o.kind !== 'image' || o.manualH || !(o.ratio > 0)) return false;
     const w = parseFloat(o.css.width);
@@ -1214,7 +1339,7 @@ c.stWhen = sts.map((x) => String(x.state == null ? '' : x.state));
     o.css.height = nh; return true;
   }
 
-  /* ripple hlavnej karty vždy pod všetkými objektmi (aj pod objektom so z-index 0): karta tvorí vlastný stacking context a ripple dostane záporný z-index */
+  /* the main card ripple is always below all objects (also below an object with z-index 0): the card forms its own stacking context and the ripple gets a negative z-index */
   const RIP_RULE = 'ha-card{isolation:isolate}ha-ripple{z-index:-1 !important}';
   const RIP_OLD = 'ha-ripple{z-index:0 !important}';
 
@@ -1222,7 +1347,7 @@ c.stWhen = sts.map((x) => String(x.state == null ? '' : x.state));
     const base = contentHtmlBase(o);
     const list = objStates(o).filter((x) => OST_CONTENT.some((k) => ostSet(x, k)));
     if (!list.length || o.kind === 'card' || o.kind === 'buttons' || o.kind === 'slider') return base;
-    /* stavy obsahu: pre každý stav sa vopred vygeneruje obsah, šablóna vyberie posledný zhodný (bez zabalenia – entita sa hľadá priamo) */
+    /* content states: the content is generated in advance for every state, the template picks the last matching one (without wrapping – the entity is looked up directly) */
     const sv = nestDepth; nestDepth = 0;
     const b0 = contentHtmlBase(o);
     const vs = list.map((x) => { const v = Object.assign({}, o, { ostates: undefined }); OST_CONTENT.forEach((k) => { if (ostSet(x, k)) v[k] = x[k]; }); return contentHtmlBase(v); });
@@ -1234,7 +1359,7 @@ c.stWhen = sts.map((x) => String(x.state == null ? '' : x.state));
   function contentHtmlBase(o) {
     if (o.kind === 'icon') {
       const size = (o.icon_size && bareLen(o.icon_size)) || Math.min(num(o.css.width, 24), num(o.css.height, 24)) + 'px';
-      /* tieň ikony: zoznam „[inset] x y blur farba“; vonkajší sa kreslí filtrom drop-shadow (sleduje tvar ikony, nie rámik), vnútorný (inset) SVG filtrom */
+      /* icon shadow: list "[inset] x y blur color"; the outer one is drawn with the drop-shadow filter (follows the icon shape, not the box), the inner (inset) with an SVG filter */
       const shl = splitTop(String(o.icon_shadow || '').replace(/["<>;{}]/g, '').trim()).map((x) => x.trim()).filter(Boolean);
       const ISH = /^(inset\s+)?(-?[\d.]+)(?:px)?\s+(-?[\d.]+)(?:px)?\s+([\d.]+)(?:px)?\s+(?:(-?[\d.]+)(?:px)?\s+)?(.+)$/i;
       const fl = [], defs = [];
@@ -1244,7 +1369,7 @@ c.stWhen = sts.map((x) => String(x.state == null ? '' : x.state));
         const bl = (parseFloat(m[4]) || 0) / 2, sp = parseFloat(m[5]) || 0, col = m[6].trim();
         if (!m[1] && !sp) { fl.push(`drop-shadow(${m[2]}px ${m[3]}px ${m[4]}px ${col})`); return; }
         const id = 'mcdsh' + hsh((o.id || '') + '|' + x) + i;
-        /* spread: neprehľadná časť ikony sa pred rozmazaním zväčší (kladný) alebo zmenší (záporný); pri vnútornom tieni je to naopak vzhľadom na ikonu */
+        /* spread: the opaque part of the icon is enlarged (positive) or reduced (negative) before blurring; for an inner shadow it is the other way around relative to the icon */
         const mor = (op, r, inn, out) => (r ? `<feMorphology in="${inn}" operator="${op}" radius="${r}" result="${out}"/>` : `<feOffset in="${inn}" result="${out}"/>`);
         const hd = `<filter id="${id}" x="-100%" y="-100%" width="300%" height="300%" color-interpolation-filters="sRGB">`;
         if (m[1]) {
@@ -1255,7 +1380,7 @@ c.stWhen = sts.map((x) => String(x.state == null ? '' : x.state));
           fl.push(`url(#${id})`);
         }
       });
-      /* okraj ikony: zväčšená silueta ikony vyfarbená farbou okraja sa vykreslí pod ikonu (vonkajší okraj, sleduje tvar ikony) */
+      /* icon border: an enlarged silhouette of the icon filled with the border color is drawn below the icon (outer border, follows the icon shape) */
       { const mk = /^(-?[\d.]+)(?:px)?\s+(.+)$/.exec(String(o.icon_stroke || '').replace(/["<>;{}]/g, '').trim());
         if (mk && parseFloat(mk[1]) > 0) {
           const id = 'mcdstr' + hsh((o.id || '') + '|' + o.icon_stroke);
@@ -1269,13 +1394,13 @@ c.stWhen = sts.map((x) => String(x.state == null ? '' : x.state));
       if (!A) return base('');
       const dur = o.anim_dur !== undefined && o.anim_dur !== '' && +o.anim_dur > 0 ? +o.anim_dur : A.dur;
       const withAnim = `<style>@keyframes bcd-${o.anim}{${A.kf}}</style>` + base(`;animation:bcd-${o.anim} ${dur}s ${A.ease} infinite;transform-origin:${A.origin || 'center'}`);
-      /* animovať len keď je entita aktívna (nie je vypnutá/nedostupná…) */
+      /* animate only when the entity is active (not off / unavailable…) */
       if (o.anim_when === 'active') return deepTpl(`[[[ const off = ${JSON.stringify(ANIM_OFF)}; return (entity && !off.includes(String(entity.state))) ? ${JSON.stringify(withAnim)} : ${JSON.stringify(base(''))}; ]]]`);
       return withAnim;
     }
     if (o.kind === 'image') {
       const im = `width:100%;height:100%;object-fit:${o.fit || 'cover'};display:block`;
-      /* URL môže byť aj šablóna [[[ … ]]] (napr. atribút entity_picture prehrávača): vráti sa adresa, z ktorej sa poskladá <img> */
+      /* the URL may also be a template [[[ … ]]] (e.g. the entity_picture attribute of a player): the address is returned and the <img> is built from it */
       if (/^\s*\[\[\[/.test(o.src || '')) {
         const inner = String(o.src).replace(/^\s*\[\[\[/, '').replace(/\]\]\]\s*$/, '');
         return deepTpl(`[[[ const __u = (() => { ${inner} })(); return __u ? '<img src="' + __u + '" style="${im}">' : ''; ]]]`);
@@ -1283,21 +1408,28 @@ c.stWhen = sts.map((x) => String(x.state == null ? '' : x.state));
       return o.src ? `<img src="${o.src}" style="${im}">` : '';
     }
     const t = o.text == null ? '' : String(o.text);
-    /* šablóna v texte vnoreného objektu: nadradená karta by ju vyhodnotila so svojou entitou – odovzdá sa nevyhodnotená (deepTpl) */
-    if (t === '' || /^\s*\[\[\[/.test(t)) return t === '' ? t : deepTpl(t);
+    /* template in the text of a nested object: the parent card would evaluate it with its own entity – it is passed on unevaluated (deepTpl) */
     const tr = o.textRot !== undefined && o.textRot !== '' && !isNaN(+o.textRot) && +o.textRot !== 0 ? `;display:inline-block;transform:rotate(${+o.textRot}deg)` : '';
+    if (t === '') return t;
+    if (/^\s*\[\[\[/.test(t)) {
+      if (!tr) return deepTpl(t);
+      /* the text is a template result: wrap it in the same rotated span as plain text (otherwise Text rotation would be ignored) */
+      const inner = t.replace(/^\s*\[\[\[/, '').replace(/\]\]\]\s*$/, '');
+      const body = /\breturn\b/.test(inner) ? inner : 'return (' + inner + ');';
+      return deepTpl(`[[[ const __t = (() => { ${body} })(); return '<span style="text-align:inherit;max-width:100%${tr}">' + (__t == null ? '' : __t) + '</span>'; ]]]`);
+    }
     const sp = `<span style="text-align:inherit;max-width:100%${tr}">${t}</span>`;
     return /\[\[\[/.test(t) ? deepTpl(sp) : sp;
   }
 
-  /* perform-action bez cieľa → služba sa vykoná na entite objektu/karty */
+  /* perform-action without a target → the service runs on the entity of the object / card */
   const withTarget = (act, e) => {
     const a = clone(act);
     if (a.action === 'perform-action' && e && (!isObj(a.target) || !Object.keys(a.target).length)) a.target = { entity_id: e };
     return a;
   };
 
-  /* ripple efekt: zobraziť / nezobraziť + farba (rgba) */
+  /* ripple effect: show / do not show + color (rgba) */
   const applyRipple = (card, o) => {
     if (o.ripple === 'on') card.show_ripple = true;
     else if (o.ripple === 'off') card.show_ripple = false;
@@ -1305,12 +1437,12 @@ c.stWhen = sts.map((x) => String(x.state == null ? '' : x.state));
   const rippleVars = (o) => (o.ripple !== 'off' && o.ripple_color
     ? { '--ha-ripple-color': o.ripple_color, '--ha-ripple-hover-color': o.ripple_color, '--ha-ripple-pressed-color': o.ripple_color, '--ha-ripple-hover-opacity': '1', '--ha-ripple-pressed-opacity': '1' } : {});
 
-  /* ───── stavy: zmena vzhľadu podľa stavu entity ───── */
+  /* ───── states: change of look by entity state ───── */
   const stDefs = (cfg) => (Array.isArray(cfg.state_defs) ? cfg.state_defs : []);
   const qs = (v) => JSON.stringify(String(v));
   const CONTENT_KEYS = ['text', 'icon', 'icon_size', 'icon_shadow', 'icon_stroke', 'src'];
 
-  /* podmienka stavu → záznam v poli „state" pre button-card */
+  /* state condition → entry in the "state" array for button-card */
   function condEntry(s, cfg, simple) {
     const c = s.cond || {};
     if (c.kind === 'default') return { operator: 'default' };
@@ -1338,8 +1470,8 @@ c.stWhen = sts.map((x) => String(x.state == null ? '' : x.state));
     return { operator: 'template', value: `[[[ return ${expr}; ]]]` };
   }
 
-  /* krátky popis stavu do hlavičky: hodnota, pri šablóne z pomocníka len podmienka (napr. „> 50“), inak posledný return */
-  /* krátky popis šablóny do hlavičky: výsledok (ak je šablóna z pomocníka), inak „šablóna“ */
+  /* short state description for the header: the value; for a template from the helper only the condition (e.g. "> 50"), otherwise the last return */
+  /* short template description for the header: the result (if the template comes from the helper), otherwise "template" */
   const tplResult = (text, spec, hass, ent) => {
     const raw = String(text == null ? '' : text).replace(/\s+/g, ' ').trim();
     if (!/^\[\[\[/.test(raw)) return raw;
@@ -1350,7 +1482,7 @@ c.stWhen = sts.map((x) => String(x.state == null ? '' : x.state));
         const v = TH.evaluate(spec, hass, ent || '');
         if (v !== undefined && v !== null && String(v) !== '') return String(v);
       }
-    } catch (e) { /* bez náhľadu */ }
+    } catch (e) { /* no preview */ }
     return 'template';
   };
   const stateLabel = (sd) => {
@@ -1381,7 +1513,7 @@ c.stWhen = sts.map((x) => String(x.state == null ? '' : x.state));
   const contentChanged = (o, ov) => !!ov && (CONTENT_KEYS.some((k) => ov[k] !== undefined)
     || (o.kind === 'icon' && !!ov.css && !!(ov.css.width || ov.css.height)));
 
-  /* rozdelí úpravy stavu na CSS obalu a CSS vnútorného obsahu (pri vnorenej karte) */
+  /* splits state changes into the wrapper CSS and the inner content CSS (for a nested card) */
   function splitOv(o, ovCss, nested) {
     const wrap = {}, content = {};
     Object.keys(ovCss || {}).forEach((k) => {
@@ -1392,7 +1524,7 @@ c.stWhen = sts.map((x) => String(x.state == null ? '' : x.state));
     return { wrap, content };
   }
 
-  /* náhľad: úpravy zvoleného stavu sa zlúčia do základu a stavy sa zahodia */
+  /* preview: the changes of the chosen state are merged into the base and the states are dropped */
   function flattenState(cfg, sid) {
     const c = clone(cfg);
     const apply = (o, ov) => {
@@ -1411,9 +1543,9 @@ c.stWhen = sts.map((x) => String(x.state == null ? '' : x.state));
     return c;
   }
 
-  /* ═════════════ maska (vystrihnutie / orezanie tvarom iného objektu) ═════════════ */
+  /* ═════════════ mask (cutting out / clipping by the shape of another object) ═════════════ */
   const pxv = (v) => { const m = /^\s*(-?\d+(?:\.\d+)?)(?:px)?\s*$/.exec(String(v == null ? '' : v)); return m ? parseFloat(m[1]) : null; };
-  /* poloha a rozmery objektu v px voči spoločnému rodičovi (alebo voči karte); null, ak sa nedajú určiť (rozmery v %, grid, skupina s radením) */
+  /* position and size of the object in px relative to the common parent (or to the card); null if they cannot be determined (sizes in %, grid, group with layout) */
   function maskPos(cfg, id, par, by, stop) {
     const o = by[id]; if (!o) return null;
     const w = pxv((o.css || {}).width), h = pxv((o.css || {}).height); if (w == null || h == null) return null;
@@ -1429,7 +1561,7 @@ c.stWhen = sts.map((x) => String(x.state == null ? '' : x.state));
     }
     return { x, y, w, h };
   }
-  /* tvar ikony do masky: SVG cesta ikony sa prečíta z vykreslenej ha-icon (raz, potom z pamäte); kým sa nenačíta, maska sa nepoužije a karta sa po načítaní prekreslí */
+  /* icon shape for the mask: the SVG path of the icon is read from the rendered ha-icon (once, then from cache); until it is loaded the mask is not used and the card is redrawn after loading */
   const ICON_PATHS = (window.__mcIconPaths = window.__mcIconPaths || {}), ICON_PEND = (window.__mcIconPend = window.__mcIconPend || new Map());
   function iconPath(name) {
     if (name in ICON_PATHS) return ICON_PATHS[name];
@@ -1445,7 +1577,7 @@ c.stWhen = sts.map((x) => String(x.state == null ? '' : x.state));
     }
     return undefined;
   }
-  /* maska má tvar samotného obsahu: pri texte písmená, pri ikone samotná ikona (nie celý rámik objektu) */
+  /* the mask has the shape of the content itself: letters for text, the icon itself for an icon (not the whole object box) */
   function maskContent(q, P, T, f) {
     const cs = q.css || {}, sz = (v, d) => { const n = parseFloat(v); return isNaN(n) ? d : n; };
     const ox = P.x - T.x, oy = P.y - T.y;
@@ -1471,10 +1603,10 @@ c.stWhen = sts.map((x) => String(x.state == null ? '' : x.state));
     const par = {}, by = {}; walk(cfg.objects, (o, l, i, p) => { by[o.id] = o; par[o.id] = p; });
     const chain = (id) => { const c = []; for (let o = by[id]; o && c.length < 30; o = par[o.id]) c.push(o); return c; };
     const ct = chain(tid), cm = chain(mid);
-    /* najbližší spoločný predok (objekt skupiny) – ak žiadny, obe vrstvy sú priamo na karte */
+    /* nearest common ancestor (group object) – if there is none, both layers are directly on the card */
     let lca = null; for (const q of ct.slice(1)) if (cm.slice(1).includes(q)) { lca = q; break; }
     const stop = lca; const T = maskPos(cfg, tid, par, by, stop); let M = maskPos(cfg, mid, par, by, stop);
-    if (!M && by[mid] && by[mid].kind === 'group') M = { x: 0, y: 0, w: 0, h: 0 }; /* tvar skupiny tvoria objekty v nej, jej vlastný rámik sa nepoužíva */
+    if (!M && by[mid] && by[mid].kind === 'group') M = { x: 0, y: 0, w: 0, h: 0 }; /* the shape of a group is made of the objects in it, its own box is not used */
     return T && M ? { T, M, par, by, stop } : null;
   }
   function maskCss(o, cfg) {
@@ -1484,7 +1616,7 @@ c.stWhen = sts.map((x) => String(x.state == null ? '' : x.state));
     const pr = maskPair(cfg, o.id, m.id); if (!pr) return null;
     const T = pr.T, f = (n) => Math.round(n * 100) / 100;
     let pend = false, glyph = '';
-    /* tvar jedného objektu: zaoblený obdĺžnik */
+    /* shape of a single object: a rounded rectangle */
     const rectPath = (q, M) => {
       const r0 = String((q.css || {})['border-radius'] || '0').trim().split(/\s+/)[0], rm = /^(-?[\d.]+)(%|px)?$/.exec(r0) || [0, '0', 'px'];
       let rx = rm[2] === '%' ? M.w * parseFloat(rm[1]) / 100 : parseFloat(rm[1]) || 0, ry = rm[2] === '%' ? M.h * parseFloat(rm[1]) / 100 : parseFloat(rm[1]) || 0;
@@ -1492,7 +1624,7 @@ c.stWhen = sts.map((x) => String(x.state == null ? '' : x.state));
       const x = M.x - T.x, y = M.y - T.y, w = M.w, h = M.h;
       return `M${f(x + rx)} ${f(y)}H${f(x + w - rx)}A${f(rx)} ${f(ry)} 0 0 1 ${f(x + w)} ${f(y + ry)}V${f(y + h - ry)}A${f(rx)} ${f(ry)} 0 0 1 ${f(x + w - rx)} ${f(y + h)}H${f(x + rx)}A${f(rx)} ${f(ry)} 0 0 1 ${f(x)} ${f(y + h - ry)}V${f(y + ry)}A${f(rx)} ${f(ry)} 0 0 1 ${f(x + rx)} ${f(y)}Z`;
     };
-    /* maska je skupina: tvar vytvárajú objekty v nej (nie jej rámik) – spoja sa do jedného tvaru */
+    /* the mask is a group: the shape is made by the objects in it (not its box) – they are merged into one shape */
     const isGrp = m.kind === 'group';
     let shape = '';
     if (isGrp) {
@@ -1509,9 +1641,9 @@ c.stWhen = sts.map((x) => String(x.state == null ? '' : x.state));
       if (ct && ct.pending) pend = true; else if (ct) glyph = ct.svg; else shape = rectPath(m, pr.M);
     }
     if (pend) return null;
-    /* priehľadnosť (opacity) objektu-masky určuje silu maskovania: „orezať“ = v tvare masky zostane cieľ s touto viditeľnosťou, „vystrihnúť“ = v diere sa zmenší o toľko */
+    /* the opacity of the mask object sets the strength of the masking: "clip" = the target stays visible inside the mask shape with this visibility, "cut out" = in the hole it is reduced by that much */
     let al = 1; { const ov = String((m.css || {}).opacity == null ? '' : m.css.opacity).trim(), q = parseFloat(ov); if (ov !== '' && !isNaN(q)) al = Math.max(0, Math.min(1, /%$/.test(ov) ? q / 100 : q)); }
-    /* „vystrihnúť“ s krytím < 1: diera sa kreslí luminančnou maskou (plynulý okraj bez šva – dve susediace cesty by nechali na hrane tenký obrys); úplne priehľadná maska nič nevystrihne */
+    /* "cut out" with opacity < 1: the hole is drawn with a luminance mask (smooth edge without a seam – two adjacent paths would leave a thin outline on the edge); a fully transparent mask cuts out nothing */
     if (o.mask.mode !== 'in' && al <= 0) return null;
     const gv = Math.round((1 - al) * 255);
     const sh = (fill, op) => `<g fill='${fill}'${op !== undefined ? ` fill-opacity='${op}'` : ''}>${shape ? `<path d='${shape}'/>` : ''}${glyph.replace(/"/g, "'")}</g>`;
@@ -1522,10 +1654,10 @@ c.stWhen = sts.map((x) => String(x.state == null ? '' : x.state));
     const url = `url("data:image/svg+xml,${encodeURIComponent(svg)}")`, sz = `${T.w}px ${T.h}px`;
     return { '-webkit-mask-image': url, 'mask-image': url, '-webkit-mask-size': sz, 'mask-size': sz, '-webkit-mask-repeat': 'no-repeat', 'mask-repeat': 'no-repeat', '-webkit-mask-position': '0 0', 'mask-position': '0 0' };
   }
-  /* objekt Karta: stav môže mať vlastnú vloženú kartu. Vloženú kartu nemožno prepnúť šablónou, preto sa každá taká karta vykreslí ako samostatná vrstva
-     (rovnaké rozmery, skrytá) a zobrazí sa len keď sa stav splní; základná karta sa v tom čase skryje */
+  /* Card object: a state can have its own embedded card. An embedded card cannot be switched by a template, so every such card is drawn as a separate layer
+     (same size, hidden) and shown only when the state is met; the base card is hidden at that time */
   function expandCardStates(objs) {
-    const KEY = { card: 'card', gauge: 'gauge', camera: 'camera' }; /* obsah, ktorý stav môže prepísať: vložená karta, resp. nastavenia ukazovateľa */
+    const KEY = { card: 'card', gauge: 'gauge', camera: 'camera' }; /* content that a state can override: the embedded card, or the gauge settings */
     const has = (o) => !!(o && KEY[o.kind] && Array.isArray(o.ostates) && o.ostates.some((x) => x && x[KEY[o.kind]]));
     if (!objs || !objs.some(has)) return objs;
     const out = [];
@@ -1534,7 +1666,7 @@ c.stWhen = sts.map((x) => String(x.state == null ? '' : x.state));
       const K = KEY[o.kind], cs = objStates(o).filter((x) => x[K]);
       const strip = (x, css) => { const y = Object.assign({}, x, { css }); delete y[K]; return y; };
       const val = (x) => { if (K === 'card') return x.card; const g = Object.assign({}, o[K] || {}); Object.keys(x[K]).forEach((k) => { if (x[K][k] === null) delete g[k]; else g[k] = x[K][k]; }); return g; };
-      out.push(Object.assign({}, o, { ostates: (o.ostates || []).map((x) => (x && x[K] ? strip(x, Object.assign({}, x.css || {}, { visibility: 'hidden', opacity: '0' })) : x)) })); /* základ sa v stave s vlastným obsahom skryje v tom istom stave (vlastné css stavu by inak duplicitný stav prebilo a základ by ostal vidieť) */
+      out.push(Object.assign({}, o, { ostates: (o.ostates || []).map((x) => (x && x[K] ? strip(x, Object.assign({}, x.css || {}, { visibility: 'hidden', opacity: '0' })) : x)) })); /* in a state with its own content the base is hidden in that same state (the state's own css would otherwise be overridden by the duplicate state and the base would stay visible) */
       cs.forEach((x, i) => out.push(Object.assign({}, o, { id: o.id + '__c' + (i + 1), hovId: o.id, css: Object.assign({}, o.css || {}, K !== 'card' ? { display: 'none' } : { visibility: 'hidden' }), ostates: [strip(x, Object.assign({}, x.css || {}, K !== 'card' ? { display: 'block' } : { visibility: 'visible' }))] }, { [K]: val(x) })));
     });
     return out;
@@ -1548,26 +1680,26 @@ c.stWhen = sts.map((x) => String(x.state == null ? '' : x.state));
       const css = Object.assign(inGrid || flow ? {} : { position: 'absolute' }, o.css || {});
       if (inGrid) { delete css.left; delete css.top; if (!css['align-self'] && !(cfg && cfg.grid && cfg.grid.alignItems)) css['align-self'] = 'stretch'; }
       else if (grid) { delete css['align-self']; delete css['justify-self']; }
-      else if (flow) { ['left', 'top', 'right', 'bottom'].forEach((k) => delete css[k]); } /* objekt v skupine: poradie a polohu určuje rozloženie skupiny */
-      /* button-card vykresľuje polia s vnorenou kartou vždy až po obyčajných poliach – poradie vrstiev preto určuje z-index */
-      if (css['z-index'] === undefined || css['z-index'] === '') css['z-index'] = String(i + 2); /* +2: ripple hlavnej karty sa správa ako vrstva 1, objekty musia byť nad ním */
+      else if (flow) { ['left', 'top', 'right', 'bottom'].forEach((k) => delete css[k]); } /* object in a group: the order and position are determined by the group layout */
+      /* button-card always draws fields with a nested card after the ordinary fields – the layer order is therefore determined by z-index */
+      if (css['z-index'] === undefined || css['z-index'] === '') css['z-index'] = String(i + 2); /* +2: the main card ripple behaves as layer 1, objects must be above it */
       if (!css['box-sizing']) css['box-sizing'] = 'border-box';
-      /* gradient pozadia sa predvolene rozmerí len na vnútro okraja a pod priehľadným okrajom sa opakuje (šev) – rozmer sa preto berie od vonkajšieho okraja */
+      /* the background gradient is by default sized only to the inside of the border and repeats under a transparent border (a seam) – so the size is taken from the outer edge */
       if (/gradient\(/i.test(String(css.background || css['background-image'] || '')) && !css['background-origin']) css['background-origin'] = 'border-box';
-      /* obrázok: zaoblenie a okraj – obsah sa orezáva podľa vnútorného zaoblenia okraja (inak medzi okrajom a obrázkom vzniká medzera) */
+      /* image: radius and border – the content is clipped by the inner radius of the border (otherwise a gap appears between the border and the image) */
       if (o.kind === 'image') css.overflow = 'hidden';
-      /* objekt Text je čistý text – bez pozadia, okraja a tieňa objektu (aj keby ich mala stará konfigurácia) */
+      /* the Text object is plain text – without the object's background, border and shadow (even if an old configuration had them) */
       if (o.kind === 'text') Object.keys(css).forEach((k) => { if (/^(background|border|box-shadow|mix-blend-mode)/.test(k)) delete css[k]; });
-      /* maska: objekt označený ako maska sa nezobrazuje (v editore len prehliadnuteľne), iný objekt ho môže použiť na vystrihnutie / orezanie */
+      /* mask: an object marked as a mask is not displayed (only faintly in the editor), another object can use it for cutting out / clipping */
       if (o.mask && o.mask.is) { if (IN_EDITOR) { css.opacity = '0.3'; css.outline = '1px dashed #42a5f5'; } else css.visibility = 'hidden'; css['pointer-events'] = 'none'; }
       { const mk = maskCss(o, cfg); if (mk) Object.assign(css, mk); }
       const nested = needsCard(o);
-      /* vlastné stavy objektu: každá zmenená vlastnosť sa stane šablónou (hodnota zo zhodného stavu, inak základ); entita sa hľadá priamo v hass.states */
-      ostEid = ostEntity(o, ent); ostOid = o.hovId || o.id; /* vrstva stavu (kópia objektu) posudzuje „myš nad objektom“ podľa pôvodného objektu – jej vlastný rámik je skrytý */
-      /* „Skryť objekt v tomto stave“ (visibility: hidden) sa kreslí ako priehľadnosť 0 + bez klikania – tak funguje aj prechod (transition):
-         objekt plynulo zmizne / objaví sa; visibility by sa prepla naraz až na konci prechodu */
+      /* object states: every changed property becomes a template (the value from the matching state, otherwise the base); the entity is looked up directly in hass.states */
+      ostEid = ostEntity(o, ent); ostOid = o.hovId || o.id; /* the state layer (a copy of the object) evaluates "mouse over object" by the original object – its own box is hidden */
+      /* "Hide the object in this state" (visibility: hidden) is drawn as opacity 0 + no clicking – so the transition also works:
+         the object fades out / in smoothly; visibility would switch at once only at the end of the transition */
       const ostL = objStates(o).map((x0) => {
-        /* maska v stave: stav môže použiť inú masku (alebo žiadnu) – jej vlastnosti sa pridajú medzi vlastnosti stavu */
+        /* mask in a state: a state can use a different mask (or none) – its properties are added among the state properties */
         let x = x0;
         if (x0 && x0.mask && x0.mask.use) {
           const mk = x0.mask.use === '-' ? { '-webkit-mask-image': 'none', 'mask-image': 'none' } : maskCss({ id: o.id, mask: x0.mask }, cfg);
@@ -1589,14 +1721,14 @@ c.stWhen = sts.map((x) => String(x.state == null ? '' : x.state));
       }
       if (o.kind === 'card') {
         cf[o.id] = { card: clone(isObj(o.card) ? o.card : { type: 'markdown', content: '' }) };
-        /* objekt Karta je len vkladač cudzej karty – obal nemá pozadie, okraj, tieň ani zaoblenie */
+        /* the Card object is only a holder for a foreign card – the wrapper has no background, border, shadow or rounding */
         Object.keys(css).forEach((k) => { if (/^(background|border|box-shadow|mix-blend-mode|padding|overflow|color|font|text|letter|line-height)/.test(k)) delete css[k]; });
         if (css['pointer-events'] === undefined && cardPass(o)) css['pointer-events'] = 'none';
       } else if (o.kind === 'slider') {
         Object.keys(css).forEach((k) => { if (/^(background|border|box-shadow|mix-blend-mode)/.test(k)) delete css[k]; });
         const cdAct = !!(o.slider && o.slider.cd && hasAction(o));
         if (cdAct || (o.children || []).some((k) => k && !k.hidden)) {
-          /* slider s vnorenými objektmi: obal s kartou, v ktorej je slider na spodnej vrstve a nad ním vnorené objekty */
+          /* slider with nested objects: a wrapper with a card in which the slider is on the bottom layer and the nested objects above it */
           const sl = { id: o.id + '_slider', name: o.name, kind: 'slider', entity: o.entity, slider: o.slider, passClick: o.passClick, ostates: o.ostates, children: [], css: { left: '0px', top: '0px', width: '100%', height: '100%', 'pointer-events': (o.passClick || (o.slider && o.slider.cd)) ? 'none' : 'auto' } };
           const inner = Object.assign({}, o, cdAct && !o.entity && o.slider.cd.entity ? { entity: o.slider.cd.entity } : {}, { kind: 'box', slider: undefined, states: undefined, istates: undefined, ostates: undefined, passClick: undefined, children: [sl].concat(o.children || []) });
           if (css['pointer-events'] === undefined) css['pointer-events'] = cdAct ? 'auto' : 'none';
@@ -1606,7 +1738,7 @@ c.stWhen = sts.map((x) => String(x.state == null ? '' : x.state));
           if (css['pointer-events'] === undefined && (o.passClick || (o.slider && o.slider.cd))) css['pointer-events'] = 'none';
         }
       } else if (o.kind === 'camera' && hasAction(o)) {
-        /* kamera s akciou: obal s kartou (nesie akciu), v ktorej je kamera na spodnej vrstve bez myši */
+        /* camera with an action: a wrapper with a card (carries the action) in which the camera is on the bottom layer without mouse events */
         const cam = { id: o.id + '_cam', name: o.name, kind: 'camera', entity: o.entity, camera: o.camera, ostates: o.ostates, children: [], css: { left: '0px', top: '0px', width: '100%', height: '100%', 'pointer-events': 'none' } };
         const inner = Object.assign({}, o, { kind: 'box', camera: undefined, states: undefined, istates: undefined, ostates: undefined, passClick: undefined, children: [cam] });
         if (css['pointer-events'] === undefined) css['pointer-events'] = 'auto';
@@ -1614,18 +1746,18 @@ c.stWhen = sts.map((x) => String(x.state == null ? '' : x.state));
         cf[o.id] = { card: buildInner(inner, ent, undefined, cfg, inh) };
       } else if (o.kind === 'gauge' || o.kind === 'camera') {
         cf[o.id] = { card: o.kind === 'gauge' ? gaugeCard(o, ent) : cameraCard(o, ent) };
-        if (css['pointer-events'] === undefined) css['pointer-events'] = 'none'; /* len zobrazuje */
+        if (css['pointer-events'] === undefined) css['pointer-events'] = 'none'; /* display only */
         if (o.kind === 'camera' && css.overflow === undefined) css.overflow = 'hidden';
         ['padding'].forEach((k) => { delete css[k]; });
       } else if (o.kind === 'graph') {
         cf[o.id] = { card: graphCard(o, ent) };
-        /* na graf sa nekliká; myš ho „vidí“ len so zapnutou bublinou */
+        /* the graph is not clicked; the mouse "sees" it only with the bubble turned on */
         if (css['pointer-events'] === undefined && !(o.graph && (o.graph.hover || (o.graph.anim && o.graph.animTap)))) css['pointer-events'] = 'none';
         if (css.overflow === undefined) css.overflow = 'hidden';
         ['padding'].forEach((k) => { delete css[k]; });
       } else if (o.kind === 'lyrics') {
         cf[o.id] = { card: lyricsCard(o, ent) };
-        if (css['pointer-events'] === undefined) css['pointer-events'] = 'none'; /* posúvanie berie len samotný text v režime „Ručné posúvanie“ */
+        if (css['pointer-events'] === undefined) css['pointer-events'] = 'none'; /* scrolling is taken only by the text itself in "Manual scroll" mode */
         ['padding'].forEach((k) => { delete css[k]; });
       } else if (o.kind === 'switch') {
         cf[o.id] = { card: switchCard(o, ent) };
@@ -1635,35 +1767,35 @@ c.stWhen = sts.map((x) => String(x.state == null ? '' : x.state));
         ['padding'].forEach((k) => { delete css[k]; });
       } else if (o.kind === 'pager') {
         cf[o.id] = { card: pagerCard(o, cfg) };
-        if (css['pointer-events'] === undefined) css['pointer-events'] = 'none'; /* klik berú len bodky / záložky */
+        if (css['pointer-events'] === undefined) css['pointer-events'] = 'none'; /* only the dots / tabs take clicks */
         ['padding'].forEach((k) => { delete css[k]; });
       } else if (o.kind === 'select') {
         cf[o.id] = { card: selectCard(o, ent, cfg) };
-        if (css['pointer-events'] === undefined) css['pointer-events'] = 'none'; /* klik berie samotné pole výberu (.fld { pointer-events:auto }) */
+        if (css['pointer-events'] === undefined) css['pointer-events'] = 'none'; /* the select field itself takes the click (.fld { pointer-events:auto }) */
       } else if (o.kind === 'buttons') {
         cf[o.id] = { card: buttonsCard(o, ent) };
-        /* medzery medzi tlačidlami nepohltia klik; tlačidlá si ho berú samy (.btn { pointer-events:auto }) */
+        /* gaps between buttons do not swallow the click; the buttons take it themselves (.btn { pointer-events:auto }) */
         if (css['pointer-events'] === undefined) css['pointer-events'] = 'none';
       } else if (nested) {
-        /* objekt bez vlastnej akcie a entity je „priehľadný“ pre myš – klik padne na nadradený prvok, ktorý akciu vykoná (nič sa nevykoná dvakrát) */
+        /* an object without its own action and entity is "transparent" to the mouse – the click lands on the parent that runs the action (nothing runs twice) */
         if (css['pointer-events'] === undefined) css['pointer-events'] = (o.passClick || inheritsAct(o)) ? 'none' : 'auto';
         if (css.display === 'flex') delete css.display;
         delete css['align-items']; delete css['justify-content'];
         const pad = css.padding; delete css.padding;
         if (o.kind === 'group') {
           let gp = o.group || {}; const oc = o.css || {};
-          /* prázdna skupina bez rozmerov má 100 × 100 px (aby sa dala chytiť a niečo do nej vložiť); s obsahom sa prispôsobí obsahu */
+          /* an empty group without dimensions is 100 × 100 px (so it can be grabbed and something inserted); with content it adapts to the content */
           if (!(o.children && o.children.length)) { if (oc.width == null || oc.width === '') css['min-width'] = '100px'; if (oc.height == null || oc.height === '') css['min-height'] = '100px'; }
-          if ((gp.fill === undefined || gp.dir === 'free') && inGrid) { gp = Object.assign({}, gp, { fill: true }); o = Object.assign({}, o, { group: gp }); } /* v gride vypĺňa bunku ako ostatné objekty, kým sa „Vyplniť“ nevypne */
-          if (gp.fill) { if (inGrid) { css['align-self'] = 'stretch'; css['justify-self'] = 'stretch'; } else if (flow) css['flex-grow'] = '1'; } /* „Vyplniť“ má prednosť pred zarovnaním oblasti (stred / začiatok…) */ /* „Vyplniť“ platí aj keď má grid vlastné zarovnanie položiek */
+          if ((gp.fill === undefined || gp.dir === 'free') && inGrid) { gp = Object.assign({}, gp, { fill: true }); o = Object.assign({}, o, { group: gp }); } /* in a grid it fills the cell like other objects until "Fill" is turned off */
+          if (gp.fill) { if (inGrid) { css['align-self'] = 'stretch'; css['justify-self'] = 'stretch'; } else if (flow) css['flex-grow'] = '1'; } /* "Fill" takes precedence over the area alignment (center / start…) */ /* "Fill" applies even when the grid has its own item alignment */
           else if (inGrid) { if (!oc['align-self'] && !(cfg.grid && cfg.grid.alignItems)) css['align-self'] = 'start'; if (!oc['justify-self'] && !(cfg.grid && cfg.grid.justifyItems)) css['justify-self'] = 'start'; }
         }
         cf[o.id] = { card: buildInner(o, ent, pad, cfg, inh) };
       } else {
-        /* obyčajný objekt (text, ikona, obrázok, tvar) nikdy nepohltí klik – prejde na kartu pod ním */
+        /* an ordinary object (text, icon, image, shape) never swallows a click – it passes to the card below it */
         if (css['pointer-events'] === undefined) css['pointer-events'] = 'none';
         if ((css['align-items'] || css['justify-content']) && !css.display) css.display = 'flex';
-        ostEid = ostEntity(o, ent); ostOid = o.hovId || o.id; /* vrstva stavu (kópia objektu) posudzuje „myš nad objektom“ podľa pôvodného objektu – jej vlastný rámik je skrytý */
+        ostEid = ostEntity(o, ent); ostOid = o.hovId || o.id; /* the state layer (a copy of the object) evaluates "mouse over object" by the original object – its own box is hidden */
         const c = contentHtml(o);
         cf[o.id] = c === '' ? '<span></span>' : c;
       }
@@ -1681,7 +1813,7 @@ c.stWhen = sts.map((x) => String(x.state == null ? '' : x.state));
     return { cf, st, sst, scf };
   }
 
-  /* vnorená karta vyplní okraj rodiča (deti sa polohujú od vonkajšieho okraja, tak ako na plátne) */
+  /* a nested card fills the parent's border box (children are positioned from the outer edge, as on the canvas) */
   function borderW(o) {
     const c = (o && o.css) || {};
     if (c['border-style'] === 'none') return 0;
@@ -1696,7 +1828,7 @@ c.stWhen = sts.map((x) => String(x.state == null ? '' : x.state));
       : 'width:100% !important;height:100% !important}');
   };
 
-  /* skupina: deti sa radia vedľa seba / pod sebou (flex), veľkosť skupiny sa prispôsobí obsahu, kým nemá zadanú šírku / výšku alebo „Vyplniť“ */
+  /* group: children are arranged side by side / one below another (flex), the group size adapts to the content unless it has a width / height or "Fill" */
   const groupFlex = (o, pad) => { const g = o.group || {}; if (g.dir === 'free') return { display: 'block', padding: pad || '0', 'box-sizing': 'border-box' }; return { display: 'flex', 'flex-direction': g.dir === 'column' ? 'column' : 'row', 'flex-wrap': g.wrap ? 'wrap' : 'nowrap',
     gap: g.gap != null && g.gap !== '' ? bareLen(g.gap) : '8px', 'align-items': g.align || 'center', 'justify-content': g.justify || 'flex-start', padding: pad || '0', 'box-sizing': 'border-box' }; };
   const hostCssGroup = (o) => {
@@ -1706,7 +1838,7 @@ c.stWhen = sts.map((x) => String(x.state == null ? '' : x.state));
   };
   function buildInner(o, ent, pad, cfg, inh) {
     const e = o.entity || ent;
-    /* akcie: vlastné, inak zdedené z nadradeného objektu / karty (kým objekt nemá vlastnú entitu) */
+    /* actions: own, otherwise inherited from the parent object / card (while the object has no entity of its own) */
     const act = {};
     ACTION_KEYS.forEach((k) => {
       if (o[k] && o[k].action) act[k] = withTarget(o[k], e);
@@ -1743,7 +1875,7 @@ c.stWhen = sts.map((x) => String(x.state == null ? '' : x.state));
       custom_fields: st,
     };
     if (Object.keys(cf).length) card.custom_fields = cf;
-    /* stavy vnorenej karty: obsah (text / ikona), odsadenie a úpravy detí */
+    /* nested card states: content (text / icon), padding and changes of the children */
     if (defs.length) {
       const entries = defs.map((s) => {
         const ov = o.states && o.states[s.id];
@@ -1774,8 +1906,8 @@ c.stWhen = sts.map((x) => String(x.state == null ? '' : x.state));
     if (/^(start|center|end|stretch)$/.test(g.alignItems || '')) c['align-items'] = g.alignItems;
     return c;
   }
-  /* Okraj hlavnej karty sa kreslí ako „outline“ vnútri karty. Skutočný border by posúval začiatok súradníc objektov
-   * (absolútne polohy sa merajú od vnútornej hrany okraja), takže pri zmene okraja v stave by obsah poskočil o jeho šírku. */
+  /* The border of the main card is drawn as an "outline" inside the card. A real border would shift the origin of object coordinates
+   * (absolute positions are measured from the inner edge of the border), so changing the border in a state would make the content jump by its width. */
   const BORDER_KEYS = ['border', 'border-width', 'border-style', 'border-color'];
   const BSTYLE = /(^|\s)(none|hidden|solid|dashed|dotted|double|groove|ridge|inset|outset)(?=\s|$)/;
   const BWIDTH = /(^|\s)(-?\d*\.?\d+(?:px|em|rem)?|thin|medium|thick)(?=\s|$)/;
@@ -1792,7 +1924,7 @@ c.stWhen = sts.map((x) => String(x.state == null ? '' : x.state));
     if (c['border-color']) col = String(c['border-color']).trim();
     return { w, st, col };
   }
-  /* css karty (základ alebo úprava stavu) → border sa nahradí outline-om; baseCss = základ, s ktorým sa úprava stavu zlúči */
+  /* card css (base or a state change) → border is replaced by outline; baseCss = the base the state change is merged with */
   function borderToOutline(css, baseCss) {
     if (!css || !BORDER_KEYS.some((k) => k in css)) return css;
     const base = Object.assign({}, baseCss || {});
@@ -1805,10 +1937,10 @@ c.stWhen = sts.map((x) => String(x.state == null ? '' : x.state));
     const off = !w ? '' : (/^\d*\.?\d+px$/.test(w) ? '-' + w : 'calc(-1 * ' + w + ')');
     if (!e.st || e.st === 'none' || e.st === 'hidden' || !w || parseFloat(w) === 0) { if (baseCss !== undefined) { out.outline = 'none'; out['outline-offset'] = '0'; } }
     else { out.outline = w + ' ' + e.st + (e.col ? ' ' + e.col : ''); out['outline-offset'] = off; }
-    out.border = 'none'; /* vlastný okraj nahrádza okraj, ktorý ha-card dostáva z témy HA (inak by ostal navyše, aj pri 0px) */
+    out.border = 'none'; /* own border replaces the border that ha-card gets from the HA theme (otherwise it would stay on top, even at 0px) */
     return out;
   }
-  /* opačne pri importe: outline s záporným odsadením = okraj karty */
+  /* the other way round on import: outline with a negative offset = card border */
   function outlineToBorder(css) {
     if (!css || !css.outline) return css;
     if (css.outline === 'none') { delete css.outline; delete css['outline-offset']; css.border = 'none'; return css; }
@@ -1816,7 +1948,7 @@ c.stWhen = sts.map((x) => String(x.state == null ? '' : x.state));
     return css;
   }
 
-  /* ═════════════ dynamická entita: pole entity môže byť šablóna [[[ … ]]], ktorá vráti ID entity (napr. podľa input_select) ═════════════ */
+  /* ═════════════ dynamic entity: the entity field can be a template [[[ … ]]] returning an entity ID (e.g. from an input_select) ═════════════ */
   const DYN_RE = /^\s*\[\[\[([\s\S]*)\]\]\]\s*$/;
   const isDynKey = (k) => k === 'entity' || k === 'entity_id';
   function dynEval(str, hass) {
@@ -1835,7 +1967,7 @@ c.stWhen = sts.map((x) => String(x.state == null ? '' : x.state));
     const rec = (x) => { if (Array.isArray(x)) x.forEach(rec); else if (x && typeof x === 'object') Object.keys(x).forEach((k) => { if (k === 'thSpec') return; const v = x[k]; if (isDynKey(k) && typeof v === 'string' && DYN_RE.test(v)) x[k] = dynEval(v, hass); else rec(v); }); };
     rec(c); return c;
   }
-  /* dáta akcie: hodnoty [[[ … ]]] sa vyhodnotia v okamihu kliknutia (napr. URL z objektu Výber, stav / atribút entity) */
+  /* action data: [[[ … ]]] values are evaluated at the moment of the click (e.g. a URL from a Select object, entity state / attribute) */
   function actData(d, hass, eid) {
     const st = (hass && hass.states) || {}, ent = eid ? st[eid] : undefined;
     const ev = (v) => {
@@ -1847,7 +1979,7 @@ c.stWhen = sts.map((x) => String(x.state == null ? '' : x.state));
     return ev(d);
   }
   const dynSig = (cfg, hass) => dynList(cfg).map((t) => dynEval(t, hass)).join('|');
-  /* obrázok na pozadí karty: upraví rootCss (background-*) a vráti samostatnú vrstvu, ak je potrebná (priehľadnosť / rozmazanie) */
+  /* card background image: adjusts rootCss (background-*) and returns a separate layer if needed (transparency / blur) */
   function bgBuild(cfg, rootCss) {
     let bgLayer = null;
     if (cfg.bg_image && cfg.bg_image.src) {
@@ -1855,12 +1987,12 @@ c.stWhen = sts.map((x) => String(x.state == null ? '' : x.state));
       const FIT = { cover: ['cover', 'no-repeat'], contain: ['contain', 'no-repeat'], stretch: ['100% 100%', 'no-repeat'], auto: ['auto', 'no-repeat'], repeat: ['auto', 'repeat'] };
       let [sz, rp] = FIT[bi.fit] || FIT.cover, pos = bi.pos || 'center';
       const zm = parseFloat(bi.zoom), bx = parseFloat(bi.x), by = parseFloat(bi.y);
-      if (zm > 0) sz = zm + '% auto'; /* vlastná veľkosť: % šírky karty, výška podľa pomeru strán */
+      if (zm > 0) sz = zm + '% auto'; /* custom size: % of the card width, height from the aspect ratio */
       if (!isNaN(bx) || !isNaN(by)) pos = (isNaN(bx) ? 50 : bx) + '% ' + (isNaN(by) ? 50 : by) + '%'; /* 50 % = stred, posun v osiach X a Y */
       const op = bi.opacity != null && bi.opacity !== '' ? Math.min(100, Math.max(0, parseFloat(bi.opacity))) : 100, bl = Math.max(0, parseFloat(bi.blur) || 0);
       const isT = /^\s*\[\[\[/.test(src), inner = isT ? src.replace(/^\s*\[\[\[/, '').replace(/\]\]\]\s*$/, '') : '';
       if (op < 100 || bl > 0) {
-        /* priehľadnosť a rozmazanie sa dajú len na samostatnej vrstve pod objektmi (gradient ostáva na pozadí karty) */
+        /* transparency and blur are possible only on a separate layer below the objects (the gradient stays on the card background) */
         const e = Math.ceil(bl * 2), css = `position:absolute;inset:${e ? '-' + e + 'px' : '0'};background-repeat:${rp};background-size:${sz};background-position:${pos};` + (op < 100 ? `opacity:${op / 100};` : '') + (bl > 0 ? `filter:blur(${bl}px);` : '');
         const html = isT ? `[[[ const __u = (() => { ${inner} })(); return __u ? '<div style="${css}background-image:url(\\'' + __u + '\\')"></div>' : ''; ]]]`
           : `<div style="${css}background-image:url('${src.replace(/'/g, '%27').replace(/"/g, '%22')}')"></div>`;
@@ -1878,7 +2010,7 @@ c.stWhen = sts.map((x) => String(x.state == null ? '' : x.state));
   function buildConfig(cfg) {
     IN_EDITOR = cfg.__preview !== undefined && cfg.__preview !== null;
     if (cfg.__preview !== undefined && cfg.__preview !== null) cfg = flattenState(cfg, cfg.__preview);
-    /* objekty označené pre zámok karty (lockrole) sa v bežnej karte nekreslia – zobrazí ich len zámok; v návrhári sú vždy vidieť */
+    /* objects marked for the card lock (lockrole) are not drawn in the normal card – only the lock shows them; in the designer they are always visible */
     if (!IN_EDITOR && !cfg.__lockLayer && Array.isArray(cfg.objects) && cfg.objects.some((o) => o && o.lockrole)) cfg = Object.assign({}, cfg, { objects: cfg.objects.filter((o) => !(o && o.lockrole)) });
     const defs = stDefs(cfg);
     const grid = gridOn(cfg);
@@ -1887,13 +2019,18 @@ c.stWhen = sts.map((x) => String(x.state == null ? '' : x.state));
     const { cf, st, sst, scf } = buildFields(cfg.objects, cfg.entity, cfg, grid, rootAct);
     const rootCss = Object.assign({ position: 'relative', overflow: 'hidden', padding: '0', 'box-sizing': 'border-box', height: dimCss(cfg.height, 200) },
       cfg.width ? { width: dimCss(cfg.width) } : {}, borderToOutline(cfg.css || {}));
-    /* pole „Výška“ a „Šírka“ karty platí v základe; css.height/css.width ho neprepisuje (rozdiel v stave ide cez states) */
+    /* the card "Height" and "Width" fields apply in the base; css.height/css.width does not override them (a difference in a state goes through states) */
     if (cfg.height != null && String(cfg.height).trim() !== '' && rootCss.height !== undefined) rootCss.height = dimCss(cfg.height, 200);
     if (cfg.width) rootCss.width = dimCss(cfg.width);
-    /* obrázok na pozadí celej karty: adresa alebo šablóna [[[ … ]]] (napr. atribút entity_picture); gradient z pozadia ostane pod ním ako ďalšia vrstva */
+    /* height in % (HA sections): the card must not shrink below the grid content – the section row grows rather than clip the content */
+    const noHeight = grid && (cfg.height == null || String(cfg.height).trim() === '' || String(cfg.height).trim() === 'auto');
+    if (noHeight) rootCss.height = IN_EDITOR ? 'auto' : '100%';
+    if (noHeight && IN_EDITOR) rootCss['min-height'] = dimCss(cfg.preview_height, 200);
+    if (!IN_EDITOR && (noHeight || isRelDim(cfg.height)) && !(cfg.css && cfg.css['min-height'])) rootCss['min-height'] = 'min-content';
+    /* background image of the whole card: an address or a template [[[ … ]]] (e.g. the entity_picture attribute); the gradient from the background stays below it as another layer */
     const rootCss0 = Object.assign({}, rootCss);
     const bgLayer = bgBuild(cfg, rootCss);
-    /* mix-blend-mode ide na hostiteľa (vonkajší prvok), aby sa miešal s podkladom dashboardu, nie len s obsahom ha-card */
+    /* mix-blend-mode goes on the host (outer element) so that it blends with the dashboard background, not only with the ha-card content */
     if (rootCss['backdrop-filter']) rootCss['-webkit-backdrop-filter'] = rootCss['backdrop-filter']; /* Safari */
     const hostBlend = rootCss['mix-blend-mode']; delete rootCss['mix-blend-mode'];
     const root = { type: 'custom:button-card', show_name: false, show_icon: false, show_state: false, show_label: false };
@@ -1907,7 +2044,7 @@ c.stWhen = sts.map((x) => String(x.state == null ? '' : x.state));
     if (bgLayer) root.custom_fields = Object.assign({ mcd_bg: bgLayer.html }, cf);
     else if (Object.keys(cf).length) root.custom_fields = cf;
     if (defs.length) {
-      /* obrázok pozadia v stave: vlastné background-* a prípadne vrstva pod objektmi */
+      /* background image in a state: own background-* and possibly a layer below the objects */
       const stBg = {}; let anyLayer = !!bgLayer;
       defs.forEach((d) => {
         const ov = cfg.states && cfg.states[d.id]; if (!ov || ov.bg_image === undefined) return;
@@ -1920,7 +2057,7 @@ c.stWhen = sts.map((x) => String(x.state == null ? '' : x.state));
       const entries = defs.map((s) => {
         const ov = cfg.states && cfg.states[s.id];
         const en = condEntry(s, cfg, true), styles = {};
-        /* rozloženie v stave: iný grid, alebo prepnutie medzi gridom a absolútnym polohovaním */
+        /* layout in a state: a different grid, or switching between grid and absolute positioning */
         const sgo = ov && isObj(ov.grid) ? ov.grid : null;
         const sOn = sgo ? (!sgo.off && Array.isArray(sgo.areas) && sgo.areas.some((r) => String(r).trim())) : grid;
         if (sgo) { const mg = Object.assign({}, cfg.grid || {}, sgo); delete mg.off; styles.grid = cssList(sOn ? gridCss(mg) : { display: 'block' }); }
@@ -1951,13 +2088,13 @@ c.stWhen = sts.map((x) => String(x.state == null ? '' : x.state));
       if (entries.some((x) => x.styles || x.custom_fields)) root.state = entries;
     }
     const hb = hostBlend && hostBlend !== 'normal' ? ':host{mix-blend-mode:' + hostBlend + ' !important}' : '';
-    /* ripple hlavnej karty musí ležať pod všetkými objektmi (aj pod prvým, ktorý má z-index 1) */
+    /* the main card ripple must lie below all objects (also below the first one with z-index 1) */
     root.extra_styles = RIP_RULE + '\n' + (hb ? hb + (cfg.extra_styles ? '\n' : '') : '') + (cfg.extra_styles || '');
     if (isObj(cfg.extra)) deepMerge(root, cfg.extra);
     return root;
   }
 
-  /* ═════════════ minimálny YAML serializer ═════════════ */
+  /* ═════════════ minimal YAML serializer ═════════════ */
   const RESERVED = /^(true|false|null|yes|no|on|off|y|n|~)$/i;
   const ystr = (s) => (/^[A-Za-z_][A-Za-z0-9_.\-\/ ]*$/.test(s) && !/\s$/.test(s) && !RESERVED.test(s) ? s : JSON.stringify(s));
   const ykey = (k) => (/^[A-Za-z_][A-Za-z0-9_\-]*$/.test(k) && !RESERVED.test(k) ? k : JSON.stringify(k));
@@ -1996,7 +2133,7 @@ c.stWhen = sts.map((x) => String(x.state == null ? '' : x.state));
   }
   const toYaml = (v) => ydump(v, 0).join('\n') + '\n';
 
-  /* ═════════════ minimálny YAML parser (import hotovej karty) ═════════════ */
+  /* ═════════════ minimal YAML parser (import of a finished card) ═════════════ */
   function parseYaml(text) {
     const lines = String(text).replace(/\r\n?/g, '\n').replace(/\t/g, '  ').split('\n');
     let i = 0;
@@ -2164,7 +2301,7 @@ c.stWhen = sts.map((x) => String(x.state == null ? '' : x.state));
     return r;
   }
 
-  /* oprava odsadenia vloženého YAML (typicky po kopírovaní z dashboardu, kde prvý riadok stratí odsadenie) */
+  /* fix of the indentation of pasted YAML (typically after copying from a dashboard where the first line loses its indentation) */
   function fixYamlIndent(text) {
     const lines = String(text).replace(/\r\n?/g, '\n').replace(/\t/g, '  ').split('\n');
     const sig = [];
@@ -2172,7 +2309,7 @@ c.stWhen = sts.map((x) => String(x.state == null ? '' : x.state));
     if (sig.length < 2) return lines.join('\n');
     const ind = (l) => l.match(/^ */)[0].length;
     const a = lines[sig[0]], b = lines[sig[1]];
-    /* „- type: …“ na prvom riadku → rozbaľ zoznam s jednou položkou */
+    /* "- type: …" on the first line → unwrap the list with one item */
     if (/^\s*-\s+\S/.test(a)) {
       const base = ind(a);
       const inner = a.indexOf(a.trim().slice(1).trimStart(), base + 1);
@@ -2183,14 +2320,14 @@ c.stWhen = sts.map((x) => String(x.state == null ? '' : x.state));
     const a2 = lines[sig[0]];
     const hasInline = /^\s*[^#\s][^:]*:\s+\S/.test(a2) && !/:\s*[|>][+-]?\s*$/.test(a2);
     if (hasInline && ind(b) > ind(a2) && !/^\s*-/.test(b)) lines[sig[0]] = ' '.repeat(ind(b)) + a2.trim();
-    /* celé odsadenie bloku (všetky riadky odsadené rovnako) → zrušiť */
+    /* the whole block indented (all lines indented equally) → remove the indentation */
     const min = Math.min(...sig.map((i) => ind(lines[i])));
     if (min > 0) sig.forEach((i) => { lines[i] = lines[i].slice(min); });
     return lines.join('\n');
   }
 
-  /* opakovaná oprava odsadenia podľa chýb parsera: riadok s „neočakávaným odsadením“ sa zarovná s predchádzajúcim riadkom
-   * a spolu s ním sa posunie celý jeho blok (nasledujúce riadky odsadené rovnako alebo viac). Vráti opravený text alebo null. */
+  /* repeated indentation fix driven by parser errors: a line with an "unexpected indentation" is aligned with the previous line
+   * and its whole block moves with it (following lines indented equally or more). Returns the fixed text or null. */
   function autoFixYaml(text) {
     let lines = String(text).replace(/\r\n?/g, '\n').replace(/\t/g, '  ').split('\n');
     const ind = (l) => l.match(/^ */)[0].length;
@@ -2214,9 +2351,9 @@ c.stWhen = sts.map((x) => String(x.state == null ? '' : x.state));
     return null;
   }
 
-  /* ═════════════ import hotovej custom:button-card do návrhára ═════════════ */
-  /* custom:layout-card (grid-layout) s kartami button-card: mriežka s oblasťami; každá karta sa stane vloženou kartou Magic Cards.
-   * Šablóna button-card (template) nie je súčasťou vloženého YAML, preto sa ikona, názov, popis a pozadie poskladajú z premenných (variables). */
+  /* ═════════════ import of a finished custom:button-card into the designer ═════════════ */
+  /* custom:layout-card (grid-layout) with button-card cards: a grid with areas; each card becomes an embedded Magic Cards card.
+   * The button-card template (template) is not part of the pasted YAML, so the icon, name, label and background are assembled from variables. */
   function importLayoutCard(y) {
     const notes = [], note = (m) => { if (!notes.includes(m)) notes.push(m); };
     const lay = isObj(y.layout) ? y.layout : {};
@@ -2239,7 +2376,7 @@ c.stWhen = sts.map((x) => String(x.state == null ? '' : x.state));
       if (c.type !== 'custom:button-card') { const raw = clone(c); delete raw.view_layout; o.card = raw; note('Card “' + id + '“ (' + (c.type || '?') + ') is embedded as the original card.'); objs.push(o); return; }
       const c2 = clone(c); ['view_layout', 'template', 'variables', 'aspect_ratio', 'lock'].forEach((k) => { delete c2[k]; });
       const hasTpl = !!(c.template || Object.keys(V).length);
-      const sv = []; /* štýly ikony / názvu / popisu z pôvodnej karty a jej stavov sa použijú na poskladané objekty */
+      const sv = []; /* icon / name / label styles from the original card and its states are applied to the assembled objects */
       if (hasTpl) {
         if (isObj(c2.styles)) ['icon', 'name', 'label'].forEach((k) => { delete c2.styles[k]; });
         if (Array.isArray(c2.state)) c2.state.forEach((e, idx) => { if (isObj(e) && isObj(e.styles)) { sv[idx] = { icon: arrCss(e.styles.icon), name: arrCss(e.styles.name), label: arrCss(e.styles.label) }; ['icon', 'name', 'label'].forEach((k) => { delete e.styles[k]; }); } });
@@ -2266,7 +2403,7 @@ c.stWhen = sts.map((x) => String(x.state == null ? '' : x.state));
         });
         note('Template “' + (c.template || 'button-card') + '” is not part of the pasted YAML; the look of the buttons (icon, name, label, background) was built from the variables. Check it and fine-tune it.');
       }
-      /* rozloženie na plátno: karta sa stane obalovým boxom v bunke mriežky, jej objekty sú jeho deti */
+      /* layout on the canvas: the card becomes a wrapper box in a grid cell, its objects are its children */
       const kids = extra.concat(nested.objects || []);
       const defs = Array.isArray(nested.state_defs) ? nested.state_defs : [];
       const stVal = {}; defs.forEach((d) => { if (d && d.cond && d.cond.kind === 'state' && d.cond.op === '==') stVal[d.id] = d.cond.value; });
@@ -2284,7 +2421,7 @@ c.stWhen = sts.map((x) => String(x.state == null ? '' : x.state));
       objs.push(box);
       if (c.aspect_ratio) note('The aspect ratio (aspect_ratio) is not carried over; the cards fill the grid area.');
     });
-    /* bunky mriežky → absolútne polohy na plátne 360×360 */
+    /* grid cells → absolute positions on a 360×360 canvas */
     const W = 360, H = 360, gp = String(lay['grid-gap'] || lay.gap || '0').trim().split(/\s+/).map((x) => parseFloat(x) || 0);
     const rg = gp[0] || 0, cg = gp.length > 1 ? gp[1] : gp[0] || 0;
     const aRows = areas.map((r) => r.split(/\s+/).filter(Boolean)), nc = Math.max(1, ...aRows.map((r) => r.length)), nr = aRows.length;
@@ -2376,7 +2513,7 @@ c.stWhen = sts.map((x) => String(x.state == null ? '' : x.state));
       if (Object.keys(css).length) (cfg.states = cfg.states || {})['st_' + (idx + 1)] = { css };
     });
 
-    /* obsah pola → vlastnosti objektu */
+    /* field content → object properties */
     const applyContent = (o, html) => {
       html = html == null ? '' : unwrapTpl(String(html));
       let m;
@@ -2410,7 +2547,7 @@ c.stWhen = sts.map((x) => String(x.state == null ? '' : x.state));
     };
     const stateMaps = (container) => (Array.isArray(container) ? container : []);
 
-    /* ── grid → absolútne polohovanie ── */
+    /* ── grid → absolute positioning ── */
     const pxv = (v) => { const m = /^(-?\d+(?:\.\d+)?)(px)?$/.exec(String(v == null ? '' : v).trim()); return m ? parseFloat(m[1]) : null; };
     const r2 = (x) => Math.round(x * 100) / 100;
     const gTracks = (str, n) => {
@@ -2569,7 +2706,7 @@ c.stWhen = sts.map((x) => String(x.state == null ? '' : x.state));
         const cstyles = isObj(card.styles) ? card.styles : {};
         const ccard = toCss(cstyles.card);
         const vis = visualCss(ccard); Object.keys(vis).forEach((k) => { if (o.css[k] === undefined) o.css[k] = vis[k]; });
-        /* rozmery vnorenej karty (width / height v px), keď ich pole samo nemá */
+        /* size of the nested card (width / height in px) when the field has none itself */
         ['width', 'height'].forEach((k) => { if (o.css[k] === undefined && pxv(ccard[k]) != null) o.css[k] = pxv(ccard[k]) + 'px'; });
         const cwid = pxv(o.css.width), chei = pxv(o.css.height);
         const childLay = cwid != null && chei != null ? makeLayout(cstyles.grid, cwid, chei) : null;
@@ -2580,7 +2717,7 @@ c.stWhen = sts.map((x) => String(x.state == null ? '' : x.state));
         ['align-items', 'justify-content', 'padding'].forEach((k) => { if (cs[k]) o.css[k] = cs[k]; });
         if (cf._content !== undefined) applyContent(o, cf._content); else { const round = /^50%$/.test(o.css['border-radius'] || ''); o.kind = 'box'; }
         const kids = [];
-        /* ikona vnorenej karty (icon + štýl ikony) sa vloží doprostred poľa ako objekt Ikona */
+        /* the icon of the nested card (icon + icon style) is inserted into the middle of the field as an Icon object */
         if (card.icon && card.show_icon !== false && cf._content === undefined && typeof card.icon === 'string') {
           const ics = toCss(cstyles.icon), iw = pxv(ics.width) != null ? pxv(ics.width) : 24, off = 'calc(50% - ' + r2(iw / 2) + 'px)';
           const icss = { left: off, top: off, width: iw + 'px', height: iw + 'px', display: 'flex', 'align-items': 'center', 'justify-content': 'center' };
@@ -2589,7 +2726,7 @@ c.stWhen = sts.map((x) => String(x.state == null ? '' : x.state));
         }
         Object.keys(cf).filter((k) => k !== '_content').forEach((k, n) => { const c = field(k, cf[k], toCss(cfs[k]), n, e, null, null, childLay); if (c) kids.push(c); });
         if (kids.length) o.children = kids;
-        /* stavy vnorenej karty (podľa poradia zhodného s karty-koreňom) */
+        /* nested card states (matched by order with the root card) */
         const nst = stateMaps(card.state);
         if (nst.length && nst.length === entries.length) {
           nst.forEach((en, si) => {
@@ -2604,7 +2741,7 @@ c.stWhen = sts.map((x) => String(x.state == null ? '' : x.state));
               applyContent(tmp, en.custom_fields._content);
               ['text', 'icon', 'icon_size', 'src'].forEach((k) => { if (tmp[k] !== undefined && tmp[k] !== o[k]) ov[k] = tmp[k]; });
             }
-            /* stavy detí */
+            /* child states */
             if (isObj(en) && isObj(en.styles) && isObj(en.styles.custom_fields)) {
               Object.keys(en.styles.custom_fields).filter((k) => k !== '_content').forEach((k) => {
                 const kid = kids.find((x) => x.id === k); if (!kid) return;
@@ -2658,7 +2795,7 @@ c.stWhen = sts.map((x) => String(x.state == null ? '' : x.state));
       restStyles[k] = ys[k];
     });
     if (Object.keys(restStyles).length) note('Discarded card styles: ' + Object.keys(restStyles).join(', ') + '.');
-    /* úpravy stavov hlavnej karty pre obyčajné polia a pre obaly vnorených kariet */
+    /* main card state changes for ordinary fields and for the wrappers of nested cards */
     entries.forEach((e, si) => {
       if (!isObj(e)) return;
       const sid = 'st_' + (si + 1);
@@ -2682,7 +2819,7 @@ c.stWhen = sts.map((x) => String(x.state == null ? '' : x.state));
     return { cfg: normalize(cfg), notes };
   }
 
-  /* ═════════════ vstavaný slider (custom:mcd2-slider) – bez závislostí ═════════════ */
+  /* ═════════════ built-in slider (custom:mcd2-slider) – no dependencies ═════════════ */
   if (!customElements.get('mcd2-slider')) {
     const CSS_ = `:host{display:block;width:100%;height:100%}.card{position:relative;box-sizing:border-box;width:100%;height:100%}
 .container{position:relative;width:100%;height:100%;border-radius:inherit;user-select:none;-webkit-user-select:none;cursor:pointer;box-sizing:border-box}
@@ -2693,12 +2830,12 @@ c.stWhen = sts.map((x) => String(x.state == null ? '' : x.state));
 .off{opacity:.5;cursor:not-allowed}
 .arc,.ticks{position:absolute;left:0;top:0;width:100%;height:100%;overflow:visible;pointer-events:none}.ticks{z-index:1}.txts{position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none;z-index:1}.txts span{position:absolute;white-space:nowrap;text-align:center;font:500 16px/1.1 sans-serif;color:#fff;transform:translate(-50%,-50%)}.cg{position:absolute;left:0;top:0;right:0;bottom:0;pointer-events:none;-webkit-mask-repeat:no-repeat;mask-repeat:no-repeat;-webkit-mask-size:100% 100%;mask-size:100% 100%}
 .label.alab{left:auto;top:auto;right:auto;bottom:auto;flex-direction:column;transform:translate(-50%,-50%);text-align:center;line-height:1.15}.alab .lv{font-size:1.9em;font-weight:600}`;
-    /* box-shadow zápis (x y blur [spread] farba, aj viac tieňov) → filter: drop-shadow(...), ktorý sleduje skutočný tvar (oblúk, jazdec, zaoblený pás) */
+    /* box-shadow notation (x y blur [spread] color, also several shadows) → filter: drop-shadow(...), which follows the real shape (arc, thumb, rounded strip) */
     const toDrop = (v) => {
       v = String(v || '').trim(); if (!v || v === 'none') return '';
       const parts = []; let d = 0, cur = ''; for (const ch of v) { if (ch === '(') d++; if (ch === ')') d--; if (ch === ',' && d === 0) { parts.push(cur); cur = ''; } else cur += ch; } parts.push(cur);
       return parts.map((p) => {
-        if (/\binset\b/i.test(p)) return ''; /* vnútorný tieň sa kreslí samostatne (_shadowShape) */
+        if (/\binset\b/i.test(p)) return ''; /* the inner shadow is drawn separately (_shadowShape) */
         const toks = p.replace(/\binset\b/g, ' ').trim().match(/(?:[^\s(]+\([^)]*\)|\S+)/g) || [], len = [], rest = [];
         toks.forEach((t) => { if (/^-?(\d+\.?\d*|\.\d+)(px|em|rem)?$/.test(t)) len.push(/^-?[\d.]+$/.test(t) && parseFloat(t) !== 0 ? t + 'px' : t); else rest.push(t); });
         return len.length >= 2 ? `drop-shadow(${len.slice(0, 3).join(' ')}${rest.length ? ' ' + rest.join(' ') : ''})` : '';
@@ -2708,7 +2845,7 @@ c.stWhen = sts.map((x) => String(x.state == null ? '' : x.state));
     const DEF_MODE = { light: 'brightness', cover: 'position', media_player: 'volume', fan: 'percentage', input_number: 'value', number: 'value' };
     class BcdSlider extends HTMLElement {
       constructor() { super(); this.attachShadow({ mode: 'open' }); this._drag = false; this._hold = null; }
-      /* stavy slidera: konfigurácia + zmeny z aktívnych stavov (prvý stav v zozname má prednosť) */
+      /* slider states: configuration + changes from the active states (the first state in the list has priority) */
       _effCfg(c) {
         if (!c || !Array.isArray(c.states) || !c.states.length) return c || {};
         const ix = String(c.stActive == null ? '' : c.stActive).split(',').filter((x) => x !== '').map(Number);
@@ -2718,7 +2855,7 @@ c.stWhen = sts.map((x) => String(x.state == null ? '' : x.state));
         return o;
       }
       setConfig(c) { c = this._effCfg(c); if (this._drag && this._el) { this._pend = c; this._liveTx(c); return; } this._c = c || {}; this._cdPrev = null; this._cdArm = false; this._cdMax = null; this._cdA = null; this._build(); this._update(); this._cdStart(); }
-      /* počas ťahania: texty zo šablón (stav entity) sa prepisujú živo, zvyšok konfigurácie čaká do konca ťahania */
+      /* while dragging: texts from templates (entity state) are rewritten live, the rest of the configuration waits until the drag ends */
       _liveTx(c) {
         const L = Array.isArray(c && c.texts) ? c.texts.filter((it) => it && typeof it === 'object') : [], tx = this._tx;
         if (!tx || !tx.length || L.length !== tx.length) return;
@@ -2733,7 +2870,7 @@ c.stWhen = sts.map((x) => String(x.state == null ? '' : x.state));
       _obs() {
         if (this._ro || !this._el || !this._c || typeof ResizeObserver === 'undefined') return;
         const lay = this._c.shape === 'arc' || !!this._c.ticks;
-        /* aj rovný slider sa po zmene rozmeru (napr. po zobrazení skrytého pohľadu) prepočíta, inak jazdec ostane na zlej polohe */
+        /* a straight slider is also recalculated after a size change (e.g. after a hidden view is shown), otherwise the thumb stays in the wrong place */
         this._ro = new ResizeObserver(() => { if (this._drag) return; if (lay) this._layout(); this._update(); }); this._ro.observe(this._el.container);
       }
       _build() {
@@ -2751,13 +2888,13 @@ c.stWhen = sts.map((x) => String(x.state == null ? '' : x.state));
         if (c.vertical) { th.height = sz; th.width = hi ? '28px' : '70%'; th.left = '50%'; th.transform = 'translateX(-50%)'; } else { th.width = sz; th.height = hi ? '28px' : '70%'; th.top = '50%'; th.transform = 'translateY(-50%)'; }
         if (hi) { th.display = 'flex'; th.alignItems = 'center'; th.justifyContent = 'center'; th.borderRadius = '50%'; }
         Object.keys(this._el).forEach((k) => (Array.isArray(st[k]) ? st[k] : []).forEach((it) => Object.keys(it || {}).forEach((p) => this._el[k].style.setProperty(p, String(it[p])))));
-        { const bs = this._el.bubble && this._el.bubble.style; if (bs && (bs.width || bs.height)) bs.padding = '0'; } /* bublina s pevným rozmerom: odsadenie by ju zväčšilo, text je aj tak v strede */
+        { const bs = this._el.bubble && this._el.bubble.style; if (bs && (bs.width || bs.height)) bs.padding = '0'; } /* bubble with a fixed size: padding would enlarge it, the text is centered anyway */
         this._shadowShape(q('.clip')); this._trackBorder();
         const ct = this._el.container;
         ct.addEventListener('pointerdown', (ev) => {
           if (this._off || c.countdown || this._isRO()) return;
           if (c.swipe) {
-            /* relatívne posúvanie: dotyk kdekoľvek na slideri, hodnota sa mení o posun prsta (aj mimo slidera) */
+            /* relative scrolling: a touch anywhere on the slider, the value changes by the finger movement (even outside the slider) */
             const sp0 = this._spec(); if (!sp0) return;
             const v0 = this._hold != null ? this._hold : sp0.value, f0 = this._frac(sp0, v0);
             let t0 = c.inverse ? 1 - f0 : f0; if (c.flipped) t0 = 1 - t0;
@@ -2775,21 +2912,21 @@ c.stWhen = sts.map((x) => String(x.state == null ? '' : x.state));
           if (this._sw) { if (!this._sw.moved && Math.abs(ev.clientX - this._sw.x) + Math.abs(ev.clientY - this._sw.y) < 3) return; this._sw.moved = true; }
           this._move(ev);
         });
-        const end = () => { if (!this._drag) return; this._drag = false; this._applyPend(); if (this._sw && !this._sw.moved) { this._sw = null; return; } this._sw = null; this._commit(this._dv); setTimeout(() => { this._el.bubble.style.opacity = 0; }, 700); };
+        const end = () => { if (!this._drag) return; this._drag = false; this._liveEnd(); this._applyPend(); if (this._sw && !this._sw.moved) { this._sw = null; return; } this._sw = null; this._commit(this._dv); setTimeout(() => { this._el.bubble.style.opacity = 0; }, 700); };
         ct.addEventListener('pointerup', end); ct.addEventListener('pointercancel', end);
         if (this.isConnected) this._obs();
       }
-      /* tieň slidera podľa tvaru: vonkajší tieň = filter drop-shadow len na páse (alebo oblúku), nie na jazdci;
-         vnútorný (inset) tieň sa kreslí dnu: rovný pás vrstvou .ins, oblúk SVG filtrom */
+      /* slider shadow by shape: outer shadow = drop-shadow filter only on the strip (or arc), not on the thumb;
+         the inner (inset) shadow is drawn inside: for a straight strip with the .ins layer, for an arc with an SVG filter */
       _shadowShape(tgt) {
         const parts = splitTop(String(this._c.shadow || '').trim()).map((x) => x.trim()).filter(Boolean);
         const inset = parts.filter((x) => /^inset\b/i.test(x)).join(', '), outer = parts.filter((x) => !/^inset\b/i.test(x)).join(', ');
         this._insSh = inset;
         if (inset && this._el.ins) this._el.ins.style.boxShadow = inset;
         const dr = toDrop(outer); if (!dr || !tgt) return;
-        tgt.style.filter = dr; /* jazdec má vlastný tieň (Tieň jazdca) – tieň slidera sa naň neprenáša */
+        tgt.style.filter = dr; /* the thumb has its own shadow (Thumb shadow) – the slider shadow is not applied to it */
       }
-      /* okraj slidera: rovný pás = vrstva .brd (farba aj gradient), oblúk = širší pás pod podkladom (_paintArc) */
+      /* slider border: straight strip = .brd layer (color or gradient), arc = a wider strip below the track (_paintArc) */
       _trackBorder() {
         const tb = this._c.trackBorder, b = this._el.brd; if (!b) return;
         const w = tb ? parseFloat(tb.w) : 0; b.style.cssText = '';
@@ -2801,48 +2938,21 @@ c.stWhen = sts.map((x) => String(x.state == null ? '' : x.state));
           b.style.mask = 'linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0)';
         } else b.style.border = `${w}px ${tb.s || 'solid'} ${col}`;
       }
-      /* SVG výplň pre oblúk: farba zostane, CSS gradient (linear / radial) sa prevedie na SVG gradient; id sa pridá do defs */
-      _svgPaint(val, id, W, H, defs) {
-        val = String(val || '').trim(); if (!/gradient\(/i.test(val)) return val;
-        const g = parseGradient(val);
-        if (!g || g.custom || !g.stops) { const m = /(rgba?\([^)]*\)|hsla?\([^)]*\)|#[0-9a-f]{3,8})/i.exec(val); return m ? m[1] : 'none'; }
-        const n = g.stops.length, st = g.stops.map((q, i) => `<stop offset="${q.p === '' ? (n > 1 ? i / (n - 1) : 0) : parseFloat(q.p) / 100}" stop-color="${q.c}"/>`).join('');
-        if (g.type === 'conic') {
-          /* SVG nemá kónický gradient – vykreslí sa do obrázka (canvas) a použije sa ako vzor */
-          try {
-            const KWc = { center: 50, left: 0, right: 100, top: 0, bottom: 100 }, tc = String(g.at || 'center').trim().toLowerCase().split(/\s+/);
-            const pcc = (w) => (/^-?[\d.]+%$/.test(w) ? parseFloat(w) : (w in KWc ? KWc[w] : 50));
-            let a = tc[0] || 'center', b2 = tc[1] || 'center'; if (a === 'top' || a === 'bottom') { const x = a; a = b2; b2 = x; }
-            const w = Math.max(1, Math.round(W)), h2 = Math.max(1, Math.round(H)), cv = document.createElement('canvas'); cv.width = w; cv.height = h2;
-            const cx = cv.getContext('2d'), cg = cx.createConicGradient((((g.angle || 0) - 90) * Math.PI) / 180, w * pcc(a) / 100, h2 * pcc(b2) / 100);
-            g.stops.forEach((q, i) => { const o = q.p === '' ? (n > 1 ? i / (n - 1) : 0) : parseFloat(q.p) / 100; cg.addColorStop(Math.max(0, Math.min(1, o)), q.c); });
-            cx.fillStyle = cg; cx.fillRect(0, 0, w, h2);
-            defs.push(`<pattern id="${id}" patternUnits="userSpaceOnUse" x="0" y="0" width="${W}" height="${H}"><image href="${cv.toDataURL()}" x="0" y="0" width="${W}" height="${H}"/></pattern>`);
-          } catch (e) { const m = /(rgba?\([^)]*\)|hsla?\([^)]*\)|#[0-9a-f]{3,8})/i.exec(val); return m ? m[1] : 'none'; }
-        } else if (g.type === 'radial') {
-          const KW = { center: 50, left: 0, right: 100, top: 0, bottom: 100 }, t = String(g.at || 'center').trim().toLowerCase().split(/\s+/);
-          const pc = (w) => (/^-?[\d.]+%$/.test(w) ? parseFloat(w) : (w in KW ? KW[w] : 50));
-          let a = t[0] || 'center', b2 = t[1] || (t[0] === 'top' || t[0] === 'bottom' ? 'center' : 'center'); if (a === 'top' || a === 'bottom') { const x = a; a = b2; b2 = x; }
-          defs.push(`<radialGradient id="${id}" gradientUnits="userSpaceOnUse" cx="${W * pc(a) / 100}" cy="${H * pc(b2) / 100}" r="${Math.hypot(W, H) / 2}">${st}</radialGradient>`);
-        } else {
-          const th = (g.angle || 0) * Math.PI / 180, dx = Math.sin(th), dy = -Math.cos(th), L = Math.abs(W * dx) + Math.abs(H * dy);
-          defs.push(`<linearGradient id="${id}" gradientUnits="userSpaceOnUse" x1="${W / 2 - dx * L / 2}" y1="${H / 2 - dy * L / 2}" x2="${W / 2 + dx * L / 2}" y2="${H / 2 + dy * L / 2}">${st}</linearGradient>`);
-        }
-        return `url(#${id})`;
-      }
+      /* SVG fill for the arc: a color stays, a CSS gradient (linear / radial) is converted to an SVG gradient; the id is added to defs */
+      _svgPaint(val, id, W, H, defs) { return svgPaint(val, id, W, H, defs); }
       _arcDefs() {
         const el = this._el, c = this._c; if (!el.aid) return;
         const W = el.container.clientWidth || 1, H = el.container.clientHeight || 1, tb = c.trackBorder || {};
         const key = [W, H, this._insSh, this._pc.track, this._pc.progress, tb.c].join('|');
         if (this._dk === key) return; this._dk = key;
         const defs = [], u = ++gaSeq;
-        this._pt = this._svgPaint(this._pc.track, 'agt' + u, W, H, defs); this._pp = this._svgPaint(this._pc.progress, 'agp' + u, W, H, defs);
+        this._ptk = this._svgPaint(this._pc.track, 'agt' + u, W, H, defs); this._pp = this._svgPaint(this._pc.progress, 'agp' + u, W, H, defs);
         this._pb = this._svgPaint(tb.c || 'rgba(255,255,255,.8)', 'agb' + u, W, H, defs);
         const f = this._insSh ? gaShadow(this._insSh, false, W, H, 'inner') : null;
         this._insId = f ? f.id : null; if (f) defs.push(f.xml);
         el.aid.innerHTML = defs.join('');
       }
-      /* ───── kruhový slider (shape: arc): oblúk s uhlami, hrúbkou a polomerom ───── */
+      /* ───── circular slider (shape: arc): an arc with angles, thickness and radius ───── */
       _buildArc() {
         const c = this._c, st = c.styles || {}, sr = this.shadowRoot, hi = !!c.thumb_icon;
         sr.innerHTML = `<style>${CSS_}</style><div class="card"><div class="container"><div class="cg"></div><svg class="arc" xmlns="http://www.w3.org/2000/svg"><defs><mask id="atm" maskUnits="userSpaceOnUse" x="-50%" y="-50%" width="200%" height="200%"><path class="atmask" fill="none" stroke="#fff"/></mask></defs><defs class="aid"></defs><path class="abrd" fill="none"/><path class="atrack" fill="none"/><path class="aprog" fill="none" mask="url(#atm)"/><path class="ains" fill="none" stroke="#000"/></svg><svg class="ticks" xmlns="http://www.w3.org/2000/svg"><path class="tmj" fill="none"/><path class="tmn" fill="none"/></svg><div class="txts"></div><div class="thumb">${hi ? '<ha-icon></ha-icon>' : ''}</div><div class="label alab"><span class="lv"></span><span class="lt"></span></div><div class="bubble"></div></div></div>`;
@@ -2857,7 +2967,7 @@ c.stWhen = sts.map((x) => String(x.state == null ? '' : x.state));
         th.width = sz + 'px'; th.height = sz + 'px'; th.borderRadius = '50%'; th.left = '0'; th.top = '0';
         if (hi) { th.display = 'flex'; th.alignItems = 'center'; th.justifyContent = 'center'; }
         ['card', 'container', 'thumb', 'icon', 'label', 'bubble'].forEach((k) => (Array.isArray(st[k]) ? st[k] : []).forEach((it) => Object.keys(it || {}).forEach((p) => { if (this._el[k]) this._el[k].style.setProperty(p, String(it[p])); })));
-        { const bs = this._el.bubble && this._el.bubble.style; if (bs && (bs.width || bs.height)) bs.padding = '0'; } /* bublina s pevným rozmerom: odsadenie by ju zväčšilo, text je aj tak v strede */
+        { const bs = this._el.bubble && this._el.bubble.style; if (bs && (bs.width || bs.height)) bs.padding = '0'; } /* bubble with a fixed size: padding would enlarge it, the text is centered anyway */
         (Array.isArray(st.bubble) ? st.bubble : []).forEach((it) => Object.keys(it || {}).forEach((p) => { if (p !== 'width' && p !== 'height') this._el.lv.style.setProperty(p, String(it[p])); }));
         this._shadowShape(q('.arc'));
         const ct = this._el.container;
@@ -2868,7 +2978,7 @@ c.stWhen = sts.map((x) => String(x.state == null ? '' : x.state));
             const sp0 = this._spec(); if (!sp0) return;
             const v0 = this._hold != null ? this._hold : sp0.value, f0 = this._frac(sp0, v0);
             let t0 = c.inverse ? 1 - f0 : f0;
-            if (this._g && this._g.sweep < 359.99) { const TG = this._thg(); t0 = (TG.uMin + t0 * (TG.uMax - TG.uMin)) / this._g.sweep; } /* poloha jazdca na oblúku */
+            if (this._g && this._g.sweep < 359.99) { const TG = this._thg(); t0 = (TG.uMin + t0 * (TG.uMax - TG.uMin)) / this._g.sweep; } /* thumb position on the arc */
             if (c.flipped) t0 = 1 - t0;
             this._sw = { x: ev.clientX, y: ev.clientY, t: t0, moved: false, last: this._ang(ev) };
             this._drag = true; try { ct.setPointerCapture(ev.pointerId); } catch (e) { /* */ }
@@ -2886,12 +2996,12 @@ c.stWhen = sts.map((x) => String(x.state == null ? '' : x.state));
           if (this._sw) { if (!this._sw.moved && Math.abs(ev.clientX - this._sw.x) + Math.abs(ev.clientY - this._sw.y) < 3) return; this._sw.moved = true; }
           this._move(ev);
         });
-        const end = () => { if (!this._drag) return; this._drag = false; this._applyPend(); if (this._sw && !this._sw.moved) { this._sw = null; return; } this._sw = null; this._commit(this._dv); setTimeout(() => { this._el.bubble.style.opacity = 0; }, 700); };
+        const end = () => { if (!this._drag) return; this._drag = false; this._liveEnd(); this._applyPend(); if (this._sw && !this._sw.moved) { this._sw = null; return; } this._sw = null; this._commit(this._dv); setTimeout(() => { this._el.bubble.style.opacity = 0; }, 700); };
         ct.addEventListener('pointerup', end); ct.addEventListener('pointercancel', end);
         if (this.isConnected) this._obs();
         this._layout();
       }
-      /* geometria oblúka: uhly (0° = hore, rastú v smere hodinových ručičiek), polomer (prázdny = vojde sa do rámika) a stred */
+      /* arc geometry: angles (0° = up, increasing clockwise), radius (empty = fits into the box) and center */
       _layout() {
         const c = this._c, el = this._el; if (!el || c.shape !== 'arc') return;
         const W = el.container.clientWidth, H = el.container.clientHeight;
@@ -2912,7 +3022,7 @@ c.stWhen = sts.map((x) => String(x.state == null ? '' : x.state));
           r = lo; const b = bbox(r); cx = W / 2 - (b.x0 + b.x1) / 2 + dx; cy = H / 2 - (b.y0 + b.y1) / 2 + dy;
         }
         const cap = c.arcCap === 'butt' ? 'butt' : 'round', pcap = (c.progCap || c.arcCap) === 'butt' ? 'butt' : 'round';
-        /* zaoblený koniec presahuje o polovicu hrúbky – oblúk sa o ňu skráti, aby koniec (aj so zaoblením) sedel presne na hodnote */
+        /* a rounded end protrudes by half of the thickness – the arc is shortened by it so that the end (with the rounding) sits exactly on the value */
         const ca = S >= 359.99 ? 0 : (sw / 2) / Math.max(1, r) * 180 / Math.PI;
         const g = { W, H, cx, cy, r, sw, ext, a0, sweep: S, cap, pcap, tIn: cap === 'round' ? ca : 0, pIn: pcap === 'round' ? ca : 0 };
         this._g = g;
@@ -2934,13 +3044,13 @@ c.stWhen = sts.map((x) => String(x.state == null ? '' : x.state));
         return [(ev.clientX - r.left) * (g.W / (r.width || 1)) - g.cx, (ev.clientY - r.top) * (g.H / (r.height || 1)) - g.cy];
       }
       _ang(ev) { const [x, y] = this._pt(ev); return Math.atan2(x, -y) * 180 / Math.PI; }
-      /* dotyk musí byť na obvode oblúka (nie v strede kruhu) */
+      /* a touch must be on the arc perimeter (not in the middle of the circle) */
       _inBand(ev) {
         const g = this._g; if (!g) return false;
         const [x, y] = this._pt(ev), d = Math.sqrt(x * x + y * y), m = Math.max(g.sw, g.ext * 2) / 2 + 8;
         return d >= g.r - m && d <= g.r + m;
       }
-      /* poloha na oblúku (0–1) z polohy ukazovateľa; relatívne posúvanie (swipe) sčítava uhlové zmeny */
+      /* position on the arc (0–1) from the pointer position; relative scrolling (swipe) adds up angle changes */
       _arcT(ev) {
         const g = this._g; if (!g) return null;
         const ang = this._ang(ev);
@@ -2961,7 +3071,7 @@ c.stWhen = sts.map((x) => String(x.state == null ? '' : x.state));
         return c.unit !== undefined && c.unit !== null ? String(c.unit) : (c.attribute ? '' : (M[sp.mode] || ''));
       }
       _fmt(sp, v) { if (sp.cd) return sp.cd.time; return String(Math.round(v * 10) / 10) + this._unit(sp); }
-      /* vlastné texty slidera: zástupné znaky {value} {num} {unit} {name} {min} {max}, umiestnenie v rámci objektu */
+      /* custom slider texts: placeholders {value} {num} {unit} {name} {min} {max}, placement within the object */
       _buildTexts() {
         const c = this._c, box = this._el && this._el.txts; this._tx = []; this._hv = false; if (!box) return;
         box.textContent = '';
@@ -2969,7 +3079,7 @@ c.stWhen = sts.map((x) => String(x.state == null ? '' : x.state));
         if (this._el.label) this._el.label.style.display = L.length ? 'none' : '';
         L.forEach((it) => {
           const e = document.createElement('span'), st = e.style;
-          /* predvolený vzhľad všetkých textov = nastavenie „Hodnota pri ťahaní“ (styles.bubble); text ho môže prepísať */
+          /* default look of all texts = the "Value while dragging" setting (styles.bubble); a text can override it */
           (Array.isArray((c.styles || {}).bubble) ? c.styles.bubble : []).forEach((x) => Object.keys(x || {}).forEach((k) => { if (k !== 'box-shadow' && k !== 'width' && k !== 'height') st.setProperty(k, String(x[k])); }));
           if (!c.countdown) { if (it.bg) st.background = it.bg; if (it.radius) st.borderRadius = /^-?[\d.]+$/.test(String(it.radius)) ? it.radius + 'px' : it.radius; if (it.pad) st.padding = padCss(it.pad); }
           if (it.font) st.fontFamily = it.font; if (it.size) st.fontSize = /^-?[\d.]+$/.test(String(it.size)) ? it.size + 'px' : it.size;
@@ -2988,7 +3098,7 @@ c.stWhen = sts.map((x) => String(x.state == null ? '' : x.state));
         tx.forEach(({ e, it }) => {
           e.textContent = sub(it.text);
           const dx = +it.dx || 0, dy = +it.dy || 0;
-          /* odpočet: poloha = posun dx/dy od stredu (x/y sa ignorujú) */
+          /* countdown: position = offset dx/dy from the center (x/y are ignored) */
           const off = (q, c) => { const v = String(q == null ? '' : q).trim(); if (v === '') return c; if (cdm) return c; return px(q); };
           const al = cdm && (it.align === 'left' || it.align === 'right') ? it.align : '';
           const l = al ? (al === 'left' ? '0%' : '100%') : off(it.x, arc ? g.cx + 'px' : '50%'), t = off(it.y, arc ? g.cy + 'px' : '50%');
@@ -3008,23 +3118,23 @@ c.stWhen = sts.map((x) => String(x.state == null ? '' : x.state));
         trk.setAttribute('d', g.d); trk.setAttribute('stroke-width', g.sw); trk.setAttribute('stroke-linecap', g.cap);
         if (el.ains) { if (this._insId) { el.ains.setAttribute('d', g.d); el.ains.setAttribute('stroke-width', g.sw); el.ains.setAttribute('stroke-linecap', g.cap); el.ains.setAttribute('filter', `url(#${this._insId})`); el.ains.style.display = ''; } else el.ains.style.display = 'none'; }
         if (el.abrd) { const bw = c.trackBorder ? parseFloat(c.trackBorder.w) : 0; if (bw > 0) { el.abrd.setAttribute('d', g.d); el.abrd.setAttribute('stroke-width', g.sw + 2 * bw); el.abrd.setAttribute('stroke-linecap', g.cap); el.abrd.setAttribute('stroke', this._pb); el.abrd.style.display = ''; } else el.abrd.style.display = 'none'; }
-        /* výplň je orezaná tvarom podkladu – rovný koniec výplne nevytŕča zo zaobleného podkladu */
+        /* the fill is clipped by the track shape – the flat end of the fill does not stick out of the rounded track */
         if (!el.amask) el.amask = this.shadowRoot.querySelector('.atmask');
         if (el.amask) { el.amask.setAttribute('d', g.d); el.amask.setAttribute('stroke-width', g.sw + 0.5); el.amask.setAttribute('stroke-linecap', g.cap); }
         prg.setAttribute('stroke-width', g.sw); prg.setAttribute('stroke-linecap', g.pcap);
-        /* progress od začiatku po hodnotu; pri zaoblených koncoch skrátený o zaoblenie na oboch stranách (príliš krátky = bodka v strede úseku) */
-        /* všetko v smere výplne: u = 0 … S od začiatku výplne; jazdec sa pohybuje lineárne v rozsahu uMin – uMax, výplň končí na jeho prednej hrane */
+        /* progress from the start to the value; with rounded ends shortened by the rounding on both sides (too short = a dot in the middle of the section) */
+        /* everything in the fill direction: u = 0 … S from the start of the fill; the thumb moves linearly in the range uMin – uMax, the fill ends at its leading edge */
         const TG = this._thg(), pi = g.pIn, uTh = TG.uMin + L * (TG.uMax - TG.uMin), uEnd = Math.min(S, TG.ro ? L * S : uTh + TG.back);
         const U = (u) => (c.flipped ? a0 + S - u : a0 + u);
         let uA = pi, uB = uEnd - pi;
-        /* krátky progress (kratší ako zaoblenie): celá bodka na začiatku oblúka okolo jazdca; pri nulovej hodnote podľa nastavenia krytia */
+        /* short progress (shorter than the rounding): a whole dot at the start of the arc around the thumb; at zero value by the opacity setting */
         if (uB < uA) uB = uA + 0.01;
         if ((TG.ro && L <= 0.0005) || (sp.none && (L <= 0.0005 || (this._hold == null && !this._drag)))) prg.setAttribute('d', ''); else prg.setAttribute('d', c.flipped ? this._arcD(U(uB), U(uA)) : this._arcD(U(uA), U(uB)));
         this._uTh = U(uTh);
         prg.style.opacity = String(this._pOp(sp, v, L));
         let pcol = this._pp || 'rgba(255,255,255,.8)';
         if (c.colorFromEntity && sp.on && sp.A && Array.isArray(sp.A.rgb_color) && !colored) pcol = `rgb(${sp.A.rgb_color.join(',')})`;
-        trk.setAttribute('stroke', this._pt || 'rgba(255,255,255,.25)'); prg.setAttribute('stroke', pcol);
+        trk.setAttribute('stroke', this._ptk || 'rgba(255,255,255,.25)'); prg.setAttribute('stroke', pcol);
         trk.style.display = colored ? 'none' : ''; prg.style.display = colored ? 'none' : ''; el.cg.style.display = colored ? '' : 'none';
         if (colored) {
           const hue = sp.hs ? sp.hs[0] : 0;
@@ -3042,8 +3152,8 @@ c.stWhen = sts.map((x) => String(x.state == null ? '' : x.state));
           }
         }
         this._ticks(sp); this._texts(sp, v);
-        /* jazdec voči koncu výplne (zaoblený koniec = úsek dĺžky 2×zaoblenie pred hodnotou; pri minime bodka na začiatku):
-           koniec = predná hrana jazdca na hodnote, stred = v strede zaobleného konca, začiatok = zadná hrana na začiatku zaoblenia */
+        /* thumb relative to the end of the fill (rounded end = a section of 2× rounding length before the value; at the minimum a dot at the start):
+           end = leading edge of the thumb at the value, center = in the middle of the rounded end, start = trailing edge at the start of the rounding */
         const ath = S < 359.99 && this._uTh != null ? this._uTh : a0 + t * S;
         const tx = g.cx + g.r * Math.sin(ath * Math.PI / 180), ty = g.cy - g.r * Math.cos(ath * Math.PI / 180);
         tm.left = tx + 'px'; tm.top = ty + 'px'; tm.transform = `translate(-50%,-50%) rotate(${ath}deg)`;
@@ -3059,7 +3169,7 @@ c.stWhen = sts.map((x) => String(x.state == null ? '' : x.state));
           else { b.style.left = g.cx + 'px'; b.style.top = g.cy + 'px'; b.style.transform = 'translate(-50%,-50%)'; }
         }
       }
-      /* rysky (mierka) podľa Min a Max: veľké po kroku, medzi nimi malé v polovici */
+      /* ticks (scale) by Min and Max: large by step, small ones halfway between */
       _ticks(sp, tw) {
         const c = this._c, el = this._el, g = this._g; if (!el || !el.ticks) return;
         if (!c.ticks) { if (this._tk !== '') { this._tk = ''; el.tmj.setAttribute('d', ''); el.tmn.setAttribute('d', ''); } return; }
@@ -3070,7 +3180,8 @@ c.stWhen = sts.map((x) => String(x.state == null ? '' : x.state));
         if (!(step > 0)) { const raw = rg / 10, p = Math.pow(10, Math.floor(Math.log10(raw))), f = raw / p; step = (f <= 1.5 ? 1 : f <= 3.5 ? 2 : f <= 7.5 ? 5 : 10) * p; }
         if (rg / step > 400) step = rg / 400;
         const len = tkNum(c.tickLen, 10), mlen = tkNum(c.tickMinorLen, len / 2), wd = tkNum(c.tickWidth, 1.5), mwd = tkNum(c.tickMinorWidth, wd * 0.7), gap = tkNum(c.tickGap, 3), pos = c.tickPos || 'out', col = c.tickColor || 'rgba(255,255,255,.55)', minor = c.tickMinor !== false, vert = !!c.vertical;
-        const key = [arc ? 1 : 0, W, H, mn, mx, step, len, mlen, wd, mwd, gap, pos, col, minor, !!c.flipped, !!c.inverse, vert, tw, arc ? [g.cx, g.cy, g.r, g.sw, g.a0, g.sweep].join(',') : ''].join('|');
+        const hideS = Math.max(0, Math.floor(tkNum(c.tickHideStart, 0))), hideE = Math.max(0, Math.floor(tkNum(c.tickHideEnd, 0)));
+        const key = [arc ? 1 : 0, W, H, mn, mx, step, len, mlen, wd, mwd, gap, pos, col, minor, hideS, hideE, !!c.flipped, !!c.inverse, vert, tw, arc ? [g.cx, g.cy, g.r, g.sw, g.a0, g.sweep].join(',') : ''].join('|');
         if (key === this._tk) return; this._tk = key;
         const f = (n) => Math.round(n * 100) / 100;
         const tt = (v) => { const fr = (v - mn) / rg, L = c.inverse ? 1 - fr : fr; return c.flipped ? 1 - L : L; };
@@ -3086,10 +3197,13 @@ c.stWhen = sts.map((x) => String(x.state == null ? '' : x.state));
           return `M${f(a)} ${y}L${f(b)} ${y}`;
         };
         let dj = '', dn = '';
+        /* all marks in the order along the scale; the first "hideS" and the last "hideE" are left out (large and small count together) */
+        const marks = [];
         for (let i = 0; i * step <= rg + step * 1e-6; i++) {
-          const v = mn + i * step; dj += seg(tt(Math.min(v, mx)), len);
-          if (minor) { const m = v + step / 2; if (m <= mx + step * 1e-6) dn += seg(tt(Math.min(m, mx)), mlen); }
+          const v = mn + i * step; marks.push({ v: Math.min(v, mx), ln: len, big: true });
+          if (minor) { const m = v + step / 2; if (m <= mx + step * 1e-6) marks.push({ v: Math.min(m, mx), ln: mlen, big: false }); }
         }
+        marks.slice(hideS, marks.length - hideE).forEach((m) => { const d = seg(tt(m.v), m.ln); if (m.big) dj += d; else dn += d; });
         [['tmj', dj, wd], ['tmn', dn, mwd]].forEach(([k, d, w]) => { const e = el[k]; e.setAttribute('d', d); e.setAttribute('stroke', col); e.setAttribute('stroke-width', w); e.setAttribute('stroke-linecap', 'round'); });
       }
       _near(ev) {
@@ -3103,8 +3217,10 @@ c.stWhen = sts.map((x) => String(x.state == null ? '' : x.state));
         const dom = e.split('.')[0], A = st.attributes || {}, on = st.state === 'on';
         const call = (srv, data, d) => { if (hs.callService) hs.callService(d || dom, srv, Object.assign({ entity_id: e }, data)); };
         let sp;
-        if (c.attribute) {
-          const a = c.attribute, extra = dom === 'climate' && a === 'temperature' ? { min: A.min_temp, max: A.max_temp, step: A.target_temp_step } : {};
+        /* a climate / water heater / humidifier without a chosen property controls its target temperature / humidity (not the "value" of an input_number) */
+        const att = c.attribute || (!c.mode ? ({ climate: 'temperature', water_heater: 'temperature', humidifier: 'humidity' })[dom] : '') || '';
+        if (att) {
+          const a = att, extra = dom === 'climate' && a === 'temperature' ? { min: A.min_temp, max: A.max_temp, step: A.target_temp_step } : {};
           sp = { min: A['min_' + a] != null ? A['min_' + a] : extra.min != null ? extra.min : 0, max: A['max_' + a] != null ? A['max_' + a] : extra.max != null ? extra.max : 100,
             step: extra.step || 1, value: +A[a] || 0, set: (v) => call('set_' + a, { [a]: v }) };
         } else {
@@ -3126,9 +3242,9 @@ c.stWhen = sts.map((x) => String(x.state == null ? '' : x.state));
         if (c.max !== undefined && c.max !== '') sp.max = +c.max;
         if (c.step !== undefined && c.step !== '' && +c.step > 0) sp.step = +c.step;
         sp.step = sp.step || 1; sp.st = st; sp.A = A; sp.on = on; sp.hs = Array.isArray(A.hs_color) ? A.hs_color : [0, 100];
-        /* entita hodnotu nemá (napr. vypnuté svetlo nemá jas, prehrávač bez hlasitosti, nečíselný stav) → výplň sa nezobrazí */
-        const m0 = c.attribute ? '' : sp.mode;
-        sp.none = c.attribute ? A[c.attribute] == null
+        /* the entity has no value (e.g. a switched-off light has no brightness, a player without volume, a non-numeric state) → the fill is not shown */
+        const m0 = att ? '' : sp.mode;
+        sp.none = att ? A[att] == null
           : m0 === 'brightness' ? !(on && A.brightness != null)
           : ['hue', 'rgb', 'saturation'].includes(m0) ? !(on && Array.isArray(A.hs_color))
           : m0 === 'temperature' ? !(on && A.color_temp_kelvin != null)
@@ -3139,7 +3255,7 @@ c.stWhen = sts.map((x) => String(x.state == null ? '' : x.state));
           : m0 === 'value' ? isNaN(parseFloat(st.state)) : false;
         return sp;
       }
-      /* ───── odpočet (countdown): slider, ktorý nič neovláda – riadi sa časom alebo entitou s časom ───── */
+      /* ───── countdown: a slider that controls nothing – driven by time or an entity with time ───── */
       _cdStart() {
         clearInterval(this._cdI); this._cdI = null;
         if (!this._c || !this._c.countdown || !this.isConnected) return;
@@ -3147,10 +3263,10 @@ c.stWhen = sts.map((x) => String(x.state == null ? '' : x.state));
         this._cdI = setInterval(() => { if (!this._drag) this._update(); }, 1000);
       }
       _cdStop() { clearInterval(this._cdI); this._cdI = null; }
-      /* odpočet = zobrazenie časovača (timer.*): zostávajúci čas a výplň podľa jeho dĺžky; nič sa do časovača neposiela */
+      /* countdown = display of a timer (timer.*): the remaining time and the fill by its length; nothing is sent to the timer */
       _cdSpec() {
         const c = this._c, cd = c.countdown, hs = this._hass, now = Date.now();
-        /* trvanie z atribútov časovača: „0:05:00“, „1 day, 0:00:00“, „2 days, 3:00:00“ → sekundy */
+        /* duration from timer attributes: "0:05:00", "1 day, 0:00:00", "2 days, 3:00:00" → seconds */
         const dur = (x) => {
           if (x === undefined || x === null || x === '') return null;
           const t = String(x).trim(); let m;
@@ -3176,11 +3292,11 @@ c.stWhen = sts.map((x) => String(x.state == null ? '' : x.state));
           end: bad || !r0 ? '' : (r0 > 72000 ? at.toLocaleString([], { day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit' }) : at.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })) };
         return { min: 0, max: tot, step: 1, value: cd.up ? tot - r0 : r0, set() {}, mode: 'cd', st: { state: bad ? 'unavailable' : 'on' }, A: { friendly_name: (st && st.attributes && st.attributes.friendly_name) || '' }, on: true, hs: [0, 100], cd: cdv };
       }
-      /* senzor (sensor.*): slider len zobrazuje hodnotu – bez jazdca, nedá sa ťahať */
+      /* sensor (sensor.*): the slider only displays the value – no thumb, cannot be dragged */
       _isRO() { const c = this._c || {}; return !c.countdown && (c.readonly === true || (/^sensor\./.test(String(c.entity || '')) && c.readonly !== false)); }
-      /* krytie výplne: pri nule zeroOp (predvolene 50 %), inak plynulo opFrom → opTo medzi hodnotami opVFrom – opVTo */
-      /* rozsah pohybu jazdca na oblúku (v stupňoch od začiatku výplne): pri minime sedí na zaoblenom začiatku, pri maxime predná hrana na konci;
-         back = o koľko je koniec výplne pred stredom jazdca (koniec / stred / začiatok zaoblenia) */
+      /* fill opacity: at zero zeroOp (50 % by default), otherwise smoothly opFrom → opTo between the values opVFrom – opVTo */
+      /* range of thumb movement on the arc (in degrees from the start of the fill): at the minimum it sits on the rounded start, at the maximum the leading edge at the end;
+         back = how far the end of the fill is before the thumb center (end / center / start of the rounding) */
       _thg() {
         const c = this._c, g = this._g, el = this._el, S = g.sweep;
         if (S >= 359.99 || this._isRO()) return { uMin: 0, uMax: S, back: 0, ro: this._isRO() };
@@ -3205,7 +3321,7 @@ c.stWhen = sts.map((x) => String(x.state == null ? '' : x.state));
         let t;
         if (c.shape === 'arc') {
           t = this._arcT(ev); if (t == null) return;
-          /* poloha ukazovateľa = stred jazdca; prepočet na hodnotu podľa rozsahu pohybu jazdca (doraz na začiatku = minimum) */
+          /* pointer position = thumb center; conversion to a value by the thumb movement range (stop at the start = minimum) */
           const g = this._g; if (g && g.sweep < 359.99) { const TG = this._thg(), u = (c.flipped ? 1 - t : t) * g.sweep; t = Math.max(0, Math.min(1, (u - TG.uMin) / (TG.uMax - TG.uMin))); if (c.flipped) t = 1 - t; }
         } else {
           t = c.vertical ? 1 - (ev.clientY - r.top) / (r.height || 1) : (ev.clientX - r.left) / (r.width || 1);
@@ -3232,13 +3348,27 @@ c.stWhen = sts.map((x) => String(x.state == null ? '' : x.state));
         if (!sp) { this._paint({ min: 0, max: 100, step: 1, A: {}, hs: [0, 100] }, 0); return; }
         this._paint(sp, this._hold != null ? this._hold : sp.value);
       }
+      /* live value for templates: slider.value / slider.<object id>.value, updated also while dragging; the card redraws the templates that use it */
+      _live(sp, v, dragging) {
+        if (!sp || v == null || isNaN(v)) return;
+        const root = kpRoot(this); if (!root) return;
+        const n = Math.round(v * 1e6) / 1e6, dr = dragging !== undefined ? dragging : !!this._drag;
+        if (this._lv && this._lv.value === n && this._lv.dragging === dr) return;
+        const id = this._c.oid || '', d = { value: n, num: n, min: sp.min, max: sp.max, dragging: dr, id };
+        this._lv = d;
+        const S = root._slv = root._slv || {};
+        Object.assign(S, { value: n, num: n, min: sp.min, max: sp.max, dragging: dr, id }); if (id) S[id] = d;
+        window.dispatchEvent(new CustomEvent('mc-slider-live', { detail: root }));
+      }
+      _liveEnd() { if (this._lv && this._lv.dragging) { const sp = this._spec(); if (sp) this._live(sp, this._lv.value, false); } }
       _paint(sp, v, show) {
+        this._live(sp, v);
         if (this._c.shape === 'arc') return this._paintArc(sp, v, show);
         const c = this._c, el = this._el, vert = !!c.vertical;
         let L = this._frac(sp, v); if (c.inverse) L = 1 - L;
         const t = c.flipped ? 1 - L : L, pr = el.progress.style, tm = el.thumb.style;
         pr.opacity = String(this._pOp(sp, v, Math.max(L, 0.001)));
-        /* rozmer jazdca v smere pohybu: skutočný rozmer; keď slider nie je vykreslený (skrytý pohľad / popup, rozmer 0), ostane posledná platná hodnota – percentá z computed style by dali nezmyselné číslo */
+        /* thumb size in the direction of movement: the real size; when the slider is not rendered (hidden view / popup, size 0), the last valid value stays – percentages from computed style would give a nonsensical number */
         let tw = vert ? el.thumb.offsetHeight : el.thumb.offsetWidth;
         if (tw > 0) this._tw = tw; else tw = this._tw || 8;
         if (vert) {
@@ -3249,7 +3379,7 @@ c.stWhen = sts.map((x) => String(x.state == null ? '' : x.state));
           tm.left = `calc((100% - ${tw}px) * ${t})`;
         }
         this._ticks(sp, tw); this._texts(sp, v);
-        /* farebný pás podľa vlastnosti */
+        /* color strip by property */
         const mode = c.attribute ? '' : sp.mode, dir = vert ? (c.flipped ? 'to bottom' : 'to top') : (c.flipped ? 'to left' : 'to right');
         const auto = ['hue', 'rgb', 'saturation', 'temperature'].includes(mode);
         const ct = c.colorTrack === true || (c.colorTrack !== false && auto);
@@ -3271,7 +3401,7 @@ c.stWhen = sts.map((x) => String(x.state == null ? '' : x.state));
           const b = el.bubble; b.textContent = String(Math.round(v * 10) / 10); b.style.opacity = 1;
           b.classList.toggle('pop', !!c.bubble); b.classList.toggle('side', !!c.bubble && !!vert);
           if (c.bubble) {
-            /* pekná bublina mimo slidera: nad ním (vodorovný) alebo vedľa neho (zvislý), so šípkou na jazdca */
+            /* nice bubble outside the slider: above it (horizontal) or beside it (vertical), with an arrow to the thumb */
             if (vert) { b.style.left = 'calc(100% + 12px)'; b.style.right = 'auto'; b.style.top = 'auto'; b.style.bottom = `calc((100% - ${tw}px) * ${t} + ${tw / 2}px)`; b.style.transform = 'translateY(50%)'; }
             else { b.style.top = 'auto'; b.style.bottom = 'calc(100% + 12px)'; b.style.right = 'auto'; b.style.transform = 'translateX(-50%)'; b.style.left = `calc((100% - ${tw}px) * ${t} + ${tw / 2}px)`; }
           } else if (vert) { b.style.left = '50%'; b.style.transform = 'translateX(-50%)'; b.style.bottom = `calc((100% - ${tw}px) * ${t} + ${tw + 6}px)`; b.style.right = 'auto'; b.style.top = 'auto'; }
@@ -3283,9 +3413,9 @@ c.stWhen = sts.map((x) => String(x.state == null ? '' : x.state));
     window.customCards = window.customCards || [];
   }
 
-  /* ═════════════ vstavaný ukazovateľ (custom:mcd2-gauge) – oblúk s farebnými pásmami a ručičkou ═════════════ */
-  /* tiene ukazovateľa: box-shadow zápis (aj viac tieňov, vonkajší aj inset) → SVG filter podľa skutočného tvaru (oblúk, ručička).
-     mask = vonkajší tieň sa pod objektom nekreslí (ani keď je objekt priehľadný); inset tieň je vždy len vnútri objektu. */
+  /* ═════════════ built-in gauge (custom:mcd2-gauge) – an arc with color bands and a needle ═════════════ */
+  /* gauge shadows: box-shadow notation (also several shadows, outer and inset) → SVG filter by the real shape (arc, needle).
+     mask = the outer shadow is not drawn under the object (even when the object is transparent); the inset shadow is always only inside the object. */
   let gaSeq = 0;
   function gaShadow(str, mask, W, H, only, slope) {
     const list = splitTop(String(str || '').replace(/["<>;{}]/g, '').trim()).map((x) => x.trim()).filter(Boolean);
@@ -3295,7 +3425,7 @@ c.stWhen = sts.map((x) => String(x.state == null ? '' : x.state));
     list.forEach((x) => {
       const m = RE.exec(x); if (!m) return;
       const bl = (parseFloat(m[4]) || 0) / 2, sp = parseFloat(m[5]) || 0, col = m[6].trim(), n = k++;
-      if (m[1]) { /* inset: tieň z vonkajšej strany tvaru, orezaný na tvar */
+      if (m[1]) { /* inset: a shadow from the outer side of the shape, clipped to the shape */
         inner.push(`<feComponentTransfer in="SourceAlpha" result="in${n}"><feFuncA type="table" tableValues="1 0"/></feComponentTransfer>${mor(sp >= 0 ? 'dilate' : 'erode', Math.abs(sp), 'in' + n, 'ig' + n)}<feGaussianBlur in="ig${n}" stdDeviation="${bl}"/><feOffset dx="${m[2]}" dy="${m[3]}" result="io${n}"/><feFlood flood-color="${col}" result="ic${n}"/><feComposite in="ic${n}" in2="io${n}" operator="in"/><feComposite in2="SourceAlpha" operator="in" result="is${n}"/>`);
       } else {
         outer.push(`${mor(sp > 0 ? 'dilate' : 'erode', Math.abs(sp), mask ? 'SolidAlpha' : 'SourceAlpha', 'og' + n)}<feGaussianBlur in="og${n}" stdDeviation="${bl}"/><feOffset dx="${m[2]}" dy="${m[3]}" result="oo${n}"/><feFlood flood-color="${col}" result="oc${n}"/><feComposite in="oc${n}" in2="oo${n}" operator="in" result="os${n}"/>${mask ? `<feComposite in="os${n}" in2="SolidAlpha" operator="out" result="os${n}m"/>` : ''}`);
@@ -3304,10 +3434,10 @@ c.stWhen = sts.map((x) => String(x.state == null ? '' : x.state));
     if (only === 'outer' ? !outer.length : only === 'inner' ? !inner.length : (!outer.length && !inner.length)) return null;
     const id = 'mcgs' + (++gaSeq);
     const nodes = [...outer.map((_, n) => `<feMergeNode in="os${n}${mask ? 'm' : ''}"/>`)];
-    /* indexy výsledkov: vonkajšie a vnútorné tiene majú spoločné počítadlo – zoznam názvov zložíme zo samotných reťazcov */
+    /* result indexes: outer and inner shadows share a counter – the list of names is composed from the strings themselves */
     const names = (arr, pre) => arr.map((q) => { const mm = new RegExp('result="' + pre + '(\\d+)"').exec(q); return mm ? mm[1] : null; });
     const on = names(outer, 'os'), inn = names(inner, 'is');
-    /* only = 'outer' / 'inner': filter vráti samotný tieň (bez tvaru) – tvar kreslí vlastná vrstva */
+    /* only = 'outer' / 'inner': the filter returns the shadow alone (without the shape) – the shape is drawn by a separate layer */
     const merge = [...(only === 'inner' ? [] : on.map((n) => `<feMergeNode in="os${n}${mask ? 'm' : ''}"/>`)), ...(only ? [] : ['<feMergeNode in="SourceGraphic"/>']), ...(only === 'outer' ? [] : inn.map((n) => `<feMergeNode in="is${n}"/>`))].join('');
     const xml = `<filter id="${id}" filterUnits="userSpaceOnUse" x="${-W}" y="${-H}" width="${W * 3}" height="${H * 3}" color-interpolation-filters="sRGB">` +
       (mask ? `<feComponentTransfer in="SourceAlpha" result="SolidAlpha"><feFuncA type="linear" slope="${slope > 0 ? slope : 1}" intercept="0"/></feComponentTransfer>` : '') +
@@ -3333,18 +3463,18 @@ text{font-family:var(--paper-font-body1_-_font-family,Roboto,sans-serif)}
       set hass(hs) { this._hass = hs; const c = this._c || {}, st = c.entity && hs && hs.states ? hs.states[c.entity] : null; const v = st ? parseFloat(c.attr ? (st.attributes || {})[c.attr] : st.state) : NaN; const key = String(v) + '|' + (st && st.attributes && st.attributes.unit_of_measurement); if (key !== this._vk) { this._vk = key; this._v = v; this._st = st; this._draw(); } }
       _draw() {
         const c = this._c || {}, svg = this._svg; if (!svg) return;
-        const W = this.clientWidth, H = this.clientHeight; if (!W || !H) { this._swDone = false; return; } /* skrytý (display:none) ukazovateľ: najazd ručičky sa spustí až keď sa zobrazí */
+        const W = this.clientWidth, H = this.clientHeight; if (!W || !H) { this._swDone = false; return; } /* hidden (display:none) gauge: the needle sweep starts only when it is shown */
         const NS = 'http://www.w3.org/2000/svg', el = (t, a) => { const e = document.createElementNS(NS, t); Object.entries(a || {}).forEach(([k, v]) => e.setAttribute(k, v)); return e; };
         const a0 = c.start !== undefined ? c.start : -120, a1 = c.end !== undefined ? c.end : 120, S = a1 > a0 ? a1 - a0 : a1 + 360 - a0;
         const sw = c.width !== undefined ? c.width : 14, mn = c.min !== undefined ? c.min : 0, mx = c.max !== undefined && c.max > mn ? c.max : mn + 100;
-        /* stred ukazovateľa (otáčanie ručičky) je vždy presne v strede objektu, aj keď oblúk nie je celý kruh;
-           polomer je najväčší, pri ktorom sa oblúk (od stredu) ešte vojde do rámika objektu */
+        /* the gauge center (needle rotation) is always exactly in the middle of the object, even when the arc is not a full circle;
+           the radius is the largest at which the arc (from the center) still fits into the object box */
         let bx0 = 0, bx1 = 0, by0 = 0, by1 = 0;
         for (let i = 0; i <= 72; i++) { const a = (a0 + S * i / 72) * Math.PI / 180, x = Math.sin(a), y = -Math.cos(a); bx0 = Math.min(bx0, x); bx1 = Math.max(bx1, x); by0 = Math.min(by0, y); by1 = Math.max(by1, y); }
-        /* rysky veľkosť oblúka neovplyvňujú (môžu presahovať rámik objektu) */
+        /* ticks do not affect the arc size (they may extend beyond the object box) */
         const m = sw / 2 + 2, cx = W / 2, cy = H / 2;
         const rM = Math.max(5, Math.min((W / 2 - m) / (Math.max(-bx0, bx1) || 1), (H / 2 - m) / (Math.max(-by0, by1) || 1)));
-        /* polomer oblúka v % najväčšieho možného – menší oblúk = väčšia medzera k okraju objektu */
+        /* arc radius in % of the largest possible – a smaller arc = a bigger gap to the object edge */
         const r = c.rad > 0 && c.rad < 100 ? Math.max(5, rM * c.rad / 100) : rM;
         const P = (a, rr) => [cx + rr * Math.sin(a * Math.PI / 180), cy - rr * Math.cos(a * Math.PI / 180)];
         const arc = (A, B, rr) => { if (B - A < 0.01) return ''; if (B - A >= 359.99) B = A + 359.99; const p = P(A, rr), q = P(B, rr); return `M${p[0].toFixed(2)} ${p[1].toFixed(2)}A${rr} ${rr} 0 ${B - A > 180 ? 1 : 0} 1 ${q[0].toFixed(2)} ${q[1].toFixed(2)}`; };
@@ -3352,17 +3482,17 @@ text{font-family:var(--paper-font-body1_-_font-family,Roboto,sans-serif)}
         const v = this._v, has = !isNaN(v), va = has ? ang(v) : a0;
         svg.setAttribute('viewBox', `0 0 ${W} ${H}`); svg.replaceChildren();
         const cap = c.round ? 'round' : 'butt';
-        /* tieň ukazovateľa sa vrhá z celého oblúka (celý rozsah, bez ohľadu na farebné pásma): vonkajší leží pod oblúkom,
-           vnútorný (inset) nad všetkými pásmami; obe vrstvy kreslia vlastný nepriehľadný tvar oblúka, ktorý nie je vidieť */
+        /* the gauge shadow is cast from the whole arc (the whole range, regardless of the color bands): the outer one lies below the arc,
+           the inner (inset) one above all bands; both layers draw their own opaque arc shape that is not visible */
         const sil = () => el('path', { d: arc(a0, a0 + S, r), fill: 'none', stroke: '#000', 'stroke-width': sw, 'stroke-linecap': cap });
-        /* priehľadnosť farby (0–1): vykrojenie tieňa pod tvarom sa zosilní o 1/alfa, aby plnofarebný tvar vykrojilo celý a okraje ostali vyhladené */
+        /* color transparency (0–1): the cut-out of the shadow under the shape is strengthened by 1/alpha so that a full-color shape cuts it out entirely and the edges stay smooth */
         const alphaOf = (str) => { const pr = document.createElement('span'); this.shadowRoot.append(pr); pr.style.color = str; const mm = (getComputedStyle(pr).color || '').match(/[\d.]+/g); pr.remove(); return mm && mm[3] !== undefined ? +mm[3] : 1; };
         const arcA = Math.min(1, ...(c.bands && c.bands.length ? c.bands : [{ color: c.fill || '#000' }]).map((b) => alphaOf(b.color || '#000')));
         const shOut = gaShadow(c.shadow, !c.shadowUnder, W, H, 'outer', Math.min(20, 1 / Math.max(arcA, 0.05))), shIn = gaShadow(c.shadow, false, W, H, 'inner');
         const withDef = (sh, node) => { const df = el('defs', {}); df.innerHTML = sh.xml; svg.append(df); node.style.filter = `url(#${sh.id})`; return node; };
         if (shOut) svg.append(withDef(shOut, sil()));
         const arcG = el('g', {}); svg.append(arcG);
-        /* kónický gradient: SVG ho nepozná, farba sa skladá z krátkych úsekov (po 1°); farba úseku sa vzorkuje podľa uhla od zvoleného stredu */
+        /* conic gradient: SVG does not know it, the color is composed of short sections (1° each); the section color is sampled by the angle from the chosen center */
         const gProbe = document.createElement('span'); this.shadowRoot.append(gProbe);
         const gRgba = (str) => { gProbe.style.color = ''; gProbe.style.color = str; const mm = (getComputedStyle(gProbe).color || '').match(/[\d.]+/g) || [0, 0, 0]; return [+mm[0], +mm[1], +mm[2], mm[3] !== undefined ? +mm[3] : 1]; };
         const gradPainter = (stops, pcx, pcy) => {
@@ -3387,11 +3517,11 @@ text{font-family:var(--paper-font-body1_-_font-family,Roboto,sans-serif)}
         const TGc = c.trackGrad && Array.isArray(c.trackGrad.stops) && c.trackGrad.stops.length >= 2 ? c.trackGrad : null;
         if (!TGc) arcG.append(el('path', { d: arc(a0, a0 + S, r), fill: 'none', stroke: c.track || 'rgba(255, 255, 255, 0.12)', 'stroke-width': sw, 'stroke-linecap': cap }));
         else gradPainter(TGc.stops, TGc.cx, TGc.cy).paint(a0, a0 + S, !!c.round, !!c.round);
-        /* pásma (od / do; prázdne = začiatok / koniec rozsahu); s „len po hodnotu“ sa kreslia len po aktuálnu hodnotu */
+        /* bands (from / to; empty = start / end of the range); with "only up to the value" they are drawn only up to the current value */
         const gap = c.gap || 0, bands = (c.bands || []).slice();
         if (!bands.length && c.fill) bands.push({ color: c.fill });
         const BG = c.bandGrad && bands.length ? gradPainter((() => {
-          /* farba pásma platí v celom pásme okrem prechodov na hraniciach; prechod je široký najviac polovicu užšieho zo susedných pásiem, takže hranice ostávajú tam, kde sú */
+          /* the band color applies across the whole band except the transitions at the boundaries; a transition is at most half as wide as the narrower of the neighboring bands, so the boundaries stay where they are */
           const rg = bands.map((b) => [ang(b.from !== undefined ? b.from : mn), ang(b.to !== undefined ? b.to : mx)]), st = [];
           rg.forEach((q, i) => {
             const ln = (k) => Math.max(0, rg[k][1] - rg[k][0]), hl = i > 0 ? Math.min(ln(i - 1), ln(i)) / 2 : 0, hr = i < rg.length - 1 ? Math.min(ln(i), ln(i + 1)) / 2 : 0;
@@ -3410,7 +3540,7 @@ text{font-family:var(--paper-font-body1_-_font-family,Roboto,sans-serif)}
         gProbe.remove();
         if (shIn) arcG.append(withDef(shIn, sil()));
         const col = getComputedStyle(this).color || '#fff';
-        /* rysky (mierka): veľké po kroku, medzi nimi malé v polovici; poloha vonku / vnútri / na páse */
+        /* ticks (scale): large by step, small ones halfway between; position outside / inside / on the band */
         if (c.ticks) {
           const rg = mx - mn;
           let step = tkNum(c.tickStep, 0);
@@ -3424,58 +3554,60 @@ text{font-family:var(--paper-font-body1_-_font-family,Roboto,sans-serif)}
             return `M${f2(p1[0])} ${f2(p1[1])}L${f2(p2[0])} ${f2(p2[1])}`;
           };
           let dj = '', dn = '';
+          const hideS = Math.max(0, Math.floor(tkNum(c.tickHideStart, 0))), hideE = Math.max(0, Math.floor(tkNum(c.tickHideEnd, 0))), marks = [];
           for (let i = 0; i * step <= rg + step * 1e-6; i++) {
-            const tv = mn + i * step; dj += seg(ang(Math.min(tv, mx)), len);
-            if (minor) { const mm = tv + step / 2; if (mm <= mx + step * 1e-6) dn += seg(ang(Math.min(mm, mx)), mlen); }
+            const tv = mn + i * step; marks.push({ v: Math.min(tv, mx), ln: len, big: true });
+            if (minor) { const mm = tv + step / 2; if (mm <= mx + step * 1e-6) marks.push({ v: Math.min(mm, mx), ln: mlen, big: false }); }
           }
+          marks.slice(hideS, marks.length - hideE).forEach((m) => { const d = seg(ang(m.v), m.ln); if (m.big) dj += d; else dn += d; });
           [[dn, mwd], [dj, wd]].forEach(([d, w]) => { if (d) arcG.append(el('path', { d, fill: 'none', stroke: tcol, 'stroke-width': w, 'stroke-linecap': 'round' })); });
         }
-        /* ručička */
+        /* needle */
         if (c.needle !== false) {
           const L = r * (c.needleLen !== undefined ? c.needleLen / 100 : 0.92), nw = c.needleW !== undefined ? c.needleW : 4, nc = c.needleColor || col, hb = c.hub !== undefined ? c.hub : Math.max(nw * 2.4, 10);
           const g = el('g', { class: 'nd' });
           g.append(el('path', { d: `M${cx - nw / 2} ${cy}L${cx} ${cy - L}L${cx + nw / 2} ${cy}Z`, fill: nc, 'stroke-linejoin': 'round' }), el('line', { x1: cx, y1: cy + nw, x2: cx, y2: cy - L * 0.98, stroke: nc, 'stroke-width': Math.max(1, nw * 0.5), 'stroke-linecap': 'round' }));
           g.style.transformOrigin = `${cx}px ${cy}px`; g.style.transform = `rotate(${this._na !== undefined ? this._na : va}deg)`;
-          /* ručička je pod stredom vymaskovaná – pri priehľadnom strede nepresvitá */
+          /* the needle is masked out below the center – with a transparent center it does not show through */
           if (hb > 0) {
             const mid = 'mcgm' + Math.random().toString(36).slice(2, 8), mk = el('mask', { id: mid, maskUnits: 'userSpaceOnUse', x: -1e4, y: -1e4, width: 2e4, height: 2e4 });
             mk.append(el('rect', { x: -1e4, y: -1e4, width: 2e4, height: 2e4, fill: '#fff' }), el('circle', { cx, cy, r: hb / 2, fill: '#000' }));
             const df = el('defs', {}); df.append(mk); svg.append(df); g.setAttribute('mask', `url(#${mid})`);
           }
-          /* vonkajšia skupina nesie tieň ručičky (neotáča sa s ňou, takže smer tieňa ostáva rovnaký) */
+          /* the outer group carries the needle shadow (it does not rotate with it, so the shadow direction stays the same) */
           const ng = el('g', {}); { const sh = gaShadow(c.needleShadow, !c.needleShadowUnder, W, H, undefined, Math.min(20, 1 / Math.max(alphaOf(nc), 0.05))); if (sh) { const df = el('defs', {}); df.innerHTML = sh.xml; svg.append(df); ng.style.filter = `url(#${sh.id})`; } }
           ng.append(g); if (hb > 0) ng.append(el('circle', { cx, cy, r: hb / 2, fill: c.hubColor || nc })); svg.append(ng);
           requestAnimationFrame(() => { g.style.transform = `rotate(${va}deg)`; }); this._na = va;
-          /* animácie ručičky: „shake“ = jemné trasenie ± rozkmit okolo hodnoty, „sweep“ = ručička sa vráti na nulu (začiatok) a nájde správnu hodnotu */
+          /* needle animations: "shake" = a gentle shaking ± amplitude around the value, "sweep" = the needle returns to zero (the start) and finds the right value */
           const na = c.needleAnim, nd = c.needleDur > 0 ? c.needleDur : (na === 'shake' ? 300 : 900), am = c.needleAmp > 0 ? c.needleAmp : 3;
           if (na === 'shake' || na === 'sweep') {
             const lp = c.needleLoop > 0 ? c.needleLoop * 1000 : 0, rn = c.needleRun > 0 ? c.needleRun * 1000 : 0;
             clearTimeout(this._nlp);
-            /* prekreslenie počas najazdu (zmena veľkosti / hodnoty) najazd nezruší – pokračuje od rovnakého miesta */
+            /* a redraw during the sweep (size / value change) does not cancel the sweep – it continues from the same place */
             const prevT = this._nan && this._nanSw && this._nan.playState === 'running' ? this._nan.currentTime : null;
             if (this._nan) { try { this._nan.cancel(); } catch (e) { /* */ } this._nan = null; }
             const run = (t0) => {
-              /* opakovaný najazd: ručička sa najprv plynule vráti na začiatok stupnice a potom znova nabehne (nie skokom) */
+              /* repeated sweep: the needle first smoothly returns to the start of the scale and then sweeps again (not by a jump) */
               if (na === 'sweep' && this._back) {
                 const bk = g.animate([{ transform: `rotate(${va}deg)` }, { transform: `rotate(${a0}deg)` }], { duration: c.needleBack > 0 ? c.needleBack : Math.max(150, nd * 0.5), easing: c.needleBackEase || 'ease-in-out', fill: 'forwards' });
                 this._nan = bk; this._nanSw = false;
                 bk.finished.then(() => { if (this._nan === bk) { this._back = false; run(); bk.cancel(); } }).catch(() => {});
                 return;
               }
-              /* trasenie: kyv okolo hodnoty (perióda „Trvanie“), beží stále alebo len „Trvanie trasenia“; najazd: raz od začiatku stupnice */
+              /* shake: swing around the value (period "Duration"), runs continuously or only for "Shake duration"; sweep: once from the start of the scale */
               const an = na === 'shake'
                 ? g.animate([{ transform: `rotate(${va}deg)` }, { transform: `rotate(${va - am}deg)` }, { transform: `rotate(${va + am}deg)` }, { transform: `rotate(${va}deg)` }], { duration: nd, iterations: rn ? Math.max(1, Math.round(rn / nd)) : Infinity, easing: c.needleEase || 'ease-in-out' })
                 : g.animate([{ transform: `rotate(${a0}deg)` }, { transform: `rotate(${va}deg)` }], { duration: nd, easing: c.needleEase || 'cubic-bezier(.2,.8,.25,1)' });
               this._nan = an; this._nanSw = na === 'sweep'; if (t0 > 0) an.currentTime = t0;
-              /* pauza: po skončení animácie sa po zvolenom čase spustí znova */
+              /* pause: after the animation ends it starts again after the chosen time */
               if (lp) an.finished.then(() => { clearTimeout(this._nlp); this._nlp = setTimeout(() => { if (this.isConnected) { this._swDone = false; this._back = na === 'sweep'; this._draw(); } }, lp); }).catch(() => {});
             };
             if (na === 'shake') run();
             else if (prevT !== null) run(prevT);
-            else if (!this._swDone && has) { this._swDone = true; run(); } /* najazd až keď je známa hodnota */
+            else if (!this._swDone && has) { this._swDone = true; run(); } /* sweep only when the value is known */
           }
         }
-        /* hodnota a popisy */
+        /* value and labels */
         const tx = (t, x, y, sz, op, anc) => { const e = el('text', { x, y, 'text-anchor': anc || 'middle', 'dominant-baseline': 'middle', 'font-size': sz, fill: c.vColor || col, opacity: op || 1, 'font-weight': op ? 400 : 600 }); e.textContent = t; return e; };
         if (c.value !== false) {
           const dec = c.dec !== undefined ? c.dec : 1, st = this._st, unit = c.unit !== undefined ? c.unit : (st && st.attributes && st.attributes.unit_of_measurement) || '';
@@ -3487,7 +3619,7 @@ text{font-family:var(--paper-font-body1_-_font-family,Roboto,sans-serif)}
         if (c.minmax) { const pa = P(a0, r + sw / 2 + 10), pb = P(a0 + S, r + sw / 2 + 10), fs = Math.max(9, r * 0.11); svg.append(tx(String(mn).replace('.', ','), pa[0], pa[1], fs, 0.6), tx(String(mx).replace('.', ','), pb[0], pb[1], fs, 0.6)); }
         this._texts(cx, cy, v, has, mn, mx);
       }
-      /* vlastné texty (ako pri slideri): zástupné znaky {value} {num} {unit} {name} {min} {max}; poloha od ľavého horného rohu, prázdne = stred ukazovateľa */
+      /* custom texts (as for the slider): placeholders {value} {num} {unit} {name} {min} {max}; position from the top-left corner, empty = gauge center */
       _texts(cx, cy, v, has, mn, mx) {
         const c = this._c || {}, L = Array.isArray(c.texts) ? c.texts.filter((it) => it && typeof it === 'object') : [];
         let box = this.shadowRoot.querySelector('.txts');
@@ -3506,7 +3638,7 @@ text{font-family:var(--paper-font-body1_-_font-family,Roboto,sans-serif)}
           if (it.color) s.color = it.color; if (it.shadow) s.textShadow = it.shadow; if (it.boxShadow) s.boxShadow = it.boxShadow; if (it.bg) s.background = it.bg;
           if (it.radius) s.borderRadius = px(it.radius); if (it.pad) s.padding = padCss(it.pad);
           const dx = +it.dx || 0, dy = +it.dy || 0, has = (q) => String(q == null ? '' : q).trim() !== '';
-          /* x, y = posun od stredu ukazovateľa (0 = stred, záporné aj kladné) */
+          /* x, y = offset from the gauge center (0 = center, negative and positive) */
           const ox = (parseFloat(it.x) || 0) + dx, oy = (parseFloat(it.y) || 0) + dy;
           s.left = (cx + ox) + 'px'; s.top = (cy + oy) + 'px';
           s.transform = 'translate(-50%,-50%)' + (+it.rotate ? ` rotate(${+it.rotate}deg)` : '');
@@ -3517,15 +3649,15 @@ text{font-family:var(--paper-font-body1_-_font-family,Roboto,sans-serif)}
     customElements.define('mcd2-gauge', BcdGauge);
   }
 
-  /* ═════════════ vstavaný prepínač (custom:mcd2-switch) – posuvný prepínač zap/vyp ═════════════ */
+  /* ═════════════ built-in switch (custom:mcd2-switch) – sliding on/off switch ═════════════ */
   if (!customElements.get('mcd2-switch')) {
     const SWOFF = ['off', 'closed', 'unavailable', 'unknown', 'idle', 'standby', 'paused', 'locked', 'not_home', 'none', 'disarmed', 'inactive'];
     const LOCAL = {};
     const len = (v, d) => { const n = parseFloat(v); return isNaN(n) ? d : n; };
     class McdSwitch extends HTMLElement {
       constructor() { super(); this.attachShadow({ mode: 'open' }); }
-      /* aktívne stavy sa vyhodnocujú tu, v rovnakom okamihu ako zmena entity (jednoduché podmienky „on“, „off“… podľa stavu entity); šablóna stActive je len náhrada pre zložité podmienky (@hover, [[[ ]]]).
-         Inak by easing / trvanie prišli o krok neskôr, než sa jazdec pohne, a animácia by sa riadila stavom pred zmenou. */
+      /* active states are evaluated here, at the same moment as the entity change (simple conditions "on", "off"… by entity state); the stActive template is only a fallback for complex conditions (@hover, [[[ ]]]).
+         Otherwise the easing / duration would arrive a step later than the thumb moves, and the animation would follow the state before the change. */
       _eff() {
         const c = this._raw || {};
         if (!Array.isArray(c.states) || !c.states.length) return c;
@@ -3536,7 +3668,7 @@ text{font-family:var(--paper-font-body1_-_font-family,Roboto,sans-serif)}
       }
       setConfig(c) {
         this._raw = c; this._c = this._eff();
-        if (this._sw) { this._draw(); return; } /* zmena stavov nesmie prestavať DOM (zrušila by prechod jazdca) */
+        if (this._sw) { this._draw(); return; } /* a change of states must not rebuild the DOM (it would cancel the thumb transition) */
         this.shadowRoot.innerHTML = `<style>:host{display:block;width:100%;height:100%;position:relative}
 .sw{position:absolute;inset:0;box-sizing:border-box;cursor:pointer;pointer-events:auto;-webkit-tap-highlight-color:transparent;user-select:none}
 .sw.dis{opacity:.45;cursor:not-allowed}
@@ -3585,7 +3717,7 @@ text{font-family:var(--paper-font-body1_-_font-family,Roboto,sans-serif)}
         const pad = len(c.pad, 3), L = V ? H : W, T = V ? W : H;
         const tsz = Math.max(4, T - 2 * pad);
         const tw = Math.max(4, Math.min(W, c.thumbW > 0 ? c.thumbW : tsz)), tv = Math.max(4, Math.min(H, c.thumbH > 0 ? c.thumbH : tsz));
-        const ta = V ? tv : tw, tc = V ? tw : tv; /* ta = rozmer v smere pohybu, tc = naprieč */
+        const ta = V ? tv : tw, tc = V ? tw : tv; /* ta = size in the direction of movement, tc = across */
         const tr = this._tr.style, th = this._th.style;
         tr.transitionDuration = dur; th.transitionDuration = dur; if (c.ease) { tr.transitionTimingFunction = c.ease; th.transitionTimingFunction = c.ease; }
         tr.background = on ? (c.onColor || '#4caf50') : (c.offColor || 'rgba(120,120,128,.5)');
@@ -3596,14 +3728,14 @@ text{font-family:var(--paper-font-body1_-_font-family,Roboto,sans-serif)}
         const gapE = (T - tc) / 2, gapA = Math.min(pad, Math.max(0, (L - ta) / 2));
         const along = (on !== V) ? L - ta - gapA : gapA;
         th.left = (V ? gapE : along) + 'px'; th.top = (V ? along : gapE) + 'px';
-        /* ikona a text v jazdci – vždy sú na strane, kde je jazdec (text aktuálneho stavu) */
+        /* icon and text in the thumb – always on the side where the thumb is (the text of the current state) */
         const ic = on ? c.onIcon : c.offIcon, tx = on ? c.onText : c.offText;
         this._th.replaceChildren();
-        const atEnd = on !== V; /* jazdec je na konci dráhy (vpravo / dole) */
+        const atEnd = on !== V; /* the thumb is at the end of the track (right / bottom) */
         const ipad = c.iconPad !== undefined ? c.iconPad : null;
         const col = on ? (c.onColor || '#4caf50') : (c.offColor || '#888');
-        if (ic) { const i = document.createElement('ha-icon'); i.setAttribute('icon', ic); i.style.cssText = `--mdc-icon-size:${len(c.iconSize, Math.max(8, Math.min(ta, tc) * 0.6))}px;color:${c.iconColor || col}`; if (ipad !== null) { /* odsadenie od okraja jazdca na strane konca dráhy; záporné = mimo jazdca */ const is = i.style; is.position = 'absolute'; if (V) { is.left = '50%'; is.transform = 'translateX(-50%)'; is[atEnd ? 'bottom' : 'top'] = ipad + 'px'; } else { is.top = '50%'; is.transform = 'translateY(-50%)'; is[atEnd ? 'right' : 'left'] = ipad + 'px'; } } this._th.append(i); }
-        /* text aktuálneho stavu – na strane dráhy opačnej ako jazdec (voľná časť dráhy), nie je orezaný */
+        if (ic) { const i = document.createElement('ha-icon'); i.setAttribute('icon', ic); i.style.cssText = `--mdc-icon-size:${len(c.iconSize, Math.max(8, Math.min(ta, tc) * 0.6))}px;color:${c.iconColor || col}`; if (ipad !== null) { /* offset from the thumb edge on the side of the track end; negative = outside the thumb */ const is = i.style; is.position = 'absolute'; if (V) { is.left = '50%'; is.transform = 'translateX(-50%)'; is[atEnd ? 'bottom' : 'top'] = ipad + 'px'; } else { is.top = '50%'; is.transform = 'translateY(-50%)'; is[atEnd ? 'right' : 'left'] = ipad + 'px'; } } this._th.append(i); }
+        /* text of the current state – on the side of the track opposite to the thumb (the free part of the track), it is not clipped */
         this._tl.replaceChildren();
         if (tx) {
           const e = document.createElement('div'); e.className = 'tx'; e.textContent = tx; const s = e.style;
@@ -3611,7 +3743,7 @@ text{font-family:var(--paper-font-body1_-_font-family,Roboto,sans-serif)}
           s.color = on ? (c.textColor || '#fff') : (c.textOffColor || c.textColor || '#fff');
           const a0 = (on !== V) ? 0 : along + ta, a1 = (on !== V) ? along : L, ln = Math.max(0, a1 - a0);
           if (V) { s.left = '0'; s.width = '100%'; s.top = a0 + 'px'; s.height = ln + 'px'; } else { s.top = '0'; s.height = '100%'; s.left = a0 + 'px'; s.width = ln + 'px'; }
-          /* odsadenie od okraja dráhy: kladné = dovnútra, záporné = von z objektu; ľavý text ide doľava, pravý doprava (pri zvislom hore / dole) */
+          /* offset from the track edge: positive = inwards, negative = out of the object; the left text goes left, the right one goes right (for vertical: top / bottom) */
           if (c.textPad !== undefined) {
             const atS = on !== V, side = V ? (atS ? 'top' : 'bottom') : (atS ? 'left' : 'right');
             s.left = s.top = s.right = s.bottom = 'auto'; s.width = s.height = 'auto';
@@ -3625,13 +3757,13 @@ text{font-family:var(--paper-font-body1_-_font-family,Roboto,sans-serif)}
     customElements.define('mcd2-switch', McdSwitch);
   }
 
-  /* ═════════════ vstavaná klávesnica (custom:mcd2-keypad) – číselná klávesnica s displejom; kód odovzdá službe, entite alebo udalosti ═════════════ */
+  /* ═════════════ built-in keypad (custom:mcd2-keypad) – numeric keypad with a display; passes the code to a service, entity or event ═════════════ */
   if (!customElements.get('mcd2-keypad')) {
     const len = (v, d) => { const n = parseFloat(v); return isNaN(n) ? d : n; };
     const FN_ICON = { clear: 'mdi:close-circle-outline', back: 'mdi:backspace-outline', enter: 'mdi:check' };
     class McdKeypad extends HTMLElement {
       constructor() { super(); this.attachShadow({ mode: 'open' }); this._code = ''; this._order = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '0']; }
-      /* aktívne stavy sa vyhodnocujú tu (rovnako ako pri prepínači): jednoduché podmienky podľa stavu entity, zložité cez stActive zo šablóny */
+      /* active states are evaluated here (same as for the switch): simple conditions by entity state, complex ones through stActive from a template */
       _eff() {
         const c = this._raw || {};
         if (!Array.isArray(c.states) || !c.states.length) return c;
@@ -3760,7 +3892,7 @@ text{font-family:var(--paper-font-body1_-_font-family,Roboto,sans-serif)}
       _submit() {
         const c = this._c || {}, h = this._hass, code = this._code;
         clearTimeout(this._tIdle);
-        /* kto počúva udalosť (napr. zámok karty), môže hneď nastaviť detail.result (true / false / Promise) – vtedy sa vlastná akcia nevykoná */
+        /* whoever listens to the event (e.g. the card lock) can set detail.result right away (true / false / Promise) – then the own action is not run */
         const d = { code, result: undefined };
         this.dispatchEvent(new CustomEvent('mcd2-keypad', { bubbles: true, composed: true, detail: d }));
         if (d.result === undefined) d.result = kpPopupLock(this, code);
@@ -3782,7 +3914,7 @@ text{font-family:var(--paper-font-body1_-_font-family,Roboto,sans-serif)}
     customElements.define('mcd2-keypad', McdKeypad);
   }
 
-  /* ═════════════ vstavaná kamera / obrázok (custom:mcd2-camera) ═════════════ */
+  /* ═════════════ built-in camera / image (custom:mcd2-camera) ═════════════ */
   if (!customElements.get('mcd2-camera')) {
     const CA_CSS = `:host{display:block;width:100%;height:100%;pointer-events:none;position:relative;overflow:hidden;border-radius:inherit}
 img,.live{position:absolute;inset:0;width:100%;height:100%;display:block}
@@ -3808,7 +3940,7 @@ img{opacity:0}
         if (r > 0 && !(c.live && cam)) this._iv = setInterval(() => { if (this._seen !== false && !document.hidden) this._load(true); }, Math.max(1, r) * 1000);
       }
       _note(t) { this._msg.textContent = t || ''; this._msg.style.display = t ? '' : 'none'; }
-      /* nový obraz sa plynulo zobrazí NAD starým; starý sa skryje až potom – žiadne prebliknutie */
+      /* the new image smoothly appears ABOVE the old one; the old one is hidden only afterwards – no flicker */
       _swap(img) {
         if (img !== this._next) return;
         const old = this._imgs.find((i) => i !== img);
@@ -3821,7 +3953,7 @@ img{opacity:0}
       set hass(hs) {
         this._hass = hs; const c = this._c || {}; if (!this._imgs) return;
         const st = c.entity && hs && hs.states ? hs.states[c.entity] : null;
-        /* živý prenos kamery cez prvok HA ha-camera-stream (len v Home Assistante) */
+        /* live camera stream through the HA element ha-camera-stream (only in Home Assistant) */
         if (c.live && st && /^camera\./.test(c.entity) && customElements.get('ha-camera-stream')) {
           if (!this._live) { this._live = document.createElement('ha-camera-stream'); this._live.className = 'live'; this._live.muted = true; this._live.controls = false; this._live.allowExoPlayer = false; this.shadowRoot.append(this._live); this._imgs.forEach((i) => { i.style.display = 'none'; }); }
           this._live.hass = hs; this._live.stateObj = st; this._note(st.state === 'unavailable' ? 'Camera is unavailable' : ''); return;
@@ -3842,7 +3974,7 @@ img{opacity:0}
         if (c.noIdle && this._hass && c.entity && /^camera\./.test(c.entity) && (this._hass.states[c.entity] || {}).state === 'idle') return;
         let url = u; if (url.startsWith('/') && this._hass && this._hass.hassUrl) url = this._hass.hassUrl(url);
         if (bust || /^camera\./.test(c.entity || '') || c.refresh) url += (url.includes('?') ? '&' : '?') + '_t=' + Date.now();
-        if (this._next && this._next !== this._on && this._next.src && !this._next.complete) return; /* predchádzajúci obraz sa ešte načítava */
+        if (this._next && this._next !== this._on && this._next.src && !this._next.complete) return; /* the previous image is still loading */
         const nx = this._imgs.find((i) => i !== this._on) || this._imgs[0];
         this._next = nx; nx.src = url;
       }
@@ -3850,7 +3982,7 @@ img{opacity:0}
     customElements.define('mcd2-camera', BcdCamera);
   }
 
-  /* ═════════════ vstavaný graf (custom:mcd2-graph) – história entity z Home Assistanta, čistý plošný graf v SVG ═════════════ */
+  /* ═════════════ built-in graph (custom:mcd2-graph) – entity history from Home Assistant, a plain area graph in SVG ═════════════ */
   if (!customElements.get('mcd2-graph')) {
     const GCSS = `:host{display:block;width:100%;height:100%;position:relative;pointer-events:none}
 .w{position:absolute;inset:0;overflow:hidden;border-radius:inherit}
@@ -3860,8 +3992,8 @@ svg{position:absolute;inset:0;width:100%;height:100%;display:block;overflow:visi
 .bub small{display:block;font-weight:400;opacity:.75;font-size:10px}
 .bub.on{opacity:1}
 .msg{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font:12px var(--paper-font-body1_-_font-family,Roboto,sans-serif);color:rgba(255,255,255,.5);text-align:center;padding:8px}`;
-    const GH_CACHE = new Map(); /* entita|rozsah → { t: čas načítania, d: [[ms, hodnota], …] } */
-    /* monotónna kubická krivka (Fritsch–Carlson) – plynulá čiara bez prekmitov nad / pod skutočné hodnoty */
+    const GH_CACHE = new Map(); /* entity|range → { t: load time, d: [[ms, value], …] } */
+    /* monotone cubic curve (Fritsch–Carlson) – a smooth line without overshoots above / below the real values */
     const smoothPath = (P) => {
       const n = P.length; if (n < 3) return P.map((p, i) => (i ? 'L' : 'M') + p[0].toFixed(2) + ' ' + p[1].toFixed(2)).join('');
       const dx = [], dy = [], m = [], t = [];
@@ -3887,7 +4019,7 @@ svg{position:absolute;inset:0;width:100%;height:100%;display:block;overflow:visi
         this._svg = sr.querySelector('svg'); this._bub = sr.querySelector('.bub'); this._msg = sr.querySelector('.msg');
         const w = sr.querySelector('.w');
         w.classList.toggle('hov', !!this._c.hover);
-        /* klik / ťuknutie na graf spustí animáciu znova */
+        /* a click / tap on the graph starts the animation again */
         if (this._c.anim && this._c.animTap) {
           w.style.pointerEvents = 'auto'; w.style.cursor = 'pointer';
           w.addEventListener('click', (e) => { e.stopPropagation(); if (this._arun) return; this._animDone = false; clearTimeout(this._aloop); this._draw(); });
@@ -3902,12 +4034,12 @@ svg{position:absolute;inset:0;width:100%;height:100%;display:block;overflow:visi
         this._hass = hs; const c = this._c || {}; if (!this._svg) return;
         const key = [c.entity, c.hours || 24, c.attr || ''].join('|');
         if (key !== this._key) { this._key = key; this._d = null; this._load(false); }
-        /* aktuálny stav dopíše posledný bod bez nového načítania histórie */
+        /* the current state adds the last point without reloading the history */
         const st = c.entity && hs && hs.states ? hs.states[c.entity] : null;
         if (st && this._d) {
           const v = parseFloat(c.attr ? (st.attributes || {})[c.attr] : st.state);
           const last = this._d[this._d.length - 1];
-          if (!isNaN(v) && (!last || last[1] !== v)) { this._d.push([Date.now(), v]); if (c.anim && c.animNew && !this._arun) this._animDone = false; this._draw(); } /* nová hodnota: animácia znova, ak je zapnutá */
+          if (!isNaN(v) && (!last || last[1] !== v)) { this._d.push([Date.now(), v]); if (c.anim && c.animNew && !this._arun) this._animDone = false; this._draw(); } /* new value: animation again, if enabled */
         }
       }
       async _load(force) {
@@ -3930,7 +4062,7 @@ svg{position:absolute;inset:0;width:100%;height:100%;display:block;overflow:visi
         } catch (e) { if (tok === this._tok) this._note('History could not be loaded'); }
       }
       _note(t) { if (this._msg) { this._msg.textContent = t || ''; this._msg.style.display = t ? '' : 'none'; } }
-      /* hodnoty rozdelené do zvoleného počtu úsekov rozsahu (priemer v úseku, prázdny úsek = posledná známa hodnota) */
+      /* values split into the chosen number of range segments (average in a segment, an empty segment = the last known value) */
       _series() {
         const c = this._c || {}, d = this._d || []; if (!d.length) return [];
         const hrs = c.hours > 0 ? c.hours : 24, n = Math.max(2, Math.min(500, Math.round(c.points > 0 ? c.points : 48)));
@@ -3962,7 +4094,11 @@ svg{position:absolute;inset:0;width:100%;height:100%;display:block;overflow:visi
         const X = (t) => (t1 === t0 ? 0 : (t - t0) / (t1 - t0)) * W, Y = (v) => pad + (1 - (v - lo) / (hi - lo)) * (H - 2 * pad);
         const P = S.map((p) => [X(p[0]), Y(p[1])]);
         this._pts = S.map((p, i) => ({ x: P[i][0], y: P[i][1], v: p[1], t: p[0] }));
-        ar.setAttribute('fill', c.fill || 'rgba(120, 120, 140, 0.6)');
+        { /* fill under the line: a color or a gradient (converted to an SVG gradient) */
+          const defs = [], fv = svgPaint(c.fill || 'rgba(120, 120, 140, 0.6)', 'gf' + (this._uid || (this._uid = Math.random().toString(36).slice(2, 8))), W, H, defs);
+          let dn = svg.querySelector('defs.gfd'); if (!dn) { dn = document.createElementNS('http://www.w3.org/2000/svg', 'defs'); dn.setAttribute('class', 'gfd'); svg.insertBefore(dn, svg.firstChild); }
+          dn.innerHTML = defs.join(''); ar.setAttribute('fill', fv);
+        }
         ln.setAttribute('stroke', c.line || 'rgba(255, 255, 255, 1)'); ln.setAttribute('stroke-width', lw);
         ln.setAttribute('stroke-linejoin', 'round'); ln.setAttribute('stroke-linecap', 'round'); ln.style.display = lw > 0 ? '' : 'none';
         const paint = (Q) => {
@@ -3972,14 +4108,14 @@ svg{position:absolute;inset:0;width:100%;height:100%;display:block;overflow:visi
           dt.replaceChildren();
           if (ds) Q.forEach((p) => { const e = document.createElementNS('http://www.w3.org/2000/svg', 'circle'); e.setAttribute('cx', p[0]); e.setAttribute('cy', p[1]); e.setAttribute('r', ds / 2); e.setAttribute('fill', c.dotColor || c.line || '#fff'); dt.append(e); });
         };
-        /* animácia vykreslenia – len prvýkrát po zobrazení (nové hodnoty sa potom doplnia bez nej) */
+        /* drawing animation – only the first time after display (new values are then added without it) */
         const mode = c.anim, dur = Math.max(100, c.animDur || 1200);
-        if (this._arun) { this._aP = P; this._aPaint = paint; return; } /* počas animácie sa len aktualizuje cieľ */
+        if (this._arun) { this._aP = P; this._aPaint = paint; return; } /* during the animation only the target is updated */
         if (mode && !this._animDone) {
           this._animDone = true;
           cancelAnimationFrame(this._araf);
           const t0a = performance.now(), ease = (k) => 1 - Math.pow(1 - k, 3);
-          /* cyklická animácia: po skončení pauza (s) a znova */
+          /* cyclic animation: after it ends, a pause (s) and again */
           const again = () => { clearTimeout(this._aloop); const lp = parseFloat(c.animLoop); if (lp > 0) this._aloop = setTimeout(() => { if (!this.isConnected) return; this._animDone = false; this._draw(); }, lp * 1000); };
           if (mode === 'draw') {
             paint(P);
@@ -4021,7 +4157,7 @@ svg{position:absolute;inset:0;width:100%;height:100%;display:block;overflow:visi
     customElements.define('mcd2-graph', BcdGraph);
   }
 
-  /* ═════════════ vstavaný text piesne (custom:mcd2-lyrics) – texty z LRCLIB (lrclib.net) bez závislostí ═════════════ */
+  /* ═════════════ built-in song lyrics (custom:mcd2-lyrics) – lyrics from LRCLIB (lrclib.net), no dependencies ═════════════ */
   if (!customElements.get('mcd2-lyrics')) {
     const LCSS = `:host{display:block;width:100%;height:100%;pointer-events:none}
 .box{position:relative;width:100%;height:100%;overflow:hidden;box-sizing:border-box;display:flex;flex-direction:column;color:inherit}
@@ -4056,7 +4192,7 @@ svg{position:absolute;inset:0;width:100%;height:100%;display:block;overflow:visi
     async function lrcFetch(server, artist, title, album, dur) {
       const key = [server, artist, title, album, Math.round(dur) || 0].join('|');
       if (LRC_MEM.has(key)) return LRC_MEM.get(key);
-      try { const v = window.localStorage.getItem('mcd2lrc:' + key); if (v) { const d = JSON.parse(v); LRC_MEM.set(key, d); return d; } } catch (e) { /* bez úložiska */ }
+      try { const v = window.localStorage.getItem('mcd2lrc:' + key); if (v) { const d = JSON.parse(v); LRC_MEM.set(key, d); return d; } } catch (e) { /* no storage */ }
       if (LRC_BUSY.has(key)) return LRC_BUSY.get(key);
       const base = (server || 'https://lrclib.net').replace(/\/+$/, '') + '/api';
       const J = async (u) => { const r = await fetch(u); if (r.status === 404) return null; if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); };
@@ -4075,7 +4211,7 @@ svg{position:absolute;inset:0;width:100%;height:100%;display:block;overflow:visi
         if (!d && artist) d = pick(await J(base + '/search?' + qs({ q: artist + ' ' + ct })));
         const res = d ? { synced: d.syncedLyrics || '', plain: d.plainLyrics || '', instr: !!d.instrumental } : null;
         LRC_MEM.set(key, res);
-        if (res) { try { window.localStorage.setItem('mcd2lrc:' + key, JSON.stringify(res)); } catch (e) { /* plné úložisko */ } }
+        if (res) { try { window.localStorage.setItem('mcd2lrc:' + key, JSON.stringify(res)); } catch (e) { /* storage full */ } }
         return res;
       })();
       LRC_BUSY.set(key, p); p.then(() => LRC_BUSY.delete(key), () => LRC_BUSY.delete(key));
@@ -4095,13 +4231,13 @@ svg{position:absolute;inset:0;width:100%;height:100%;display:block;overflow:visi
         sr.innerHTML = `<style>${LCSS}</style><div class="box" style="${V.join(';')}"><div class="hd"></div><div class="vp"><div class="in"></div></div></div>`;
         this._hd = sr.querySelector('.hd'); this._vp = sr.querySelector('.vp'); this._in = sr.querySelector('.in');
         this._hd.style.display = c.showTitle ? '' : 'none';
-        /* ručný posun v automatických režimoch: koliesko myši alebo ťahanie prstom / myšou; po chvíli sa text vráti na automatickú pozíciu */
+        /* manual scrolling in the automatic modes: mouse wheel or dragging with a finger / mouse; after a while the text returns to the automatic position */
         const vp = this._vp;
         vp.addEventListener('wheel', (e) => {
           if (!this._canDrag()) return; e.preventDefault();
           const ax = this._axis(); this._grab(); this._move(ax === 'x' ? -(e.deltaX || e.deltaY) : -e.deltaY); this._hu = Date.now() + this._holdMs();
         }, { passive: false });
-        /* dotyk: vlastné touch udalosti s preventDefault – inak si gesto zoberie prehliadač / aplikácia HA (posun stránky, potiahnutie na obnovenie) */
+        /* touch: own touch events with preventDefault – otherwise the browser / HA app takes the gesture (page scroll, pull to refresh) */
         let tl = null;
         vp.addEventListener('touchstart', (e) => {
           if (!this._canDrag() || e.touches.length !== 1) return;
@@ -4128,7 +4264,7 @@ svg{position:absolute;inset:0;width:100%;height:100%;display:block;overflow:visi
         const e = c.entity && hs && hs.states ? hs.states[c.entity] : null, a = e ? e.attributes || {} : null;
         this._e = e; this._a = a;
         let artist = a && a.media_artist, title = a && a.media_title; const album = a && a.media_album_name, dur = a ? parseFloat(a.media_duration) || 0 : 0;
-        if (!artist && title && / - /.test(title)) { const i = title.indexOf(' - '); artist = title.slice(0, i).trim(); title = title.slice(i + 3).trim(); } /* internetové rádio: „Interpret - Názov“ */
+        if (!artist && title && / - /.test(title)) { const i = title.indexOf(' - '); artist = title.slice(0, i).trim(); title = title.slice(i + 3).trim(); } /* internet radio: "Artist - Title" */
         const on = !!(e && title && !['off', 'unavailable', 'unknown', 'idle', 'standby'].includes(e.state));
         const key = on ? [artist, title, album, Math.round(dur)].join('|') : '';
         this._dur = dur;
@@ -4143,7 +4279,7 @@ svg{position:absolute;inset:0;width:100%;height:100%;display:block;overflow:visi
           }, 350);
         } else { this._tick(); this._run(); }
       }
-      /* interpret – skladba nad textom: keď je dlhší ako objekt, ide stále dokola sprava doľava */
+      /* artist – track above the lyrics: when longer than the object, it runs continuously from right to left */
       _hdSet(t) {
         const hd = this._hd; if (!hd) return;
         t = String(t || '');
@@ -4162,7 +4298,7 @@ svg{position:absolute;inset:0;width:100%;height:100%;display:block;overflow:visi
         const wrap = document.createElement('span'); wrap.className = 'mqi';
         const a = document.createElement('span'); a.textContent = t; const b = document.createElement('span'); b.textContent = t;
         wrap.append(a, b); hd.textContent = ''; hd.append(wrap); hd.classList.add('mq');
-        const w = a.getBoundingClientRect().width; /* jedna dĺžka textu aj s medzerou za ním – posun o presne túto dĺžku nadviaže bez skoku */
+        const w = a.getBoundingClientRect().width; /* one text length including the gap after it – a shift by exactly this length continues without a jump */
         hd.style.setProperty('--mqw', w + 'px'); hd.style.setProperty('--mqd', Math.max(4, w / 40) + 's'); /* ~40 px za sekundu */
       }
       _msg(t) { this._data = null; this._idx = -2; this._vp.className = 'vp'; this._in.className = 'in'; this._in.style.transform = ''; this._in.replaceChildren(); this._in.style.cssText = ''; this._vp.style.webkitMaskImage = this._vp.style.maskImage = ''; this._vp.style.touchAction = ''; this._hu = 0; const d = document.createElement('div'); d.className = 'msg'; d.textContent = t || ''; this._vp.replaceChildren(d); this._vp.append(this._in); this._run(); }
@@ -4172,7 +4308,7 @@ svg{position:absolute;inset:0;width:100%;height:100%;display:block;overflow:visi
         if (d.instr && !d.plain && !d.synced) return this._msg(c.instr || '♪ Instrumental track');
         const lines = parseLrc(d.synced);
         const sync = lines.length >= 2 && mode !== 'auto' && mode !== 'manual';
-        const hz = mode === 'marq' || mode === 'tick'; /* vodorovné posúvanie sprava doľava */
+        const hz = mode === 'marq' || mode === 'tick'; /* horizontal scrolling from right to left */
         const plain = d.plain || (lines.length ? lines.map((x) => x.s).join('\n') : '');
         if (!sync && !plain) return this._msg(c.nf || 'Lyrics not found');
         const vp = this._vp, inn = this._in; vp.replaceChildren(inn); inn.replaceChildren(); inn.style.transform = ''; this._idx = -2;
@@ -4207,7 +4343,7 @@ svg{position:absolute;inset:0;width:100%;height:100%;display:block;overflow:visi
         this._ap = Math.max(lo, Math.min(hi, (this._ap || 0) + dl));
         this._cur = this._ap; inn.style.transform = `translate${ax === 'x' ? 'X' : 'Y'}(${this._ap.toFixed(1)}px)`;
       }
-      /* nastaví posun z automatiky; počas ručného posunu drží pozíciu, po uplynutí sa plynulo vráti */
+      /* sets the offset from the automatic mode; during manual scrolling it holds the position, after the time elapses it smoothly returns */
       _tr(ax, v) {
         const inn = this._in; let use = v;
         if (this._hu && Date.now() < this._hu) use = this._ap;
@@ -4216,7 +4352,7 @@ svg{position:absolute;inset:0;width:100%;height:100%;display:block;overflow:visi
       }
       _pos() {
         const a = this._a, e = this._e; if (!a) return 0; let p = parseFloat(a.media_position);
-        if (isNaN(p)) { /* prehrávač (napr. internetové rádio) čas neposiela: čas sa počíta od zmeny skladby */
+        if (isNaN(p)) { /* the player (e.g. internet radio) does not send the time: the time is counted from the track change */
           if (e && e.state === 'playing') { if (!this._t0) this._t0 = Date.now(); p = (Date.now() - this._t0) / 1000; this._pf = p; } else p = this._pf || 0;
         } else if (e && e.state === 'playing' && a.media_position_updated_at) { const t = Date.parse(a.media_position_updated_at); if (!isNaN(t)) p += Math.max(0, (Date.now() - t) / 1000); }
         return p + (parseFloat((this._c || {}).offset) || 0);
@@ -4224,7 +4360,7 @@ svg{position:absolute;inset:0;width:100%;height:100%;display:block;overflow:visi
       _run() {
         const d = this._data, need = !!(d && d.kind !== 'manual' && this.isConnected);
         const CONT = ['marq', 'tick', 'auto'], cont = need && CONT.includes(d.kind) && !!this._e && this._e.state === 'playing';
-        /* plynulé kinds (bežiaci text, rolovanie) sa prekresľujú pri každom snímku, ostatné stačí 3× za sekundu */
+        /* smooth kinds (running text, scrolling) are redrawn on every frame, the others only 3× per second */
         if (need && !cont) { if (!this._iv) this._iv = setInterval(() => this._tick(), 300); } else if (this._iv) { clearInterval(this._iv); this._iv = 0; }
         if (cont && !this._raf) {
           const f = () => { this._raf = 0; if (!this.isConnected || !this._data) return; this._tick(); const dd = this._data; if (dd && CONT.includes(dd.kind) && this._e && this._e.state === 'playing') this._raf = requestAnimationFrame(f); else this._run(); };
@@ -4269,7 +4405,7 @@ svg{position:absolute;inset:0;width:100%;height:100%;display:block;overflow:visi
     customElements.define('mcd2-lyrics', BcdLyrics);
   }
 
-  /* ═════════════ prepínač pohľadov (custom:mcd2-pager) – bodky alebo záložky ═════════════ */
+  /* ═════════════ view switcher (custom:mcd2-pager) – dots or tabs ═════════════ */
   if (!customElements.get('mcd2-pager')) {
     const pxv = (v, d) => { const s = String(v == null ? '' : v).trim(); if (!s) return d; return /^-?\d+(\.\d+)?$/.test(s) ? s + 'px' : s; };
     class McdPager extends HTMLElement {
@@ -4297,7 +4433,7 @@ svg{position:absolute;inset:0;width:100%;height:100%;display:block;overflow:visi
           if (tabs) {
             el.className = 't' + (on ? ' on' : '');
             if (c.style === 'icons' || c.style === 'both') {
-              /* ikona pohľadu (nastavíš v lište pohľadov v editore); bez ikony číslo pohľadu */
+              /* view icon (set in the views bar in the editor); without an icon the view number */
               const n = views.indexOf(v) + 1, i = document.createElement('ha-icon');
               i.setAttribute('icon', v.icon || (n <= 9 ? `mdi:numeric-${n}-circle-outline` : 'mdi:circle-outline'));
               el.append(i); el.title = v.name;
@@ -4312,7 +4448,7 @@ svg{position:absolute;inset:0;width:100%;height:100%;display:block;overflow:visi
     customElements.define('mcd2-pager', McdPager);
   }
 
-  /* ═════════════ vstavaný výber (custom:mcd2-select) – rozbaľovací zoznam bez závislostí ═════════════ */
+  /* ═════════════ built-in select (custom:mcd2-select) – a dropdown list without dependencies ═════════════ */
   if (!customElements.get('mcd2-select')) {
     const SCSS = `:host{display:block;width:100%;height:100%}
 .fld{display:flex;align-items:center;gap:8px;box-sizing:border-box;width:100%;height:100%;cursor:pointer;user-select:none;-webkit-user-select:none;pointer-events:auto;outline:none;overflow:hidden;-webkit-tap-highlight-color:transparent;padding:0 12px}
@@ -4356,11 +4492,11 @@ ha-icon.arr{flex:none;display:flex;--mdc-icon-size:20px;opacity:.75;transition:t
       _opts() {
         const c = this._c, st = this._st();
         if (Array.isArray(c.options) && c.options.length) return c.options.map(String);
-        const eo = st && st.attributes && Array.isArray(st.attributes.options) ? st.attributes.options.map(String) : [];
+        const eo = this._eo();
         if (eo.length) return eo;
         return Array.isArray(c.labels) ? c.labels.map(String) : [];
       }
-      _eo() { const st = this._st(); return st && st.attributes && Array.isArray(st.attributes.options) ? st.attributes.options.map(String) : []; }
+      _eo() { const st = this._st(), a = st && st.attributes, cl = this._c.entity && /^climate\./.test(this._c.entity); return a && Array.isArray(cl ? a.hvac_modes : a.options) ? (cl ? a.hvac_modes : a.options).map(String) : []; }
       _cur() {
         const st = this._st();
         if (this._local !== null) return this._local;
@@ -4386,7 +4522,7 @@ ha-icon.arr{flex:none;display:flex;--mdc-icon-size:20px;opacity:.75;transition:t
         const dm = c.entity ? c.entity.split('.')[0] : '';
         if (dm === 'input_select' || dm === 'select') this._lt = setTimeout(() => { this._local = null; this._update(); }, 4000);
         this._update();
-        if (c.entity && hs) { const d = c.entity.split('.')[0]; if (d === 'input_select' || d === 'select') hs.callService(d, 'select_option', { option: opt }, { entity_id: c.entity }); }
+        if (c.entity && hs) { const d = c.entity.split('.')[0]; if (d === 'input_select' || d === 'select') hs.callService(d, 'select_option', { option: opt }, { entity_id: c.entity }); else if (d === 'climate') hs.callService(d, 'set_hvac_mode', { hvac_mode: opt }, { entity_id: c.entity }); }
         if (!c.entity && c.sid) selSet(c.sid, opt);
         if (!keep && c.closeOnSelect !== false && !c.open) this._hide();
       }
@@ -4396,13 +4532,13 @@ ha-icon.arr{flex:none;display:flex;--mdc-icon-size:20px;opacity:.75;transition:t
         host.style.cssText = 'position:fixed;left:0;top:0;z-index:2147483000;transform-origin:0 0' + (force ? ';pointer-events:none' : '');
         const sr = host.attachShadow({ mode: 'open' });
         sr.innerHTML = `<style>${PCSS}</style><div class="pop" role="listbox"></div>`;
-        /* v modálnom okne (editor karty v HA) by zoznam v body ostal pod oknom a neklikateľný – vložíme ho priamo do otvoreného dialógu */
+        /* in a modal window (the HA card editor) a list in body would stay below the window and not clickable – so we insert it directly into the open dialog */
         let mnt = document.body;
         for (let n = this, i = 0; n && i < 80; i++) { if (n.localName === 'dialog' && n.open) { mnt = n; break; } n = n.assignedSlot || n.parentNode; if (n && n.nodeType === 11) n = n.host; }
         mnt.append(host);
-        /* top layer (Popover API): zoznam je nad všetkým – aj nad magic-cards-popup a dialógmi HA, ktoré sú tiež v top layer */
+        /* top layer (Popover API): the list is above everything – also above magic-cards-popup and HA dialogs, which are also in the top layer */
         if (typeof host.showPopover === 'function') {
-          try { host.setAttribute('popover', 'manual'); host.style.cssText += ';inset:auto;margin:0;padding:0;border:0;background:transparent;overflow:visible;width:auto;height:auto;max-width:none;max-height:none;color:inherit'; host.showPopover(); } catch (e) { /* ostane z-index */ }
+          try { host.setAttribute('popover', 'manual'); host.style.cssText += ';inset:auto;margin:0;padding:0;border:0;background:transparent;overflow:visible;width:auto;height:auto;max-width:none;max-height:none;color:inherit'; host.showPopover(); } catch (e) { /* z-index stays */ }
         }
         this._pop = { host, sr, box: sr.querySelector('.pop') }; this._open = true; this._f.classList.add('open');
         this._renderList();
@@ -4415,7 +4551,7 @@ ha-icon.arr{flex:none;display:flex;--mdc-icon-size:20px;opacity:.75;transition:t
         cancelAnimationFrame(this._raf); loop();
         if (!force) this._anim(true);
       }
-      /* vysunutie / zasunutie zoznamu podľa prechodu (transition) objektu: trvanie a priebeh z napr. „all 300ms ease“ */
+      /* sliding the list out / in by the object transition: duration and easing from e.g. "all 300ms ease" */
       _animSpec() {
         const t = String((this._c && this._c.anim) || ''); if (!t) return null;
         const m = /(\d*\.?\d+)\s*(ms|s)\b/i.exec(t); if (!m) return null;
@@ -4427,7 +4563,7 @@ ha-icon.arr{flex:none;display:flex;--mdc-icon-size:20px;opacity:.75;transition:t
         const sp = this._animSpec(), p = this._pop || this._closing;
         if (!sp || !p || !p.box.animate || !this._f) { if (done) done(); return; }
         const b = p.box.getBoundingClientRect(), f = this._f.getBoundingClientRect();
-        /* smer podľa skutočnej polohy zoznamu voči poľu (môže sa otočiť, keď nie je miesto) */
+        /* direction by the real position of the list relative to the field (it may flip when there is no room) */
         const side = b.top >= f.bottom - 2 ? 'down' : b.bottom <= f.top + 2 ? 'up' : b.left >= f.right - 2 ? 'right' : 'left';
         const hid = { down: 'inset(0 0 100% 0)', up: 'inset(100% 0 0 0)', right: 'inset(0 100% 0 0)', left: 'inset(0 0 0 100%)' }[side];
         const kf = [{ clipPath: hid, opacity: 0 }, { clipPath: 'inset(0 0 0 0)', opacity: 1 }];
@@ -4472,14 +4608,14 @@ ha-icon.arr{flex:none;display:flex;--mdc-icon-size:20px;opacity:.75;transition:t
         });
         this._pl = null;
       }
-      /* zoznam je mimo karty (fixed), aby ho neorezal okraj karty; polohu sleduje pole aj pri posune a priblížení plátna */
+      /* the list is outside the card (fixed) so the card edge does not clip it; the position follows the field also on scrolling and canvas zoom */
       _place() {
         const p = this._pop; if (!p || !this._f) return;
         if (!this._f.isConnected) { this._hide(); return; }
         const r = this._f.getBoundingClientRect(), ow = this._f.offsetWidth || r.width, sc = ow ? r.width / ow : 1, c = this._c, L = c.list || {};
         const g = (isNaN(parseFloat(c.gap)) ? 4 : parseFloat(c.gap)) * sc, b = p.box;
         const maxH = (parseFloat(L.maxH) > 0 ? parseFloat(L.maxH) : 260), vw = window.innerWidth, vh = window.innerHeight;
-        /* ak sa zoznam v zadanom smere nezmestí (pole je pri okraji obrazovky), otočí sa na opačnú stranu */
+        /* if the list does not fit in the given direction (the field is at the screen edge), it flips to the opposite side */
         let dir = c.dir || 'down';
         const need = Math.min(maxH, (this._pn || 120)) * sc, needW = Math.min(240, (this._pw2 || 160)) * sc;
         const room = { up: r.top - g - 8, down: vh - r.bottom - g - 8, left: r.left - g - 8, right: vw - r.right - g - 8 };
@@ -4501,7 +4637,7 @@ ha-icon.arr{flex:none;display:flex;--mdc-icon-size:20px;opacity:.75;transition:t
         else if (dir === 'left') { x = r.left - g - w; y = r.top; }
         x = Math.max(4, Math.min(x, vw - w - 4)); y = Math.max(4, Math.min(y, vh - hh - 4));
         p.host.style.left = Math.round(x) + 'px'; p.host.style.top = Math.round(y) + 'px';
-        /* ak má predok (dialóg) transformáciu, fixná poloha sa posunie – dorovnáme podľa skutočnej polohy */
+        /* if an ancestor (dialog) has a transform, the fixed position shifts – we correct it by the real position */
         if (p.host.parentNode !== document.body) { const rr = p.host.getBoundingClientRect(); if (Math.abs(rr.left - x) > 1 || Math.abs(rr.top - y) > 1) { p.host.style.left = Math.round(x + (x - rr.left)) + 'px'; p.host.style.top = Math.round(y + (y - rr.top)) + 'px'; } }
         p.host.style.transform = sc !== 1 ? `scale(${sc})` : '';
       }
@@ -4509,7 +4645,7 @@ ha-icon.arr{flex:none;display:flex;--mdc-icon-size:20px;opacity:.75;transition:t
     customElements.define('mcd2-select', BcdSelect);
   }
 
-  /* ═════════════ vstavaný rad tlačidiel (custom:mcd2-buttons) – bez závislostí ═════════════ */
+  /* ═════════════ built-in button row (custom:mcd2-buttons) – no dependencies ═════════════ */
   if (!customElements.get('mcd2-buttons')) {
     const ON_ST = new Set(['on', 'open', 'opening', 'playing', 'home', 'heat', 'cool', 'heat_cool', 'auto', 'unlocked', 'active', 'detected', 'true', 'charging']);
     const BCSS = `:host{display:block;width:100%;height:100%}.row{display:flex;box-sizing:border-box;width:100%;height:100%;align-items:stretch}
@@ -4547,7 +4683,7 @@ ha-icon.arr{flex:none;display:flex;--mdc-icon-size:20px;opacity:.75;transition:t
           if (dt) { clearTimeout(dt); dt = null; this._act(b, 'double_tap'); } else dt = setTimeout(() => { dt = null; this._act(b, 'tap'); }, 250);
         });
       }
-      /* stav tlačidla „myš nad tlačidlom“: kartu s kurzorom riadi rodič (poloha kurzora voči rámikom tlačidiel) */
+      /* button state "mouse over button": the card with the cursor is driven by the parent (cursor position relative to the button boxes) */
       _hovAt(px, py) {
         let key = '', ch = false;
         (this._btns || []).forEach((bt, i) => { const r = bt.d.getBoundingClientRect(), on = px >= r.left && px <= r.right && py >= r.top && py <= r.bottom; if (on !== bt.hov) { bt.hov = on; ch = true; } if (on) key += i + ','; });
@@ -4574,11 +4710,11 @@ ha-icon.arr{flex:none;display:flex;--mdc-icon-size:20px;opacity:.75;transition:t
           hs.callService(d, s, actData(Object.assign({}, a.data || a.service_data || {}), hs, e), actData(target, hs, e));
         }
       }
-      /* stav = presný text (bez ohľadu na veľkosť písmen) alebo šablóna [[[ return … ]]]; šablóna dostane entity, states, hass, state */
+      /* state = exact text (case-insensitive) or a template [[[ return … ]]]; the template gets entity, states, hass, state */
       _match(q, st, hs, hov) {
         const s = String(q.state == null ? '' : q.state).trim();
         if (!s) return false;
-        if (s === '@hover') return !!hov; /* myš nad tlačidlom */
+        if (s === '@hover') return !!hov; /* mouse over button */
         if (/^\[\[\[[\s\S]*\]\]\]$/.test(s)) {
           try {
             this._tpl = this._tpl || {};
@@ -4606,7 +4742,7 @@ ha-icon.arr{flex:none;display:flex;--mdc-icon-size:20px;opacity:.75;transition:t
             const css = Object.assign(fl(sty[k]), fl(ons[k]), ...extra.map((q) => fl(q[k])));
             Object.keys(css).forEach((p) => cs.setProperty(p, String(css[p])));
             if (k === 'button') {
-              /* vlastná šírka / výška: hlavný rozmer sa nesmie prepísať roztiahnutím, vedľajší sa zarovná na stred */
+              /* own width / height: the main dimension must not be overwritten by stretching, the secondary one is centered */
               const vert = !!this._c.vertical, main = vert ? css.height : css.width, cross = vert ? css.width : css.height;
               if (main) cs.flex = '0 0 auto'; else if (this._c.fill !== false) cs.flex = '1 1 0';
               if (cross) cs.alignSelf = 'center';
@@ -4622,16 +4758,16 @@ ha-icon.arr{flex:none;display:flex;--mdc-icon-size:20px;opacity:.75;transition:t
 
   window.__mcDesigner2 = { buildConfig, toYaml, normalize, stubConfig, newObj, parseColor, fmtRgba, parseGradient, fmtGradient, parseYaml, importConfig, fixYamlIndent, autoFixYaml };
 
-  /* ═════════════ definícia elementov (až keď existuje button-card) ═════════════ */
+  /* ═════════════ element definitions (only when button-card exists) ═════════════ */
   const define = () => {
     window.customCards = window.customCards || [];
-    /* ═════════════ vlastný vykresľovač kariet (náhrada za custom:button-card) ═════════════
-     * Element <mcd2-card> rozumie konfigurácii, ktorú generuje návrhár (formát je kompatibilný s button-card):
+    /* ═════════════ own card renderer (replacement for custom:button-card) ═════════════
+     * The <mcd2-card> element understands the configuration generated by the designer (the format is compatible with button-card):
      *   entity, tap_action / hold_action / double_tap_action, show_ripple, extra_styles,
-     *   styles { card, grid, custom_fields{…} }, custom_fields { názov: 'HTML' | '[[[ šablóna ]]]' | { card: {…} } },
+     *   styles { card, grid, custom_fields{…} }, custom_fields { name: 'HTML' | '[[[ template ]]]' | { card: {…} } },
      *   state [ { operator, value, styles, custom_fields, extra_styles } ], variables.
-     * Šablóny [[[ … ]]] dostanú: states, entity, user, hass, variables, config, html.
-     * Vnorené karty: custom:button-card / custom:mcd2-card → mcd2-card, custom:xyz → <xyz>, ostatné cez pomocníkov Home Assistanta. */
+     * Templates [[[ … ]]] receive: states, entity, user, hass, variables, config, html.
+     * Nested cards: custom:button-card / custom:mcd2-card → mcd2-card, custom:xyz → <xyz>, others through Home Assistant helpers. */
     const MCD_TPL = /^\s*\[\[\[([\s\S]*)\]\]\]\s*$/;
     const MCD_FN = new Map();
     const mcdFn = (body) => {
@@ -4639,7 +4775,7 @@ ha-icon.arr{flex:none;display:flex;--mdc-icon-size:20px;opacity:.75;transition:t
       if (f === undefined) {
         let b = body;
         if (!/\breturn\b/.test(b)) b = 'return (' + b.trim().replace(/;\s*$/, '') + ');';
-        try { f = new Function('states', 'entity', 'user', 'hass', 'variables', 'config', 'html', 'keypad', b); } catch (e) { f = null; console.warn('[magic-cards] error in template:', e.message); }
+        try { f = new Function('states', 'entity', 'user', 'hass', 'variables', 'config', 'html', 'keypad', 'slider', b); } catch (e) { f = null; console.warn('[magic-cards] error in template:', e.message); }
         MCD_FN.set(body, f);
       }
       return f;
@@ -4648,12 +4784,12 @@ ha-icon.arr{flex:none;display:flex;--mdc-icon-size:20px;opacity:.75;transition:t
       if (typeof v !== 'string') return v;
       const m = MCD_TPL.exec(v); if (!m) return v;
       const f = mcdFn(m[1]); if (!f) return undefined;
-      try { return f.call(x.self, x.hass.states, x.entity, x.hass.user, x.hass, x.vars, x.cfg, (s) => s, (() => { const r = kpRoot(x.self); return r && r._kpPub ? r._kpPub() : KP_EMPTY; })()); } catch (e) { if (!x.self._warned) { x.self._warned = true; console.warn('[magic-cards] template failed:', e.message); } return undefined; }
+      try { return f.call(x.self, x.hass.states, x.entity, x.hass.user, x.hass, x.vars, x.cfg, (s) => s, (() => { const r = kpRoot(x.self); return r && r._kpPub ? r._kpPub() : KP_EMPTY; })(), (() => { const r = kpRoot(x.self); return slSafe((r && r._slv) || SL_EMPTY); })()); } catch (e) { if (!x.self._warned) { x.self._warned = true; console.warn('[magic-cards] template failed:', e.message); } return undefined; }
     };
     const mcdDeep = (o, x) => {
       if (typeof o === 'string') return mcdTpl(o, x);
       if (Array.isArray(o)) return o.map((i) => mcdDeep(i, x));
-      /* akcie sa nevyhodnocujú vopred – šablóny v dátach akcie sa vyhodnotia až pri kliknutí (actData) */
+      /* actions are not evaluated in advance – templates in the action data are evaluated only at click time (actData) */
       if (o && typeof o === 'object') { const r = {}; Object.keys(o).forEach((k) => { r[k] = /^(tap|hold|double_tap)_action$/.test(k) ? o[k] : mcdDeep(o[k], x); }); return r; }
       return o;
     };
@@ -4687,16 +4823,16 @@ ha-icon.arr{flex:none;display:flex;--mdc-icon-size:20px;opacity:.75;transition:t
         const q = (s) => this.shadowRoot.querySelector(s);
         this._card = q('#card'); this._box = q('#container'); this._xs = q('#x');
         this._f = {}; this._c = {}; this._sig = {};
-        /* stav „myš nad kartou“: len pre myš / pero, dotyk hover nemá */
+        /* "mouse over card" state: only for mouse / pen, touch has no hover */
         this._hover = false;
         const hv = (on) => (e) => { if (e && e.pointerType === 'touch') return; if (this._hover === on) return; this._hover = on; this._hoverTick(); };
         this.addEventListener('pointerenter', hv(true));
         this.addEventListener('pointerleave', (e) => { hv(false)(e); if (e && e.pointerType === 'touch') return; this._hovAt(-1e9, -1e9); });
-        /* stav objektu „myš nad objektom“: poloha kurzora sa porovnáva s rámikom objektu (funguje aj pre objekty, ktoré neberú klik) */
+        /* "mouse over object" state: the cursor position is compared with the object box (also works for objects that do not take clicks) */
         this.addEventListener('pointermove', (e) => { if (!this._hvObj || e.pointerType === 'touch') return; this._hvXY = [e.clientX, e.clientY]; if (this._hvRaf) return; this._hvRaf = requestAnimationFrame(() => { this._hvRaf = 0; if (this._hvXY) this._hovAt(this._hvXY[0], this._hvXY[1]); }); });
         this._wire();
       }
-      /* šablóny vnorených kariet vyhodnocuje rodič, preto sa hover hľadá aj v kartách pod ním */
+      /* templates of nested cards are evaluated by the parent, so hover is also looked up in the cards below it */
       _hovHas(n) {
         if (this._hovSet && this._hovSet.has(n)) return true;
         return Object.keys(this._f || {}).some((k) => { const e = this._f[k] && this._f[k].el; return !!(e && e._hovHas && e._hovHas(n)); });
@@ -4712,7 +4848,7 @@ ha-icon.arr{flex:none;display:flex;--mdc-icon-size:20px;opacity:.75;transition:t
         if (ch && this._hvObj && this._card && this._hass) this._update();
         return key;
       }
-      /* hover karty platí aj pre vnorené karty (objekty s vlastným obalom) – zistí sa od najvyššieho rodiča */
+      /* card hover also applies to nested cards (objects with their own wrapper) – determined from the topmost parent */
       _isHover() { if (this._hover) return true; const r = this.getRootNode && this.getRootNode(), hst = r && r.host; return !!(hst && hst._isHover && hst._isHover()); }
       _hoverTick() {
         if (this._card && this._hass && this._c && Array.isArray(this._c.state) && this._c.state.some((x) => x && x.operator === 'hover')) this._update();
@@ -4723,7 +4859,8 @@ ha-icon.arr{flex:none;display:flex;--mdc-icon-size:20px;opacity:.75;transition:t
         this._hvObj = JSON.stringify(this._c).includes('@hover'); this._hovSet = null; this._hovKey = '';
         this._box.textContent = ''; this._f = {}; this._sig = {}; this._rip = null;
         this._tm = JSON.stringify(this._c).includes('const tm = (x)'); this._tmStart();
-        this._kpu = /(^|[^\w-])keypad(?![\w-])/.test(JSON.stringify(this._c)); /* šablóna používa premennú keypad → prekreslí sa pri zmene zadávaného kódu */
+        this._slu = /(^|[^\w."'-])slider\s*[.\[]/.test(JSON.stringify(this._c).replace(/\\n/g, ' ')); /* the template reads slider.value → it is redrawn while the slider is dragged */
+        this._kpu = /(^|[^\w-])keypad(?![\w-])/.test(JSON.stringify(this._c)); /* the template uses the keypad variable → it is redrawn when the entered code changes */
         const old = this._card.querySelector('ha-ripple'); if (old) old.remove();
         const a = (k) => (this._c[k] && this._c[k].action ? this._c[k] : null);
         this._tap = a('tap_action') || (this._c.entity ? { action: 'toggle' } : null); this._hold = a('hold_action'); this._dbl = a('double_tap_action');
@@ -4736,9 +4873,9 @@ ha-icon.arr{flex:none;display:flex;--mdc-icon-size:20px;opacity:.75;transition:t
       }
       get hass() { return this._hass; }
       set hass(h) { this._hass = h; this._update(); }
-      /* podmienky stavov s časom (krok „Čas“ z pomocníka) závisia od hodín → karta sa prepočítava každú sekundu */
-      connectedCallback() { this._tmStart(); if (!this._kpL) { this._kpL = (e) => { if (this._kpu && this._hass && this._card && kpRoot(this) === e.detail) this._update(); }; window.addEventListener('mc-keypad-change', this._kpL); } }
-      disconnectedCallback() { if (this._tmI) { clearInterval(this._tmI); this._tmI = null; } if (this._kpL) { window.removeEventListener('mc-keypad-change', this._kpL); this._kpL = null; } }
+      /* state conditions with time (the "Time" step from the helper) depend on the clock → the card is recalculated every second */
+      connectedCallback() { this._tmStart(); if (!this._slL) { this._slL = (e) => { if (this._slu && this._hass && this._card && kpRoot(this) === e.detail) this._update(); }; window.addEventListener('mc-slider-live', this._slL); } if (!this._kpL) { this._kpL = (e) => { if (this._kpu && this._hass && this._card && kpRoot(this) === e.detail) this._update(); }; window.addEventListener('mc-keypad-change', this._kpL); } }
+      disconnectedCallback() { if (this._tmI) { clearInterval(this._tmI); this._tmI = null; } if (this._slL) { window.removeEventListener('mc-slider-live', this._slL); this._slL = null; } if (this._kpL) { window.removeEventListener('mc-keypad-change', this._kpL); this._kpL = null; } }
       _tmStart() {
         if (this._tmI || !this.isConnected) return;
         this._tmI = setInterval(() => { if (this._tm && this._hass && this.isConnected) this._update(); }, 1000);
@@ -4822,7 +4959,7 @@ ha-icon.arr{flex:none;display:flex;--mdc-icon-size:20px;opacity:.75;transition:t
           let f = this._f[n];
           const v = sm.custom_fields && sm.custom_fields[n] !== undefined ? sm.custom_fields[n] : c.custom_fields[n];
           if (!f) {
-            /* ako v button-card: obyčajné polia idú pred poliami s vnorenou kartou */
+            /* as in button-card: ordinary fields go before fields with a nested card */
             const d = document.createElement('div'); d.id = n; const isCard = !!(v && typeof v === 'object' && v.card); d._card = isCard;
             if (isCard) this._box.append(d); else this._box.insertBefore(d, Array.prototype.find.call(this._box.children, (ch) => ch._card) || null);
             f = this._f[n] = { d, mode: '', html: null };
@@ -4839,17 +4976,17 @@ ha-icon.arr{flex:none;display:flex;--mdc-icon-size:20px;opacity:.75;transition:t
         Object.keys(this._f).forEach((n) => { if (!names.includes(n)) { this._f[n].d.remove(); delete this._f[n]; } });
         this._ripFix();
       }
-      /* ripple má tvar objektu (zaoblenie sa neprenáša vždy cez shadow DOM, preto sa nastaví priamo) */
+      /* the ripple has the object shape (the rounding is not always passed through the shadow DOM, so it is set directly) */
       _ripFix() {
         const r = this._card && this._card.querySelector('ha-ripple'); if (!r) return;
         let rad = '';
         try { rad = this._card.style.borderRadius === 'inherit' && this.parentElement ? getComputedStyle(this.parentElement).borderRadius : getComputedStyle(this._card).borderRadius; } catch (e) { /* */ }
-        /* prvok ešte nie je pripojený (napr. náhľad v editore) – tvar sa dopočíta, keď sa pripojí */
+        /* the element is not attached yet (e.g. a preview in the editor) – the shape is computed once it is attached */
         if (!rad || !this.isConnected) { if (!this._ripN || this._ripN < 20) { this._ripN = (this._ripN || 0) + 1; requestAnimationFrame(() => this._ripFix()); } } else this._ripN = 0;
         if (rad && r.style.borderRadius !== rad) r.style.borderRadius = rad;
         if (r.style.overflow !== 'hidden') r.style.overflow = 'hidden';
       }
-      /* ───── vnorené karty ───── */
+      /* ───── nested cards ───── */
       _child(f, cfg0, x, raw) {
         const cfg = raw ? cfg0 : mcdDeep(cfg0, x), sig = JSON.stringify(cfg);
         if (f.mode !== 'card') { f.d.textContent = ''; f.mode = 'card'; f.el = null; f.sig = null; f.html = null; }
@@ -4863,7 +5000,10 @@ ha-icon.arr{flex:none;display:flex;--mdc-icon-size:20px;opacity:.75;transition:t
         try {
           if (t === 'custom:button-card' || t === 'custom:mcd2-card') { if (f.el && f.el.tagName === 'MCD-CARD') { f.el.setConfig(cfg); return; } const el = document.createElement('mcd2-card'); el.setConfig(cfg); put(el); return; }
           if (t.startsWith('custom:')) {
-            const tag = t.slice(7), el = document.createElement(tag);
+            const tag = t.slice(7);
+            /* a slider is updated in place: re-creating it (e.g. when a text template changes while it is dragged) would drop the pointer capture and the drag */
+            if (tag === 'mcd2-slider' && f.el && f.el.localName === tag && typeof f.el.setConfig === 'function') { try { f.el.setConfig(cfg); return; } catch (e) { /* falls through to re-creation */ } }
+            const el = document.createElement(tag);
             const go = () => { try { el.setConfig(cfg); } catch (e) { err(e.message || e); return; } put(el); };
             if (customElements.get(tag)) go(); else { put(el); Promise.race([customElements.whenDefined(tag), new Promise((r) => setTimeout(r, 4000))]).then(() => { if (customElements.get(tag)) go(); else err('is not loaded.'); }); }
             return;
@@ -4876,7 +5016,7 @@ ha-icon.arr{flex:none;display:flex;--mdc-icon-size:20px;opacity:.75;transition:t
     }
     if (!customElements.get('mcd2-card')) customElements.define('mcd2-card', McdCard);
 
-    /* ───────────── KARTA ───────────── */
+    /* ───────────── CARD ───────────── */
     class ButtonCardDesigner extends HTMLElement {
       static getConfigElement() { return document.createElement('magic-cards-editor'); }
       static getStubConfig(hass) { return stubConfig(hass); }
@@ -4886,58 +5026,102 @@ ha-icon.arr{flex:none;display:flex;--mdc-icon-size:20px;opacity:.75;transition:t
         this.shadowRoot.innerHTML = '<style>:host{display:block;isolation:isolate}.wrap{position:relative;height:100%}.wrap>*{height:100%}.err{color:var(--error-color,red);padding:12px;font-size:13px}</style><div class="wrap"></div>';
         this._wrap = this.shadowRoot.querySelector('.wrap');
         this._cfg = normalize({});
-        /* prepnutie pohľadu: akcia „Prepnúť pohľad karty“ alebo prepínač pohľadov (udalosť mc-view z vnútra karty) */
+        /* view switching: the "Switch card view" action or the view switcher (the mc-view event from inside the card) */
         this.addEventListener('mc-view', (e) => { if (this._lk && this._lk.locked && this._lkCfg()) { e.stopPropagation(); return; } if (!this._views) return; e.stopPropagation(); this._goView(e.detail && e.detail.page); });
-        /* akcia „Keypad key“ / „Lock card“ z objektov karty a PIN zadaný na klávesnici počas zámku */
+        /* "Keypad key" / "Lock card" action from the card objects and a PIN entered on the keypad during the lock */
         this.addEventListener('mc-keypad', (e) => { e.stopPropagation(); this._kpKey(e.detail); });
         this.addEventListener('mc-lock', (e) => { e.stopPropagation(); this._lkLock(); });
         this.addEventListener('mcd2-keypad', (e) => { const S = this._lk, d = e.detail; if (!(S && S.locked) || !this._lkCfg() || !d || d.result !== undefined) return; e.stopPropagation(); const ok = this._lkVerify(d.code); d.result = ok; if (ok) setTimeout(() => this._lkUnlock(), 350); });
         ['pointerdown', 'keydown', 'touchstart', 'wheel'].forEach((t) => this.addEventListener(t, () => this._lkTouch(), { capture: true, passive: true }));
       }
+      /* the list of popup cards: only cards that are on the page (a card removed or re-created by the editor on every keystroke does not stay in it) */
+      _popSync() {
+        const M = (window.__mcPopupCards = window.__mcPopupCards || new Map()), n = this.isConnected ? this._popName : '';
+        if (this._popReg && this._popReg !== n && M.get(this._popReg) === this._popCfg) M.delete(this._popReg);
+        if (n && this._popRaw) { M.set(n, this._popRaw); this._popCfg = this._popRaw; }
+        this._popReg = n || null;
+      }
       connectedCallback() {
+        this._popSync();
         if (!this._evL) { this._evL = (e) => { const v = e.detail; if (this._views && this._views.ids.includes(v) && this._inCardEditor()) this._goView(v); }; window.addEventListener('mc-edit-view', this._evL); }
         if (!this._stL) { this._stL = () => { if (this._inCardEditor() && !this._views) this._render(); }; window.addEventListener('mc-edit-state', this._stL); }
         this._lkTouch();
         if (!this._thL) { this._thL = () => { if (this._inCardEditor() && this._cfg.theme_base) this._render(); }; window.addEventListener('mc-edit-theme', this._thL); }
         if (window.__mcEditState && !this._views && this._inCardEditor()) this._render();
-        else if (this._cfg.theme_base && this._dk !== undefined && this._isDark() !== this._dk) this._render(); /* odhad témy pred pripojením sa nezhodol */
+        else if (this._cfg.theme_base && this._dk !== undefined && this._isDark() !== this._dk) this._render(); /* the theme guess before attaching did not match */
         if (this._views && window.__mcEditView && this._vid !== window.__mcEditView && this._views.ids.includes(window.__mcEditView) && this._inCardEditor()) this._render();
         if (!this._selL) { this._selL = () => { if (!this._dyn) return; const sg = dynSig(this._cfg, this._hass); if (sg !== this._sig) { this._sig = sg; this._render(); } }; window.addEventListener('mcd-sel-change', this._selL); } }
-      disconnectedCallback() { if (this._lk) clearTimeout(this._lk.t); if (this._thL) { window.removeEventListener('mc-edit-theme', this._thL); this._thL = null; } if (this._stL) { window.removeEventListener('mc-edit-state', this._stL); this._stL = null; } if (this._evL) { window.removeEventListener('mc-edit-view', this._evL); this._evL = null; } if (this._selL) { window.removeEventListener('mcd-sel-change', this._selL); this._selL = null; } }
+      /* sections view / auto height: the card must never be shorter than its grid content. The row is resized to the measured content height
+         (minimum = rows from grid_options), so nothing is clipped even where the browser does not grow the row by itself. */
+      _fit() {
+        if (!this._autoFit || !this.isConnected) return;
+        const c = this._cur, g = c && c.shadowRoot && c.shadowRoot.querySelector('ha-card > div');
+        if (!g) return;
+        const base = this._baseMin || '';
+        this.style.minHeight = base;
+        const need = Math.ceil(g.scrollHeight), ex = Math.max(0, (c.shadowRoot.querySelector('ha-card').offsetHeight || 0) - (g.offsetHeight || 0));
+        this.style.minHeight = base ? `max(${base}, ${need + ex}px)` : `${need + ex}px`;
+      }
+      _fitSoon() {
+        if (!this._autoFit) return;
+        if (!this._fitRO && window.ResizeObserver) { this._fitW = 0; this._fitRO = new ResizeObserver(() => { const w = this.clientWidth; if (Math.abs(w - this._fitW) > 0.5) { this._fitW = w; this._fit(); } }); this._fitRO.observe(this); }
+        requestAnimationFrame(() => this._fit()); clearTimeout(this._fitT); this._fitT = setTimeout(() => this._fit(), 400); setTimeout(() => this._fit(), 1500);
+      }
+      disconnectedCallback() { this._popSync(); if (this._lk) clearTimeout(this._lk.t); if (this._thL) { window.removeEventListener('mc-edit-theme', this._thL); this._thL = null; } if (this._stL) { window.removeEventListener('mc-edit-state', this._stL); this._stL = null; } if (this._evL) { window.removeEventListener('mc-edit-view', this._evL); this._evL = null; } if (this._selL) { window.removeEventListener('mcd-sel-change', this._selL); this._selL = null; } }
       setConfig(c) {
         this._cfg = normalize(clone(c || {})); this._dyn = dynList(this._cfg).length > 0; this._sig = this._dyn ? dynSig(this._cfg, this._hass) : '';
-        /* karta označená ako popup sa prihlási do zoznamu pre magic-cards-popup (podľa názvu) */
-        /* pri premenovaní (písanie názvu) sa starý názov tejto inštancie odstráni, aby v zozname nezostali „m, me, med…“ */
-        { const M = (window.__mcPopupCards = window.__mcPopupCards || new Map());
-          const n = this._cfg.popup && !this._cfg._in_popup ? String(this._cfg.popup_name || this._cfg.title || '').trim() : '';
-          if (this._popReg && this._popReg !== n && M.get(this._popReg) === this._popCfg) M.delete(this._popReg);
-          if (n) { const cc = clone(c || {}); delete cc._in_popup; M.set(n, cc); this._popCfg = cc; }
-          this._popReg = n || null; }
+        /* a card marked as a popup registers in the list for magic-cards-popup (by name) */
+        /* on renaming (typing the name) the old name of this instance is removed so that "m, me, med…" do not stay in the list */
+        { const cc = clone(c || {}); delete cc._in_popup; this._popRaw = cc; this._popName = this._cfg.popup && !this._cfg._in_popup ? String(this._cfg.popup_name || this._cfg.title || '').trim() : ''; this._popSync(); }
+        /* sections view: a card with a % height fills the area HA gives it; the minimum height comes from grid_options.rows (56 px rows + gaps), so the card never collapses to a thin line */
+        this._hostSize(c); this._layHs = -1;
         this._render(); this._icn = 0; this._iconWait();
+        this._fitSoon(); this._layWatch();
       }
-      /* maska z ikony: po načítaní tvaru ikony sa karta prekreslí */
+      /* the height of the card element on the dashboard (also for the selected responsive layout, which may have its own height / grid) */
+      _hostSize(c) {
+        const noH = !!c && (c.height == null || String(c.height).trim() === '' || String(c.height).trim() === 'auto') && !!c.grid && Array.isArray(c.grid.areas) && c.grid.areas.some((r) => String(r).trim()),
+          rel = noH || (!!c && typeof c.height === 'string' && /%\s*$/.test(c.height.trim())), rows = Math.floor(Number(c && c.grid_options && c.grid_options.rows)) || 0;
+        this.style.height = rel ? '100%' : '';
+        this._baseMin = rel && rows > 0 ? `calc(${rows} * var(--row-height, 56px) + ${rows - 1} * var(--row-gap, var(--ha-view-sections-row-gap, 8px)))` : '';
+        this.style.minHeight = this._baseMin; this._autoFit = rel && !!c.grid && !this._noPopupHide;
+      }
+      /* icon mask: after the icon shape is loaded the card is redrawn */
       _iconWait() {
         const P = window.__mcIconPend; if (!P || !P.size || (this._icn || 0) >= 3) return;
         this._icn = (this._icn || 0) + 1;
         Promise.all([...P.values()]).then(() => { if (this.isConnected) { this._render(); this._iconWait(); } });
       }
-      /* HA nastavuje editMode (úprava dashboardu) a preview (náhľad v editore karty) */
+      /* HA sets editMode (dashboard editing) and preview (preview in the card editor) */
       set editMode(v) { const b = !!v; if (b !== this._em) { this._em = b; if (this._cfg.popup) this._render(); } }
       get editMode() { return !!this._em; }
       set preview(v) { const b = !!v; if (b !== this._pv) { this._pv = b; if (this._cfg.popup) this._render(); } }
       get preview() { return !!this._pv; }
-      /* téma: v editore karty sa ukazuje upravovaná téma, inak režim Home Assistantu (tmavý / svetlý) */
+      /* theme: in the card editor the theme being edited is shown, otherwise the Home Assistant mode (dark / light) */
       _isDark() {
-        if (window.__mcEditTheme && (!this.isConnected || this._inCardEditor())) return window.__mcEditTheme === 'dark'; /* ešte nepripojený prvok (HA ho pri každej zmene vytvorí a až potom vloží do náhľadu) už používa upravovanú tému – inak by sa najprv nakreslil v režime HA a hneď potom prebliknul */
-        if (this._cfg.always_dark) return true; /* „Always dark“: vždy tmavá téma, bez ohľadu na režim Home Assistantu */
+        if (window.__mcEditTheme && (!this.isConnected || this._inCardEditor())) return window.__mcEditTheme === 'dark'; /* a not yet attached element (HA creates it on every change and only then inserts it into the preview) already uses the theme being edited – otherwise it would first be drawn in the HA mode and flicker right after */
+        if (this._cfg.always_dark) return true; /* "Always dark": always the dark theme, regardless of the Home Assistant mode */
         const hs = this._hass; return !!(hs && hs.themes && hs.themes.darkMode);
       }
       _themed() {
-        const c = this._cfg; if (!c.theme_base) return c;
-        this._dk = this._isDark();
-        return thEff(c, this._dk ? 'dark' : 'light');
+        let c = this._cfg;
+        if (c.theme_base) { this._dk = this._isDark(); c = thEff(c, this._dk ? 'dark' : 'light'); }
+        /* responsive layout: by the width of the card on the dashboard (the editor preview shows the edited layout itself and has no "layouts") */
+        const L = this._cfg.layouts, li = Array.isArray(L) && L.length ? layPick(this._cfg, this.clientWidth) : -1;
+        this._layCur = li;
+        if (li >= 0) c = layApply(c, L[li]);
+        if (li !== this._layHs) { this._layHs = li; this._hostSize(c); this._fitSoon(); }
+        return c;
       }
-      /* ───── klávesnica karty (akcia „Keypad key“) ───── */
+      /* a change of the card width may switch the layout */
+      _layWatch() {
+        const L = this._cfg && this._cfg.layouts;
+        if (!(Array.isArray(L) && L.length)) { if (this._layRO) { this._layRO.disconnect(); this._layRO = null; } return; }
+        if (this._layRO || !window.ResizeObserver) return;
+        this._layRO = new ResizeObserver(() => { const w = this.clientWidth; if (!w) return; const li = layPick(this._cfg, w); if (li !== this._layCur && this.isConnected) this._render(); });
+        this._layRO.observe(this);
+      }
+      /* ───── card keypad (the "Keypad key" action) ───── */
       _kpPub() {
         const K = this._kp || (this._kp = { value: '', fb: '' }), c = this._cfg.keypad || {}, hs = this._hass, e = c.entity || this._cfg.entity, st = e && hs && hs.states ? hs.states[e] : null;
         let sx = ''; if (st) { try { sx = hs.formatEntityState ? hs.formatEntityState(st) : String(st.state).replace(/_/g, ' '); } catch (er) { sx = String(st.state); } }
@@ -4970,7 +5154,7 @@ ha-icon.arr{flex:none;display:flex;--mdc-icon-size:20px;opacity:.75;transition:t
         if (r.bad) { fin(false); return; }
         if (r.p && typeof r.p.then === 'function') { K.busy = true; r.p.then(() => fin(true), () => fin(false)); } else fin(null);
       }
-      /* ───── zámok karty ───── */
+      /* ───── card lock ───── */
       _lkCfg() { const L = this._cfg.lock; return L && L.on && L.hash ? L : null; }
       _lkEditor() { return !!(this._em || this._inCardEditor()); }
       _lkTouch() {
@@ -4995,11 +5179,11 @@ ha-icon.arr{flex:none;display:flex;--mdc-icon-size:20px;opacity:.75;transition:t
         if (mx > 0 && S.fails >= mx) { S.fails = 0; S.until = Date.now() + (parseFloat(L.pause) > 0 ? parseFloat(L.pause) : 30) * 1000; }
         return false;
       }
-      /* prekrytie zámku pokrýva celú viditeľnú kartu (aj keď je širšia / posunutá oproti obalu) */
+      /* the lock overlay covers the whole visible card (even when it is wider / shifted relative to the wrapper) */
       _lkFit() {
         const S = this._lk, ov = S && S.ov; if (!ov || !ov.isConnected) return;
         const w = this._wrap.getBoundingClientRect(), cur = this._cur; if (!cur) return;
-        /* zväčšenie / zmenšenie (animácia popupu, transform) – rozmery sa prepočítajú na vlastné px prekrytia */
+        /* zoom in / out (popup animation, transform) – the dimensions are recalculated to the overlay's own px */
         const kx = this._wrap.offsetWidth > 0 && w.width > 0 ? w.width / this._wrap.offsetWidth : 1, ky = this._wrap.offsetHeight > 0 && w.height > 0 ? w.height / this._wrap.offsetHeight : 1;
         const els = [cur]; const hc = cur.shadowRoot && cur.shadowRoot.querySelector('ha-card'); if (hc) els.push(hc);
         let l = Infinity, t = Infinity, r = -Infinity, b = -Infinity;
@@ -5008,7 +5192,7 @@ ha-icon.arr{flex:none;display:flex;--mdc-icon-size:20px;opacity:.75;transition:t
         const st = ov.style; st.left = Math.round((l - w.left) / kx) + 'px'; st.top = Math.round((t - w.top) / ky) + 'px'; st.width = Math.round((r - l) / kx) + 'px'; st.height = Math.round((b - t) / ky) + 'px';
         st.borderRadius = 'var(--ha-card-border-radius,12px)';
       }
-      /* vrstva z objektov označených rolou „screen“ / „pin“ (kreslí sa ako karta nad rozmazaným podkladom) */
+      /* layer from objects marked with the role "screen" / "pin" (drawn as a card above a blurred backdrop) */
       _lkLayer(role) {
         const S = this._lk, base = this._lkBase;
         if (!S || !base || !Array.isArray(base.objects) || !base.objects.some((o) => o && o.lockrole === role)) return null;
@@ -5072,9 +5256,14 @@ ha-icon.arr{flex:none;display:flex;--mdc-icon-size:20px;opacity:.75;transition:t
           ov.append(ic);
         }
       }
-      /* po každom vykreslení karty: zámok sa obnoví / spustí sa odpočet nečinnosti */
+      /* after every card render: the lock is restored / the inactivity countdown starts */
       _lkAfter() {
-        const S = this._lk = this._lk || {}, L = this._lkCfg(); S.ov = null; S.layers = {}; S.panel = null; clearTimeout(S.tPin);
+        const S = this._lk = this._lk || {}, L = this._lkCfg();
+        /* a re-render keeps the previous card in the wrap for a moment – an overlay left over from it must not stay (otherwise the lock is stacked on top of the lock and never goes away) */
+        if (S.ov) { S.ov.remove(); }
+        Array.prototype.slice.call(this._wrap.children).forEach((ch) => { if (ch.classList && ch.classList.contains('lk')) ch.remove(); });
+        if (S.ro) { S.ro.disconnect(); S.ro = null; }
+        S.ov = null; S.layers = {}; S.panel = null; clearTimeout(S.tPin);
         if (!L) { S.locked = false; clearTimeout(S.t); return; }
         if (!S.started) { S.started = true; if (L.start && !this._lkEditor()) { S.locked = true; S.fresh = false; } }
         if (S.locked) { this._lkReg(); this._lkDraw(); } else this._lkTouch();
@@ -5084,8 +5273,8 @@ ha-icon.arr{flex:none;display:flex;--mdc-icon-size:20px;opacity:.75;transition:t
       _popupEdit() { return this._em || this._pv || /[?&]edit=1/.test(location.search); }
       set hass(hs) {
         this._hass = hs;
-        if (this._cfg.theme_base && this._isDark() !== this._dk) { this._render(); return; } /* prepnutie svetlého / tmavého režimu */
-        /* dynamická entita: keď sa zmení vybraná entita (napr. input_select), karta sa prepočíta */
+        if (this._cfg.theme_base && this._isDark() !== this._dk) { this._render(); return; } /* switching the light / dark mode */
+        /* dynamic entity: when the chosen entity changes (e.g. an input_select), the card is recalculated */
         if (this._dyn) { const sg = dynSig(this._cfg, hs); if (sg !== this._sig) { this._sig = sg; this._render(); return; } }
         if (this._views) Object.values(this._views.els).forEach((el) => { el.hass = hs; });
         else if (this._cur) this._cur.hass = hs;
@@ -5093,10 +5282,11 @@ ha-icon.arr{flex:none;display:flex;--mdc-icon-size:20px;opacity:.75;transition:t
         if (this._pvEl) this._pvEl.hass = hs;
       }
       getCardSize() { return Math.max(1, Math.round((isRelDim(this._cfg.height) ? 200 : num(this._cfg.height, 200)) / 50)); }
-      getGridOptions() { return { columns: 12, rows: Math.max(1, Math.ceil((isRelDim(this._cfg.height) ? 200 : num(this._cfg.height, 200)) / 56)), min_rows: 1 }; }
+      /* no height given + grid layout: the default is "fit height to content" (rows: auto), so the sections view never clips the content */
+      getGridOptions() { const c = this._cfg || {}; if ((c.height == null || String(c.height).trim() === '' || String(c.height).trim() === 'auto') && c.grid && Array.isArray(c.grid.areas) && c.grid.areas.some((r) => String(r).trim())) return { columns: 12, rows: 'auto', min_rows: 1 }; return { columns: 12, rows: Math.max(1, Math.ceil((isRelDim(this._cfg.height) ? 200 : num(this._cfg.height, 200)) / 56)), min_rows: 1 }; }
       _err(e) { this._cur = null; this._wrap.replaceChildren(h('div', { class: 'err' }, 'Design error: ' + (e && e.message ? e.message : e))); }
       _render0() {
-        /* popup karta: na dashboarde sa nezobrazí (a nezaberá miesto); pri úprave dashboardu len malý štítok */
+        /* popup card: not shown on the dashboard (and takes no space); when editing the dashboard only a small label */
         if (this._isPopupHidden()) {
           const edit = this._popupEdit(), name = this._cfg.popup_name || this._cfg.title || '(no name)';
           this.style.display = edit ? '' : 'none';
@@ -5104,7 +5294,7 @@ ha-icon.arr{flex:none;display:flex;--mdc-icon-size:20px;opacity:.75;transition:t
           this._cur = null;
           this._views = null; this._pvEl = null;
           if (!edit) { this._wrap.replaceChildren(); return; }
-          /* úprava dashboardu: štítok + zmenšený náhľad karty (ako v magic-cards-popup) */
+          /* dashboard editing: a label + a reduced card preview (as in magic-cards-popup) */
           const esc = (t) => String(t).replace(/[<&>]/g, '');
           const box = document.createElement('div');
           box.style.cssText = 'border:1px dashed var(--primary-color,#03a9f4);border-radius:12px;padding:10px 12px 12px;background:var(--card-background-color,#fff);color:var(--primary-text-color,#212121);font:13px var(--paper-font-body1_-_font-family,Roboto,sans-serif)';
@@ -5114,18 +5304,18 @@ ha-icon.arr{flex:none;display:flex;--mdc-icon-size:20px;opacity:.75;transition:t
           if (this._hass) el.hass = this._hass;
           this._pvEl = el;
           const pvw = box.querySelector('.pvw'), pvi = box.querySelector('.pvi');
-          /* rozmery ako v návrhári: pevné px, inak (prázdne / %) šírka a výška náhľadu z editora */
+          /* dimensions as in the designer: fixed px, otherwise (empty / %) the width and height of the preview from the editor */
           const pxd = (v) => (v != null && v !== '' && !isRelDim(v) ? num(v, 0) : 0);
           const cw = pxd(this._cfg.width) || num(this._cfg.preview_width, 0) || (this._cfg.width ? 0 : 360);
           const ch = pxd(this._cfg.height) || (isRelDim(this._cfg.height) ? num(this._cfg.preview_height, 0) : 0) || (this._cfg.height == null || this._cfg.height === '' ? 200 : 0);
           if (cw) pvi.style.width = cw + 'px'; if (ch) pvi.style.height = ch + 'px';
-          /* relatívne rozmery (%) sa v náhľade nahradia rozmermi z návrhára, inak by karta nemala z čoho počítať */
+          /* relative dimensions (%) are replaced in the preview by the dimensions from the designer, otherwise the card would have nothing to compute from */
           try { const pc = clone(this._cfg); if (cw && (!pc.width || isRelDim(pc.width))) pc.width = cw; if (ch && isRelDim(pc.height)) pc.height = ch; el.setConfig(pc); } catch (e) { /* */ }
           if (this._hass) el.hass = this._hass;
           el.style.display = 'block';
           pvi.append(el);
           this._wrap.replaceChildren(box);
-          /* náhľad sa zmenší, aby sa zmestil do šírky karty na dashboarde (max. 1:1) */
+          /* the preview is scaled down to fit the card width on the dashboard (max. 1:1) */
           const fit = () => { const aw = pvw.clientWidth || 1, w = cw || aw, hh = ch || pvi.scrollHeight || 120, k = Math.min(1, aw / w); pvi.style.transform = `scale(${k})`; if (!cw) pvi.style.width = aw + 'px'; pvw.style.height = Math.ceil(hh * k) + 'px'; pvi.style.marginLeft = cw && cw * k < aw ? Math.floor((aw - cw * k) / 2) + 'px' : '0'; };
           if (this._pvRO) this._pvRO.disconnect();
           if (window.ResizeObserver) { this._pvRO = new ResizeObserver(fit); this._pvRO.observe(pvw); }
@@ -5149,9 +5339,9 @@ ha-icon.arr{flex:none;display:flex;--mdc-icon-size:20px;opacity:.75;transition:t
           requestAnimationFrame(() => requestAnimationFrame(() => { if (old.isConnected) old.remove(); }));
         } else this._wrap.replaceChildren(el);
       }
-      /* karta s pohľadmi: každý pohľad je samostatne vykreslená karta, zobrazený je len aktívny (ostatné si držia stav) */
-      /* karta je náhľadom v dialógu úpravy karty (HA) – ukazuje práve upravovaný pohľad */
-      /* náhľad v okne úpravy karty ukazuje stav, ktorý je v editore vybraný (window.__mcEditState nastavuje editor) */
+      /* card with views: each view is a separately rendered card, only the active one is shown (the others keep their state) */
+      /* the card is a preview in the card edit dialog (HA) – it shows the view currently being edited */
+      /* the preview in the card edit window shows the state chosen in the editor (window.__mcEditState is set by the editor) */
       _editState(base) {
         const sid = window.__mcEditState;
         if (!sid || base.__preview !== undefined || !(base.state_defs || []).some((d) => d.id === sid) || !this._inCardEditor()) return '';
@@ -5191,12 +5381,12 @@ ha-icon.arr{flex:none;display:flex;--mdc-icon-size:20px;opacity:.75;transition:t
         Object.assign(a.style, { position: 'absolute', top: '0', left: '0', zIndex: '1' });
         const wB = w.offsetWidth, hB = w.offsetHeight, dur = Math.max(50, Number(V.base.view_dur) || 320), ease = 'cubic-bezier(.4,0,.2,1)';
         const list = [];
-        /* rozmazanie: odchádzajúci pohľad sa rozmaže, prichádzajúci zaostrí */
+        /* blur: the outgoing view blurs, the incoming one comes into focus */
         const bl = Math.max(0, parseFloat(V.base.view_blur) || 0);
         const fA = bl ? [{ filter: 'blur(0px)' }, { filter: `blur(${bl}px)` }] : null, fB = bl ? [{ filter: `blur(${bl}px)` }, { filter: 'blur(0px)' }] : null;
         const kf = (base, f) => (f ? base.map((k, i) => ({ ...k, ...f[i] })) : base);
         if (anim === 'fade') {
-          /* prichádzajúci pohľad je hneď plne pod odchádzajúcim, ten nad ním zmizne – bez presvitania pozadia */
+          /* the incoming view is immediately fully below the outgoing one, the one above fades out – no background show-through */
           list.push(a.animate(kf([{ opacity: 1 }, { opacity: 0 }], fA), { duration: dur, easing: ease }));
           if (fB) list.push(b.animate(fB, { duration: dur, easing: ease }));
         } else {
@@ -5204,14 +5394,14 @@ ha-icon.arr{flex:none;display:flex;--mdc-icon-size:20px;opacity:.75;transition:t
           list.push(a.animate(kf([{ transform: 'translateX(0)' }, { transform: `translateX(${-dir * 100}%)` }], fA), { duration: dur, easing: ease }),
             b.animate(kf([{ transform: `translateX(${dir * 100}%)` }, { transform: 'translateX(0)' }], fB), { duration: dur, easing: ease }));
         }
-        /* iná veľkosť pohľadu: karta sa plynulo zväčší / zmenší */
+        /* a different view size: the card smoothly grows / shrinks */
         if (Math.abs(wA - wB) > 1 || Math.abs(hA - hB) > 1) list.push(w.animate([{ width: wA + 'px', height: hA + 'px' }, { width: wB + 'px', height: hB + 'px' }], { duration: dur, easing: ease }));
         let done = false;
         const fin = () => { if (done) return; done = true; this._vDone = null; list.forEach((x) => { try { x.cancel(); } catch (e) { /* */ } }); a.style.display = 'none'; a.style.position = a.style.top = a.style.left = a.style.zIndex = ''; w.style.overflow = ''; };
         this._vDone = fin;
         list[0].finished.then(fin, fin);
       }
-      /* potiahnutie prstom / myšou doľava a doprava prepína pohľady (nie na sliderovi, výbere a poliach) */
+      /* a swipe with a finger / mouse left and right switches views (not on a slider, select and fields) */
       _swipeInit() {
         if (this._swOn) return; this._swOn = true;
         const w = this._wrap; let st = null;
@@ -5222,14 +5412,14 @@ ha-icon.arr{flex:none;display:flex;--mdc-icon-size:20px;opacity:.75;transition:t
           if (!st) return; const dx = x - st.x, dy = y - st.y, dt = Date.now() - st.t; st = null;
           if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy) * 1.3 && dt < 1000) { this._swiped = Date.now(); this._goView(dx < 0 ? 'next' : 'prev'); }
         };
-        /* myš / pero cez pointer udalosti; prst cez touch udalosti (pointer sa na mobile pri ťahu často zruší – pointercancel) */
+        /* mouse / pen through pointer events; finger through touch events (on mobile the pointer is often cancelled during a drag – pointercancel) */
         w.addEventListener('pointerdown', (e) => { if (e.pointerType === 'touch') return; st = on() && e.isPrimary && !skip(e.composedPath()) ? { x: e.clientX, y: e.clientY, t: Date.now() } : null; });
         w.addEventListener('pointerup', (e) => { if (e.pointerType !== 'touch') end(e.clientX, e.clientY); });
         w.addEventListener('pointercancel', (e) => { if (e.pointerType !== 'touch') st = null; });
         w.addEventListener('touchstart', (e) => { const t = e.touches[0]; st = on() && e.touches.length === 1 && !skip(e.composedPath()) ? { x: t.clientX, y: t.clientY, t: Date.now() } : null; }, { passive: true });
         w.addEventListener('touchend', (e) => { const t = e.changedTouches[0]; if (t) end(t.clientX, t.clientY); }, { passive: true });
         w.addEventListener('touchcancel', () => { st = null; }, { passive: true });
-        /* po potiahnutí sa nespustí ťuknutie na objekt, na ktorom ťah začal */
+        /* after a swipe the tap on the object where the drag started is not triggered */
         w.addEventListener('click', (e) => { if (this._swiped && Date.now() - this._swiped < 400) { e.stopPropagation(); e.preventDefault(); } }, true);
       }
     }
@@ -5238,7 +5428,7 @@ ha-icon.arr{flex:none;display:flex;--mdc-icon-size:20px;opacity:.75;transition:t
     const H = (g, s, d, e, v) => ({ g, s, d, e, v });
     const GROUPS = ['Layout', 'Appearance', 'Text', 'Effects', 'Behavior and animations'];
     const CSS_HELP = {
-      /* Rozloženie */
+      /* Layout */
       left: H('Layout', 'distance from left', 'Horizontal distance from the left edge of the parent (card or parent object).', '20px'),
       top: H('Layout', 'distance from top', 'Vertical distance from the top edge of the parent.', '20px'),
       right: H('Layout', 'distance from right', 'Distance from the right edge of the parent. Use instead of “left”. The canvas in the editor shows only left/top.', '10px'),
@@ -5262,7 +5452,7 @@ ha-icon.arr{flex:none;display:flex;--mdc-icon-size:20px;opacity:.75;transition:t
       'justify-content': H('Layout', 'horizontal alignment', 'Horizontal alignment of the content inside the object (display: flex is turned on automatically).', 'center', ['flex-start', 'center', 'flex-end', 'space-between', 'space-around']),
       transform: H('Layout', 'rotate / move / scale', 'Rotates, moves or scales the object. Separate multiple functions with a space.', 'rotate(15deg) scale(1.1)'),
       'transform-origin': H('Layout', 'transform origin', 'The point around which the object rotates or scales (center by default).', 'top left'),
-      /* Vzhľad */
+      /* Appearance */
       background: H('Appearance', 'background', 'Color, gradient or background image.', 'linear-gradient(135deg, #ffc107, #ff7043)'),
       'background-image': H('Appearance', 'background image', 'Image or gradient as the background.', 'url(/local/background.jpg)'),
       'background-size': H('Appearance', 'background size', '“cover” fills the whole area, “contain” shows the whole image.', 'cover', ['cover', 'contain', 'auto', '100% 100%']),
@@ -5304,7 +5494,7 @@ ha-icon.arr{flex:none;display:flex;--mdc-icon-size:20px;opacity:.75;transition:t
       'clip-path': H('Effects', 'shape clipping', 'Clips the object to a shape, e.g. a triangle or circle.', 'polygon(50% 0, 100% 100%, 0 100%)'),
       visibility: H('Effects', 'visibility', '“hidden” hides the object but keeps its space.', 'hidden', ['visible', 'hidden']),
       'object-fit': H('Effects', 'image fit', 'How the image fits the object size.', 'cover', ['cover', 'contain', 'fill', 'none']),
-      /* Správanie a animácie */
+      /* Behavior and animations */
       cursor: H('Behavior and animations', 'mouse cursor', 'Cursor shape over the object.', 'pointer', ['pointer', 'default', 'move', 'not-allowed', 'grab']),
       'pointer-events': H('Behavior and animations', 'reaction to tap', '“none” cancels taps on the object (they pass through to the object below).', 'none', ['auto', 'none']),
       'user-select': H('Behavior and animations', 'text selection', '“none” prevents text selection.', 'none', ['auto', 'none', 'text']),
@@ -5319,7 +5509,7 @@ ha-icon.arr{flex:none;display:flex;--mdc-icon-size:20px;opacity:.75;transition:t
     const STRUCT = new Set(['transition', 'left', 'top', 'width', 'height', 'z-index', 'overflow', 'padding', 'background', 'border', 'border-width', 'border-style', 'border-color', 'mix-blend-mode', 'background-blend-mode',
       'border-radius', 'box-shadow', 'color', 'font-size', 'font-weight', 'font-family', 'text-align', 'align-items', 'justify-content', 'letter-spacing', 'line-height']);
     const ROOT_STRUCT = new Set(['transition', 'background', 'border-radius', 'border', 'box-shadow', 'mix-blend-mode', 'background-blend-mode']);
-    /* dáta, ktoré akcia „Otvoriť popup“ posiela popupu (prepisujú jeho nastavenia): pohľad, poloha, posun, čas zatvorenia */
+    /* data that the "Open popup" action sends to the popup (overrides its settings): view, position, offset, closing time */
   const popupReq = (a) => {
     const r = { id: String(a.popup) };
     if (a.page) r.page = String(a.page);
@@ -5336,17 +5526,17 @@ ha-icon.arr{flex:none;display:flex;--mdc-icon-size:20px;opacity:.75;transition:t
       return '#000000';
     };
 
-    /* datalist ukáže všetky možnosti aj pri vyplnenom poli (pri fokuse sa pole dočasne vyprázdni) */
-    /* klikateľné šípky ▲▼ (a šípky na klávesnici) pre číselné textové polia; jednotka sa zachová, zložené hodnoty sa nemenia */
+    /* the datalist shows all options even when the field is filled (on focus the field is temporarily emptied) */
+    /* clickable ▲▼ arrows (and keyboard arrows) for numeric text fields; the unit is kept, composite values are not changed */
     const NUM_RE = /^\s*(-?\d*\.?\d+)\s*(px|%|deg|°|em|rem|vh|vw|s|ms)?\s*$/i;
-    /* šípky ↑ / ↓ v ľubovoľnom číselnom poli editora: o 1, so Shift o 10, s Alt / Ctrl o 0,1 (polia so spin() to riešia samy) */
+    /* ↑ / ↓ arrows in any numeric field of the editor: by 1, with Shift by 10, with Alt / Ctrl by 0.1 (fields with spin() handle it themselves) */
     const numKey = (e) => {
       if (e.defaultPrevented || (e.key !== 'ArrowUp' && e.key !== 'ArrowDown')) return;
       const t = e.composedPath()[0];
       if (!t || t.localName !== 'input' || !/^(text|number|search)?$/.test(t.type || '') || t.readOnly || t.disabled || t.getAttribute('list')) return;
       const raw = String(t.value || '').trim();
       let m = NUM_RE.exec(raw);
-      if (raw && !m) return; /* text alebo zložená hodnota – šípky nechajú bežné správanie */
+      if (raw && !m) return; /* text or a composite value – the arrows keep the normal behavior */
       if (!raw) { m = NUM_RE.exec(t.placeholder || ''); if (!m) { if (t.type !== 'number') return; m = ['', '0', '']; } }
       const bs = t.type === 'number' && t.step && t.step !== 'any' ? (parseFloat(t.step) || 1) : 1;
       const inc = e.shiftKey ? 10 * bs : (e.altKey || e.ctrlKey) ? 0.1 * bs : bs;
@@ -5362,7 +5552,7 @@ ha-icon.arr{flex:none;display:flex;--mdc-icon-size:20px;opacity:.75;transition:t
       const step = (dir, ev) => {
         const raw = input.value.trim();
         let m = NUM_RE.exec(raw);
-        if (raw && !m) return; /* zložená hodnota – nemeníme */
+        if (raw && !m) return; /* composite value – we do not change it */
         if (!raw) m = NUM_RE.exec(input.placeholder || '') || ['', '0', ''];
         let unit = (m[2] || '');
         if (!raw && !m[2]) unit = defUnit || '';
@@ -5374,7 +5564,7 @@ ha-icon.arr{flex:none;display:flex;--mdc-icon-size:20px;opacity:.75;transition:t
       };
       input.addEventListener('keydown', (e) => { if (e.key === 'ArrowUp' || e.key === 'ArrowDown') { e.preventDefault(); e.stopPropagation(); step(e.key === 'ArrowUp' ? 1 : -1, e); } });
       const mk = (txt, dir, title) => { const b = h('button', { type: 'button', class: 'spb1', title, tabindex: '-1' }, txt); b.addEventListener('mousedown', (e) => e.preventDefault());
-        /* držanie šípky = hodnota plynule pribúda / ubúda (po krátkom oneskorení, potom zrýchľuje) */
+        /* holding an arrow = the value smoothly increases / decreases (after a short delay, then it accelerates) */
         let t1 = null, t2 = null, t3 = null;
         const stop = () => { clearTimeout(t1); clearInterval(t2); clearTimeout(t3); t1 = t2 = t3 = null; };
         b.addEventListener('pointerdown', (e) => {
@@ -5434,7 +5624,7 @@ ha-icon.arr{flex:none;display:flex;--mdc-icon-size:20px;opacity:.75;transition:t
       i._clear = () => { i.value = ''; i.dispatchEvent(new Event('input')); i.dispatchEvent(new Event('change')); };
       return i;
     };
-    /* vzorové dáta pre bežné služby (ak ich HA neposkytne vo vlastnom poli „example") */
+    /* sample data for common services (if HA does not provide them in its own "example" field) */
     const SAMPLES = {
       'light.turn_on': { brightness_pct: 50, rgb_color: [255, 150, 0], transition: 2 },
       'light.turn_off': { transition: 2 },
@@ -5475,7 +5665,7 @@ ha-icon.arr{flex:none;display:flex;--mdc-icon-size:20px;opacity:.75;transition:t
       if (f) Object.keys(f).filter((k) => f[k] && f[k].example !== undefined).slice(0, 4).forEach((k) => { out[k] = f[k].example; });
       return out;
     };
-    /* všetky služby zoskupené podľa domény; doména entity je prvá, potom homeassistant, potom ostatné abecedne */
+    /* all services grouped by domain; the entity domain is first, then homeassistant, then the others alphabetically */
     const servicesFor = (hass, dom) => {
       const groups = {};
       const add = (d, s, name) => { (groups[d] = groups[d] || {})[d + '.' + s] = name || ''; };
@@ -5484,7 +5674,7 @@ ha-icon.arr{flex:none;display:flex;--mdc-icon-size:20px;opacity:.75;transition:t
       else Object.keys(SAMPLES).forEach((k) => add(k.split('.')[0], k.split('.')[1]));
       ['turn_on', 'turn_off', 'toggle', 'update_entity'].forEach((s) => { if (!(groups.homeassistant && groups.homeassistant['homeassistant.' + s])) add('homeassistant', s); });
       const rank = (d) => (d === dom ? 0 : d === 'homeassistant' ? 1 : 2);
-      /* entita zadaná → len jej doména + homeassistant; bez entity → všetky služby */
+      /* entity set → only its domain + homeassistant; without an entity → all services */
       return Object.keys(groups).filter((d) => !dom || d === dom || d === 'homeassistant').sort((x, y) => rank(x) - rank(y) || x.localeCompare(y))
         .map((d) => [d, Object.keys(groups[d]).sort().map((id) => [id, groups[d][id] ? `${id} — ${groups[d][id]}` : id])]);
     };
@@ -5492,7 +5682,7 @@ ha-icon.arr{flex:none;display:flex;--mdc-icon-size:20px;opacity:.75;transition:t
       :host{display:block;color:var(--primary-text-color)}
       *{box-sizing:border-box}
       .modes,.tabs,.bar{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:8px}
-      /* tlačidlá Karta, Návrh, Knižnica, Pomoc: stĺpec vľavo, pri rolovaní ostáva na mieste */
+      /* Card, Design, Library, Help buttons: left column, stays in place when scrolling */
       .shell{display:flex;gap:12px;align-items:flex-start}
       .nav{flex:0 0 auto;position:sticky;top:8px;align-self:flex-start;display:flex;flex-direction:column;gap:6px;z-index:5}
       .nav .mode{justify-content:flex-start;width:100%;white-space:nowrap;max-width:170px;overflow:hidden;text-overflow:ellipsis}
@@ -5589,24 +5779,24 @@ ha-icon.arr{flex:none;display:flex;--mdc-icon-size:20px;opacity:.75;transition:t
     `;
 
     class ButtonCardDesignerEditor extends HTMLElement {
-      /* okno úprav karty v Home Assistantovi (hui-dialog-edit-card): editor vľavo, náhľad HA vpravo; šírku náhľadu nastavíme štýlom vloženým do toho okna */
+      /* card edit window in Home Assistant (hui-dialog-edit-card): editor on the left, HA preview on the right; the preview width is set by a style inserted into that window */
       _hostDlg() { let n = this; for (let i = 0; i < 40 && n; i++) { if (n.tagName === 'HUI-DIALOG-EDIT-CARD') return n; n = n.parentNode || n.host || null; } return null; }
       _prevMode() { let v = ''; try { v = localStorage.getItem('mcd-prev') || ''; } catch (e) { /* */ } return ['narrow', 'normal'].includes(v) ? v : 'narrow'; }
       _applyPrev() {
         const d = this._hostDlg(); if (d) this._pvDlg = d; if (this._pvBtn) this._pvBtn.style.display = d ? '' : 'none'; if (!d || !d.shadowRoot) return false;
         let st = d.shadowRoot.getElementById('mc-prev-style');
         const m = this._prevMode(), bg = this._thBgCss();
-        let css = m === 'normal' ? '' : '@media (min-width:1280px){.content > .element-editor{flex:2 1 0 !important}.content > .element-preview{flex:1 1 0 !important}}'; /* náhľad = 2/3 bežnej šírky (bežne polovica, teraz tretina) */
-        if (bg) css += '.content > .element-preview{background:' + bg + ' !important}'; /* podklad náhľadu podľa upravovanej témy */
+        let css = m === 'normal' ? '' : '@media (min-width:1280px){.content > .element-editor{flex:2 1 0 !important}.content > .element-preview{flex:1 1 0 !important}}'; /* preview = 2/3 of the usual width (normally half, now a third) */
+        if (bg) css += '.content > .element-preview{background:' + bg + ' !important}'; /* preview background by the theme being edited */
         if (!css) { if (st) st.remove(); return true; }
         if (!st) { st = document.createElement('style'); st.id = 'mc-prev-style'; d.shadowRoot.append(st); }
         if (st.textContent !== css) st.textContent = css;
         return true;
       }
-      /* podklad náhľadu pri upravovanej téme: z témy HA (premenná lovelace-background / primary-background-color), pre druhý režim z definície témy */
+      /* preview background for the theme being edited: from the HA theme (variable lovelace-background / primary-background-color), for the other mode from the theme definition */
       _thBgCss() {
         const F = this._full || this._cfg; if (!F || !F.theme_base) return '';
-        if (this._vbg) return this._vbg; /* vlastné pozadie pohľadu dashboardu (farba / obrázok) má prednosť pred témou */
+        if (this._vbg) return this._vbg; /* the own background of the dashboard view (color / image) takes precedence over the theme */
         const t = this._th || F.theme_base, hs = this._hass, th = hs && hs.themes;
         let v = '';
         try {
@@ -5620,8 +5810,8 @@ ha-icon.arr{flex:none;display:flex;--mdc-icon-size:20px;opacity:.75;transition:t
         if (!v || (typeof CSS !== 'undefined' && CSS.supports && !CSS.supports('background', v))) v = t === 'dark' ? '#111111' : '#fafafa';
         return v;
       }
-      /* plátno editora a náhľad HA dostanú podklad upravovanej témy (šachovnica priehľadnosti ostáva) */
-      /* pozadie pohľadu dashboardu, na ktorom karta leží (config dashboardu: view.background), sa načíta raz */
+      /* the editor canvas and the HA preview get the background of the theme being edited (the transparency checkerboard stays) */
+      /* the background of the dashboard view the card lies on (dashboard config: view.background) is loaded once */
       _loadViewBg() {
         if (this._vbgP || !this._hass || !this._hass.callWS || (this._vbgTry || 0) >= 3) return;
         this._vbgTry = (this._vbgTry || 0) + 1;
@@ -5634,7 +5824,7 @@ ha-icon.arr{flex:none;display:flex;--mdc-icon-size:20px;opacity:.75;transition:t
             let bg = v && v.background;
             if (bg && typeof bg === 'object') {
               let img = typeof bg.image === 'string' ? bg.image : (bg.image && (bg.image.media_content_id || bg.image.url)) || '';
-              /* nahraný obrázok (media-source://image_upload/…) sa musí vyhodnotiť na skutočnú adresu */
+              /* an uploaded image (media-source://image_upload/…) must be resolved to the real address */
               if (/^media-source:/.test(img)) { try { const r = await this._hass.callWS({ type: 'media_source/resolve_media', media_content_id: img }); img = (r && r.url) || ''; } catch (e) { img = ''; } }
               bg = img ? 'url("' + String(img).replace(/"/g, '') + '") ' + (bg.alignment || 'center') + ' / ' + (bg.size === 'auto' || !bg.size ? (bg.size === 'auto' ? 'auto' : 'cover') : bg.size) + ' ' + (bg.repeat || 'no-repeat') + (bg.attachment ? ' ' + bg.attachment : '') : '';
             }
@@ -5642,7 +5832,7 @@ ha-icon.arr{flex:none;display:flex;--mdc-icon-size:20px;opacity:.75;transition:t
             if (bg && typeof CSS !== 'undefined' && CSS.supports && CSS.supports('background', bg)) { this._vbg = bg; this._thPaint(); }
             else console.info('[magic-cards] view background: ' + (bg ? 'invalid value ' + bg : 'view ' + (vp || '0') + ' in the dashboard ' + (dash || '') + ' does not have it'));
           } catch (e) { console.warn('[magic-cards] view background did not load', e); }
-          this._vbgP = this._vbg ? this._vbgP : null; /* bez výsledku sa dá skúsiť znova */
+          this._vbgP = this._vbg ? this._vbgP : null; /* without a result it can be tried again */
         })();
       }
       _thPaint() {
@@ -5653,11 +5843,11 @@ ha-icon.arr{flex:none;display:flex;--mdc-icon-size:20px;opacity:.75;transition:t
         }
         this._applyPrev();
       }
-      /* v úzkom náhľade sa karta zmenší (zoom) tak, aby sa celá zmestila do šírky aj výšky náhľadu v pomere strán */
+      /* in a narrow preview the card is scaled down (zoom) so that it fits entirely into the preview width and height in the aspect ratio */
       _fitPrev() {
         const d = this._pvDlg || this._hostDlg(); const pv = d && d.shadowRoot && d.shadowRoot.querySelector('.content > .element-preview'); const inner = pv && pv.firstElementChild; if (!inner) return;
         const px = (v) => (typeof v === 'number' ? v : (/^\d+(\.\d+)?(px)?$/.test(String(v || '').trim()) ? parseFloat(v) : 0));
-        const W = px(this._full ? this._full.width : this._cfg.width), H = px(this._full ? this._full.height : this._cfg.height);
+        const W = this._layW() || px(this._full ? this._full.width : this._cfg.width), H = px(this._full ? this._full.height : this._cfg.height);
         let z = 1;
         if (this._prevMode() === 'narrow' && W) {
           const aw = pv.clientWidth - 24, ah = pv.clientHeight - 24;
@@ -5665,6 +5855,9 @@ ha-icon.arr{flex:none;display:flex;--mdc-icon-size:20px;opacity:.75;transition:t
           if (H && ah > 0) z = Math.min(z, ah / H);
           z = Math.max(0.2, Math.round(z * 100) / 100);
         }
+        /* editing a responsive layout: the preview card is as wide as the layout, so it also picks that layout itself */
+        const lw = this._layW(), sw = lw ? lw + 'px' : '';
+        if ((inner.style.width || '') !== sw || (inner.style.maxWidth || '') !== sw) { if (lw) { inner.style.width = sw; inner.style.maxWidth = sw; inner.style.marginRight = 'auto'; } else { inner.style.removeProperty('width'); inner.style.removeProperty('max-width'); inner.style.removeProperty('margin-right'); } }
         const cur = inner.style.zoom || '1';
         if (String(z) !== String(cur)) { if (z === 1) inner.style.removeProperty('zoom'); else inner.style.zoom = String(z); }
       }
@@ -5675,12 +5868,12 @@ ha-icon.arr{flex:none;display:flex;--mdc-icon-size:20px;opacity:.75;transition:t
         this.attachShadow({ mode: 'open' });
         this._cfg = normalize({}); this._sel = null; this._ms = new Set(); this._mode = 'card'; this._tab = 'layout';
         this._zoom = 1; this._grid = 1; this._asChild = false; this._pos = {}; this._st = '';
-        this._hist = null; this._view = 'main'; this._full = null;
+        this._hist = null; this._view = 'main'; this._lay = ''; this._full = null;
         try { this._dev = localStorage.getItem('mcd-dev') || ''; } catch (e) { this._dev = ''; }
         this.shadowRoot.addEventListener('keydown', numKey);
-        /* kliknutie na prepínač pohľadov v náhľade prepne upravovaný pohľad */
+        /* clicking the view switcher in the preview switches the view being edited */
         this.addEventListener('mc-view', (e) => { e.stopPropagation(); const p = e.detail && e.detail.page; if (p && p !== 'next' && p !== 'prev') this._setView(p); });
-        /* šablónovací pomocník je v externom súbore – načíta sa pri otvorení editora a potom sa editor prekreslí */
+        /* the template helper is in an external file – it is loaded when the editor is opened and then the editor is redrawn */
         if (!window.McdTemplateHelper && window.__mcdThLoad) {
           window.addEventListener('mcd-th-ready', () => { if (this._built) { try { this._build(); } catch (e) { /* */ } } }, { once: true });
           window.__mcdThLoad();
@@ -5694,7 +5887,7 @@ ha-icon.arr{flex:none;display:flex;--mdc-icon-size:20px;opacity:.75;transition:t
           else if (k === 'y' || (k === 'z' && e.shiftKey)) { e.preventDefault(); this._redo(); }
         });
       }
-      /* ── história zmien (Späť / Znova) ── */
+      /* ── change history (Undo / Redo) ── */
       _rec(force) {
         if (this._noHist) return;
         const s = JSON.stringify({ f: this._full || this._cfg, v: this._view });
@@ -5736,10 +5929,10 @@ ha-icon.arr{flex:none;display:flex;--mdc-icon-size:20px;opacity:.75;transition:t
       }
       set hass(hs) {
         const first = !this._hass; this._hass = hs;
-        if (this._thDlg && this._thDlg.element) this._thDlg.element.hass = hs; /* náhľad pomocníka sa mení naživo */
+        if (this._thDlg && this._thDlg.element) this._thDlg.element.hass = hs; /* the helper preview changes live */
         if (this._prev) this._prev.hass = hs;
         if (first || !this._dlEnt || !this._dlEnt.childElementCount || !this._dlTmr) this._fillEntities();
-        if (first) this._thPaint(); /* hass príde až po zostavení editora: načíta sa pozadie pohľadu */
+        if (first) this._thPaint(); /* hass arrives only after the editor is built: the view background is loaded */
       }
       _fillEntities() {
         if (!this._dlEnt) return;
@@ -5754,8 +5947,8 @@ ha-icon.arr{flex:none;display:flex;--mdc-icon-size:20px;opacity:.75;transition:t
         walk(this._cfg.objects, (o, list, i, parent) => { if (o.id === id) res = { o, list, i, parent }; });
         return res;
       }
-      _pcfg() { const c = clone(this._cfg); const eh = (l) => (l || []).forEach((k) => { if (k && k.edhide) k.hidden = true; if (k && k.children) eh(k.children); }); eh(c.objects); /* oko „len v editore“ */ const o = { __preview: this._st || this._cst || '' }; if (this._selOpen && this._find(this._selOpen)) o.__selopen = this._selOpen; if (!c.width) o.width = this._pw(); return Object.assign(c, o); }
-      /* nájde túto kartu na dashboarde (za oknom editora) a podľa jej skutočnej veľkosti nastaví veľkosť náhľadu */
+      _pcfg() { const c = clone(this._cfg); const eh = (l) => (l || []).forEach((k) => { if (k && k.edhide) k.hidden = true; if (k && k.children) eh(k.children); }); eh(c.objects); /* the "editor only" eye */ const o = { __preview: this._st || this._cst || '' }; if (this._selOpen && this._find(this._selOpen)) o.__selopen = this._selOpen; if (!c.width) o.width = this._pw(); return Object.assign(c, o); }
+      /* finds this card on the dashboard (behind the editor window) and sets the preview size by its real size */
       _measureReal() {
         const found = [], seen = new Set(), todo = [document];
         while (todo.length) {
@@ -5766,7 +5959,7 @@ ha-icon.arr{flex:none;display:flex;--mdc-icon-size:20px;opacity:.75;transition:t
             if (n.shadowRoot) todo.push(n.shadowRoot);
           }
         }
-        /* náhľad v dialógu editora HA (nie skutočná karta na dashboarde) sa preskakuje */
+        /* the preview in the HA editor dialog (not the real card on the dashboard) is skipped */
         const inDlg = (n) => { let x = n; while (x) { if (x.localName && /dialog|card-preview|card-editor/.test(x.localName)) return true; x = x.parentNode || x.host; } return false; };
         const vis = found.filter((n) => !inDlg(n)).map((n) => ({ n, r: n.getBoundingClientRect() })).filter((x) => x.r.width > 20 && x.r.height > 20);
         if (!vis.length) return 'I could not find the card on the dashboard (open the editor directly from the dashboard).';
@@ -5780,12 +5973,12 @@ ha-icon.arr{flex:none;display:flex;--mdc-icon-size:20px;opacity:.75;transition:t
         this._changed(); this._updateStage();
         return 'The real card has ' + w + ' × ' + hh + ' px' + (vis.length > 1 ? ' (found ' + vis.length + ' cards, I took the most similar)' : '') + (out.length ? '; preview set to: ' + out.join(', ') + '.' : '; both the card width and height are fixed, the preview does not change.');
       }
-      _pw() { const d = DEVICES.find((x) => x[0] === this._dev); return d && d[2] ? d[2] : num(this._cfg.preview_width, 360); }
+      _pw() { const d = DEVICES.find((x) => x[0] === this._dev); return d && d[2] ? d[2] : this._layW() || num(this._cfg.preview_width, 360); }
       _ph() { return num(this._cfg.preview_height, 200); }
-      /* rozmery karty na plátne (px): % šírka / výška sa počíta z rozmerov náhľadu */
+      /* card dimensions on the canvas (px): the % width / height is computed from the preview dimensions */
       _cw0() { const w = this._cfg.width; if (!w) return this._pw(); if (isRelDim(w)) { const m = /^\s*(-?\d+(?:\.\d+)?)\s*%/.exec(String(w)); return m ? this._pw() * parseFloat(m[1]) / 100 : this._pw(); } return num(w, 360); }
       _ch0() { const v = this._cfg.height; if (isRelDim(v)) { const m = /^\s*(-?\d+(?:\.\d+)?)\s*%/.exec(String(v)); return m ? this._ph() * parseFloat(m[1]) / 100 : this._ph(); } return num(v, 200); }
-      /* pohľad na objekt v režime stavu: čítanie = základ + úpravy stavu, zápis = len do úprav stavu */
+      /* view of an object in state mode: read = base + state changes, write = only into the state changes */
       _layer(o) {
         const st = this._st; if (!st || !o) return o;
         const peek = () => (o.states && o.states[st]) || null;
@@ -5795,7 +5988,7 @@ ha-icon.arr{flex:none;display:flex;--mdc-icon-size:20px;opacity:.75;transition:t
           if (ov.css && !Object.keys(ov.css).length) delete ov.css;
           if (!Object.keys(ov).length) { delete o.states[st]; if (!Object.keys(o.states).length) delete o.states; }
         };
-        const GEOK = []; /* poloha a veľkosť objektu aj karty sa ukladá zvlášť pre každý stav (rozdiel oproti základu) */
+        const GEOK = []; /* the position and size of the object and the card is stored separately for each state (the difference from the base) */
         const base = o.css || (o.css = {});
         const cssProxy = new Proxy({}, {
           get: (_, k) => { const x = peek(); const oc = x && x.css; return (oc && k in oc) ? oc[k] : base[k]; },
@@ -5820,17 +6013,17 @@ ha-icon.arr{flex:none;display:flex;--mdc-icon-size:20px;opacity:.75;transition:t
           deleteProperty: (t, k) => { if (TXT.includes(k)) { const x = peek(); if (x) { delete x[k]; clean(); } } else delete t[k]; return true; },
         });
       }
-      /* je v aktuálne zobrazenom stave zapnutý grid (stav môže rozloženie zmeniť) */
+      /* whether the grid is on in the currently shown state (a state can change the layout) */
       _gon() {
         const c = this._cfg, g = this._st && c.states && c.states[this._st] && c.states[this._st].grid;
         if (g) return !g.off && Array.isArray(g.areas) && g.areas.some((r) => String(r).trim());
         return gridOn(c);
       }
       get _o() { const f = this._sel && this._find(this._sel); return f ? f.o : null; }
-      /* poloha a veľkosť objektu je jedna pre všetky stavy: keď sa zmení základ, zrušia sa staršie úpravy polohy v stavoch (objekt sa vždy zobrazí tam, kam ho dáš) */
+      /* the position and size of an object is one for all states: when the base changes, older position changes in states are cancelled (the object always appears where you put it) */
       _geoSnap() { const m = {}; walk(this._cfg.objects, (o) => { const c = o.css || {}; m[o.id] = [c.left, c.top, c.width, c.height, c.right, c.bottom].join('|'); }); this._geo = m; }
       _geoSync() {
-        return; /* poloha v stavoch sa už neruší, každý stav si pamätá vlastnú */
+        return; /* positions in states are no longer cancelled, each state remembers its own */
         if (!this._geo) return;
         const GEO = ['left', 'top', 'width', 'height', 'right', 'bottom'];
         walk(this._cfg.objects, (o) => {
@@ -5848,21 +6041,35 @@ ha-icon.arr{flex:none;display:flex;--mdc-icon-size:20px;opacity:.75;transition:t
         this._rec();
         this.dispatchEvent(new CustomEvent('config-changed', { detail: { config: clone(this._full) }, bubbles: true, composed: true }));
       }
-      /* ── pohľady: editor upravuje vždy jeden pohľad (this._cfg = výrez z celej konfigurácie this._full) ── */
+      /* ── views: the editor always edits one view (this._cfg = a cut-out of the whole configuration this._full) ── */
       _project() {
-        const f0 = this._full || normalize({});
-        const f = f0.theme_base ? thEff(f0, this._th || f0.theme_base) : f0; /* upravovaná téma */
+        const f00 = this._full || normalize({});
+        const f0 = Object.assign({}, f00); delete f0.layouts; /* the layouts are kept aside; the editor works on one layout applied to the card */
+        let f = f0.theme_base ? thEff(f0, this._th || f0.theme_base) : f0; /* theme being edited */
+        if (this._lay) { const L = (f00.layouts || []).find((l) => l.id === this._lay); if (L) f = layApply(f, L); else this._lay = ''; }
         if (window.__mcEditView !== this._view) { window.__mcEditView = this._view; window.dispatchEvent(new CustomEvent('mc-edit-view', { detail: this._view })); }
         this._cfg = normalize(projectView(f, this._view));
         const xs = []; if (hasViews(f)) f.objects.forEach((o) => { if (!inView(o, this._view)) walk([o], (x) => xs.push(x.id)); });
         Object.defineProperty(this._cfg, '__xids', { value: xs, enumerable: false, configurable: true, writable: true });
         if (this._sel && !this._find(this._sel)) this._sel = null;
       }
-      /* celá konfigurácia po zapísaní úprav aktuálneho pohľadu a témy: základná téma celá, druhá téma ako rozdiel oproti nej */
+      /* the whole configuration after writing the changes of the current view and theme: the base theme complete, the other theme as a difference from it */
       _mergedFull() {
-        const F = this._full || this._cfg, b = F.theme_base, t = b ? (this._th || b) : '';
-        const eff = t ? thEff(F, t) : thStrip(F);
-        const merged = normalize(mergeView(eff, this._cfg, this._view));
+        const F0 = this._full || this._cfg, Ls = F0.layouts ? clone(F0.layouts) : null, F = Object.assign({}, F0); delete F.layouts;
+        const b = F.theme_base, t = b ? (this._th || b) : '';
+        const eff0 = t ? thEff(F, t) : thStrip(F);
+        const L0 = this._lay && Ls ? Ls.find((l) => l.id === this._lay) : null;
+        const eff = L0 ? layApply(eff0, L0) : eff0;
+        let merged = normalize(mergeView(eff, this._cfg, this._view));
+        if (L0) {
+          const sp = laySplit(eff0, merged, L0, !hasViews(F) || this._view === 'main');
+          merged = normalize(sp.base); Ls[Ls.findIndex((l) => l.id === this._lay)] = sp.layout;
+        }
+        const out = this._mergedTh(F, merged, b, t);
+        if (Ls) out.layouts = Ls;
+        return out;
+      }
+      _mergedTh(F, merged, b, t) {
         if (!b) return merged;
         if (t === b) {
           const out = Object.assign(merged, { theme_base: b, themes: clone(F.themes || {}) }), ot = b === 'dark' ? 'light' : 'dark';
@@ -5876,7 +6083,7 @@ ha-icon.arr{flex:none;display:flex;--mdc-icon-size:20px;opacity:.75;transition:t
         th[t] = d === undefined ? {} : d;
         return Object.assign(normalize(master), { theme_base: b, themes: th });
       }
-      /* ── témy: svetlá a tmavá ── */
+      /* ── themes: light and dark ── */
       _thSet(t) {
         this._th = t || '';
         if ((window.__mcEditTheme || '') !== (t || '')) { window.__mcEditTheme = t || ''; window.dispatchEvent(new CustomEvent('mc-edit-theme', { detail: t || '' })); }
@@ -5890,7 +6097,7 @@ ha-icon.arr{flex:none;display:flex;--mdc-icon-size:20px;opacity:.75;transition:t
       _addTheme(t) {
         const F = this._mergedFull(), other = t === 'dark' ? 'light' : 'dark';
         if (!F.theme_base) {
-          /* karta s obsahom sa stane druhou témou (tmavou/svetlou) a nová téma začína ako jej kópia; prázdne plátno: vytvára sa zvolená téma */
+          /* a card with content becomes the other theme (dark / light) and the new theme starts as its copy; empty canvas: the chosen theme is created */
           if ((F.objects || []).length) { F.theme_base = other; F.themes = { [t]: {} }; } else { F.theme_base = t; F.themes = {}; }
         } else { F.themes = F.themes || {}; if (t !== F.theme_base && !F.themes[t]) F.themes[t] = {}; }
         this._full = F; this._thSet(t);
@@ -5904,6 +6111,53 @@ ha-icon.arr{flex:none;display:flex;--mdc-icon-size:20px;opacity:.75;transition:t
         this._full = Object.assign(normalize(keep), { theme_base: other, themes: {} });
         this._thSet(other);
         this._project(); this._geoSnap(); this._emit(); this._build();
+      }
+      /* ── responsive layouts: the card geometry (grid / positions) for narrower cards ── */
+      _layList() { const F = this._full || this._cfg; return Array.isArray(F.layouts) ? F.layouts : []; }
+      _layW() { const L = this._lay ? this._layList().find((l) => l.id === this._lay) : null; return L && layMax(L) ? layMax(L) : 0; }
+      _setLay(id) {
+        id = id || ''; if (id === (this._lay || '')) return;
+        this._full = this._mergedFull(); this._lay = id;
+        this._project(); this._geoSnap(); this._build(); this._updateStage();
+      }
+      _addLay() {
+        const F = this._mergedFull(), L = Array.isArray(F.layouts) ? F.layouts : [];
+        let n = 1; while (L.some((l) => l.id === 'lay_' + n)) n++;
+        const ws = L.map(layMax).filter((x) => x), w = ws.length ? Math.max(200, Math.min(...ws) - 120) : 480;
+        F.layouts = [...L, { id: 'lay_' + n, name: 'Layout ' + n, max_width: w }];
+        this._full = F; this._lay = 'lay_' + n;
+        this._project(); this._geoSnap(); this._emit(); this._build(); this._updateStage();
+      }
+      _delLay(id) {
+        id = id || this._lay;
+        if (!id || !confirm('Remove this layout? The card will use the other layouts / the default one at these widths.')) return;
+        const F = this._mergedFull(); F.layouts = (F.layouts || []).filter((l) => l.id !== id); if (!F.layouts.length) delete F.layouts;
+        this._full = F; if (this._lay === id) this._lay = '';
+        this._project(); this._geoSnap(); this._emit(); this._build(); this._updateStage();
+      }
+      _layBar() {
+        if (this._mode === 'yaml' || this._st) return null;
+        const L = this._layList(), cur = this._lay || '';
+        const sorted = [...L].sort((a, b) => layMax(b) - layMax(a));
+        const btn = (id, label, tip) => h('button', { class: 'mode ind' + (cur === id ? ' on' : ''), style: 'flex:1', title: tip, onclick: () => this._setLay(id) }, label);
+        const items = [btn('', 'Default', 'The base layout – used when the card is wider than all other layouts')];
+        sorted.forEach((l) => {
+          const del = h('ha-icon', { icon: 'mdi:delete', title: 'Remove this layout', style: '--mdc-icon-size:18px;margin-left:auto;opacity:.6;cursor:pointer;flex:0 0 auto' });
+          del.addEventListener('click', (e) => { e.stopPropagation(); this._delLay(l.id); });
+          items.push(h('button', { class: 'mode ind' + (cur === l.id ? ' on' : ''), style: 'flex:1;display:flex;align-items:center;gap:6px', title: 'Layout for cards up to ' + layMax(l) + ' px wide' + ((l.grid || l.objects) ? ' (has its own changes)' : ''), onclick: () => this._setLay(l.id) },
+            h('span', {}, '≤ ' + layMax(l) + ' px' + (l.name && !/^Layout \d+$/.test(l.name) ? ' · ' + l.name : '')), del));
+        });
+        const add = h('button', { class: 'mode ind', title: 'Adds a layout for narrower cards (e.g. a phone). It starts as a copy of the default one; only the grid and the positions of objects you change are stored in it.', onclick: () => this._addLay() }, h('ha-icon', { icon: 'mdi:plus' }), 'Add layout');
+        let ed = null;
+        const cl = cur ? L.find((l) => l.id === cur) : null;
+        if (cl) {
+          const w = h('input', { type: 'number', min: 100, style: 'width:70px', value: layMax(cl) || '', title: 'The layout is used when the card is at most this wide (px). The smallest matching one wins.' });
+          w.addEventListener('change', () => { const v = parseFloat(w.value); if (v >= 100) { cl.max_width = v; this._full = this._mergedFull(); const F = this._full; const x = (F.layouts || []).find((q) => q.id === cur); if (x) x.max_width = v; this._emit(); this._build(); this._updateStage(); } });
+          ed = h('div', { class: 'inl', style: 'gap:4px;margin-top:4px;align-items:center;max-width:166px' }, h('span', { class: 'hint' }, 'max width'), w, h('span', { class: 'hint' }, 'px'));
+        }
+        const tip = 'You are editing this layout: grid mode, the grid (window) and the positions / sizes of objects are saved only in it, together with the look of the objects (sizes, fonts, colors, thickness…). Entities, actions, names and the list of objects are shared.';
+        const q = h('ha-icon', { icon: 'mdi:help-circle-outline', title: tip, style: '--mdc-icon-size:16px;opacity:.6;cursor:help;flex:0 0 auto' });
+        return h('div', { class: 'modes' }, h('span', { class: 'hint ind', style: 'display:flex;align-items:center;gap:4px' }, 'CARD LAYOUT', cl ? q : null), ...items, add, ed);
       }
       _thIndep() { try { return localStorage.getItem('mcThIndep') !== '0'; } catch (e) { return true; } }
       _thBar() {
@@ -5957,7 +6211,7 @@ ha-icon.arr{flex:none;display:flex;--mdc-icon-size:20px;opacity:.75;transition:t
       _moveView(id, d) {
         const vs = this._cfg.views; if (!vs) return;
         const i = vs.findIndex((v) => v.id === id), j = i + d;
-        if (i < 1 || j < 1 || j >= vs.length) return; /* hlavný pohľad ostáva prvý */
+        if (i < 1 || j < 1 || j >= vs.length) return; /* the main view stays first */
         [vs[i], vs[j]] = [vs[j], vs[i]]; this._changed(); this._build();
       }
       _viewBar() {
@@ -6004,18 +6258,18 @@ ha-icon.arr{flex:none;display:flex;--mdc-icon-size:20px;opacity:.75;transition:t
         if (this._raf) return;
         this._raf = requestAnimationFrame(() => { this._raf = 0; if (this._fitAll()) { this._emit(); this._renderOverlay && this._renderOverlay(); } this._updateStage(); });
       }
-      /* rámik objektu Slider (oblúk so zadaným polomerom) sa prispôsobí obvodu oblúka; stred kruhu zostane na rovnakom mieste plátna */
-      /* prispôsobí rámik objektu oblúku (stred kruhu ostane tam, kde je oblúk nakreslený):
-       * so zadaným polomerom rámik presne obalí oblúk, bez polomeru sa z rámika spraví štvorec, do ktorého sa kruh vojde */
+      /* the box of a Slider object (an arc with a set radius) adapts to the arc perimeter; the circle center stays at the same place on the canvas */
+      /* adapts the object box to the arc (the circle center stays where the arc is drawn):
+       * with a set radius the box wraps the arc exactly, without a radius the box is made a square that the circle fits into */
       _boxForArc(o) {
         const s = o.slider || {}, css = o.css = o.css || {};
         const px = (v) => { const m = /^\s*(-?\d+(?:\.\d+)?)(?:px)?\s*$/.exec(String(v == null ? '' : v)); return m ? +m[1] : null; };
         const n = (v, d) => { const x = parseFloat(v); return isNaN(x) ? d : x; };
         const r2 = (x) => Math.round(x * 100) / 100;
         let L = px(css.left), T = px(css.top), W = px(css.width), H = px(css.height);
-        if ((css.width != null && css.width !== '' && W === null) || (css.height != null && css.height !== '' && H === null)) return; /* rozmery v % / calc – neprepočítavať */
+        if ((css.width != null && css.width !== '' && W === null) || (css.height != null && css.height !== '' && H === null)) return; /* dimensions in % / calc – do not recalculate */
         if (L === null) L = 0; if (T === null) T = 0; if (W === null) W = 200; if (H === null) H = 200;
-        const cx = L + W / 2 + n(s.arcDx, 0), cy = T + H / 2 + n(s.arcDy, 0); /* stred kruhu na plátne */
+        const cx = L + W / 2 + n(s.arcDx, 0), cy = T + H / 2 + n(s.arcDy, 0); /* circle center on the canvas */
         const R = parseFloat(s.arcRadius);
         const sw = Math.max(1, n(s.arcWidth, 12)), hi = !!s.thumbIcon, tw = parseFloat(s.thumbW) || (hi ? 28 : 22), th = parseFloat(s.thumbH) || (hi ? 28 : 22);
         const ext = Math.max(sw / 2, Math.max(tw, th) / 2), tk = tickExt(s);
@@ -6031,7 +6285,7 @@ ha-icon.arr{flex:none;display:flex;--mdc-icon-size:20px;opacity:.75;transition:t
           const side = Math.round(Math.min(220, Math.max(60, W, H)));
           w = hh = side; nl = Math.round(cx - side / 2); nt = Math.round(cy - side / 2);
         }
-        /* vnorené objekty zostanú na rovnakom mieste plátna */
+        /* nested objects stay at the same place on the canvas */
         const oL = px(css.left), oT = px(css.top);
         (o.children || []).forEach((k) => {
           if (!k || !k.css || oL === null || oT === null) return;
@@ -6046,7 +6300,7 @@ ha-icon.arr{flex:none;display:flex;--mdc-icon-size:20px;opacity:.75;transition:t
         this._syncPos();
       }
       _fitArc(o) {
-        return false; /* rámik objektu sa už nemení podľa oblúka – stred sa posúva v rámci rámika (polia „Stred X / Y“) */
+        return false; /* the object box no longer changes by the arc – the center moves within the box ("Center X / Y" fields) */
         if (this._st) return false;
         const s = o.slider || {}; if (s.shape !== 'arc') return false;
         const R = parseFloat(s.arcRadius); if (!(R > 0)) return false;
@@ -6065,7 +6319,7 @@ ha-icon.arr{flex:none;display:flex;--mdc-icon-size:20px;opacity:.75;transition:t
         const nl = Math.round(cx + b.x0), nt = Math.round(cy + b.y0);
         const r1 = (x) => Math.round(x * 100) / 100, dx = r1(cx - nl - w / 2), dy = r1(cy - nt - hh / 2);
         if (nl === L && nt === T && w === W && hh === H && Math.abs(dx - n(s.arcDx, 0)) < 0.011 && Math.abs(dy - n(s.arcDy, 0)) < 0.011) return false;
-        /* vnorené objekty zostanú na rovnakom mieste plátna (ich poloha je od ľavého horného rohu rodiča) */
+        /* nested objects stay at the same place on the canvas (their position is from the top-left corner of the parent) */
         (o.children || []).forEach((k) => {
           if (!k || !k.css) return;
           const kl = px(k.css.left), kt = px(k.css.top);
@@ -6080,7 +6334,7 @@ ha-icon.arr{flex:none;display:flex;--mdc-icon-size:20px;opacity:.75;transition:t
         this._syncPos();
         return true;
       }
-      /* oblúky so zadaným polomerom: rámik objektu vždy sedí na obvode oblúka (aj po zmene veľkosti objektu ťahaním) */
+      /* arcs with a set radius: the object box always sits on the arc perimeter (also after resizing the object by dragging) */
       _fitAll() {
         let ch = false;
         const walk = (list) => (list || []).forEach((o) => { if (o.kind === 'slider' && this._fitArc(o)) ch = true; walk(o.children); });
@@ -6093,20 +6347,20 @@ ha-icon.arr{flex:none;display:flex;--mdc-icon-size:20px;opacity:.75;transition:t
         this._changed();
       }
 
-      /* ── akcie nad objektmi ── */
+      /* ── actions on objects ── */
       _add(kind, preset) {
         if (this._st) return;
         const o = newObj(this._cfg, kind, preset);
-        if (this._pk) delete this._pk[o.id]; /* nový objekt začína s čistým výberom nastavení (id sa môže opakovať) */
+        if (this._pk) delete this._pk[o.id]; /* a new object starts with a clean settings selection (the id may repeat) */
         const parent = this._asChild && this._o;
         if (parent) { parent.children = parent.children || []; parent.children.push(o); if (parent.kind === 'group' && (parent.group || {}).dir !== 'free') { delete o.css.left; delete o.css.top; } } else {
           this._cfg.objects.push(o);
-          /* v gride sa nový objekt nevkladá do mriežky (nepridáva riadok) – leží voľne nad gridom na absolútnej pozícii; do bunky ho zaradíš v jeho nastaveniach */
+          /* in a grid a new object is not placed into the grid (no row is added) – it lies freely above the grid at an absolute position; you assign it to a cell in its settings */
           if (gridOn(this._cfg)) { o.abs = true; if (o.css.left == null && o.css.right == null) o.css.left = '10px'; if (o.css.top == null && o.css.bottom == null) o.css.top = '10px'; }
         }
         this._sel = o.id; this._emit(); this._build();
       }
-      /* objekt vložený do karty s gridom (nový, kópia, vložený) nejde do mriežky – leží voľne nad gridom */
+      /* an object inserted into a card with a grid (new, copy, pasted) does not go into the grid – it lies freely above the grid */
       _absNew(c) { c.abs = true; c.css = c.css || {}; if (c.css.left == null && c.css.right == null) c.css.left = '10px'; if (c.css.top == null && c.css.bottom == null) c.css.top = '10px'; }
       _isLocked(id) {
         let r = false;
@@ -6143,13 +6397,13 @@ ha-icon.arr{flex:none;display:flex;--mdc-icon-size:20px;opacity:.75;transition:t
         if (gridOn(this._cfg) && !f.parent) this._absNew(c);
         this._emit(); this._build();
       }
-      /* schránka vrstiev: kópia objektu (so všetkými deťmi a stavmi) sa dá vložiť do inej vrstvy, na hlavnú úroveň aj do inej karty */
+      /* layer clipboard: a copy of an object (with all children and states) can be pasted into another layer, to the top level and into another card */
       _copy(id) {
         const set = this._ms, ids = !id && set.size > 1 ? [...set].filter((x) => this._find(x) && !this._hasSelAncestor(x, set)) : [id || this._sel];
         const items = ids.map((x) => x && this._find(x)).filter(Boolean).map((f) => { const c = clone(f.o); walk([c], (y) => { delete y.locked; }); return { o: c, parent: f.parent ? f.parent.id : null, id: f.o.id }; });
         if (!items.length) return;
         CLIP = { o: items[0].o, parent: items[0].parent, items };
-        try { localStorage.setItem('bcd-clip', JSON.stringify(CLIP)); } catch (e) { /* bez úložiska */ }
+        try { localStorage.setItem('bcd-clip', JSON.stringify(CLIP)); } catch (e) { /* no storage */ }
         this._renderSide();
       }
       _clip() {
@@ -6157,7 +6411,7 @@ ha-icon.arr{flex:none;display:flex;--mdc-icon-size:20px;opacity:.75;transition:t
         try { const j = JSON.parse(localStorage.getItem('bcd-clip') || 'null'); if (j && j.o && j.o.kind) CLIP = j; } catch (e) { /* */ }
         return CLIP;
       }
-      /* mode: 'child' = do vrstvy id, 'root' = na hlavnú úroveň, 'after' = vedľa vrstvy id (do rovnakého rodiča) */
+      /* mode: 'child' = into layer id, 'root' = to the top level, 'after' = next to layer id (into the same parent) */
       _paste(mode, id) {
         if (this._st) return;
         const k = this._clip(); if (!k) return;
@@ -6170,14 +6424,14 @@ ha-icon.arr{flex:none;display:flex;--mdc-icon-size:20px;opacity:.75;transition:t
           else { if (f.parent && this._isLocked(f.parent.id)) return; list0 = f.list; parent0 = f.parent; at0 = f.i + 1; }
         }
         const made = [], its = k.items || [k];
-        /* viac vrstiev naraz: každá kópia ide hneď za svoj originál (do rovnakého rodiča), aby sa nepresunula do cudzej skupiny */
+        /* multiple layers at once: each copy goes right after its original (into the same parent) so that it does not move into a foreign group */
         const home = mode === 'after' && its.length > 1 && its.every((it) => it.id && this._find(it.id)) ? its.map((it) => this._find(it.id)) : null;
         its.forEach((it, ix) => {
           let list = list0, parent = parent0, at = at0;
           if (home) { const hf = home[ix]; list = hf.list; parent = hf.parent; at = list.indexOf(hf.o) + 1; }
           const pid = parent ? parent.id : null;
           const c = clone(it.o); this._reid(c);
-          if (pid === it.parent) c.name = (c.name || '') + ' (copy)'; /* kópia ostáva presne na tom istom mieste */
+          if (pid === it.parent) c.name = (c.name || '') + ' (copy)'; /* the copy stays exactly in the same place */
           if (parent && parent.kind === 'group' && (parent.group || {}).dir !== 'free' && c.css) { delete c.css.left; delete c.css.top; }
           if (at < 0) list.push(c); else if (home) list.splice(at, 0, c); else list.splice(at0++, 0, c);
           if (!parent && gridOn(this._cfg)) this._absNew(c);
@@ -6186,8 +6440,8 @@ ha-icon.arr{flex:none;display:flex;--mdc-icon-size:20px;opacity:.75;transition:t
         this._emit(); this._build(); if (made.length > 1) this._setMulti(made); else this._select(made[0]);
         try { this._cw.focus({ preventScroll: true }); } catch (er) { /* */ }
       }
-      /* zbalené skupiny v zozname vrstiev (len v editore); vybraný objekt vo vnútri zbalenej skupiny ju rozbalí */
-      /* ťahanie vrstvy v zozname myšou (pointer udalosti, funguje aj pri prekreslení zoznamu počas ťahania) */
+      /* collapsed groups in the layer list (editor only); a selected object inside a collapsed group expands it */
+      /* dragging a layer in the list with the mouse (pointer events, works also when the list is redrawn during the drag) */
       _treeDrag(e0, id, tree) {
         if (e0.button !== 0 || !e0.isPrimary) return;
         const x0 = e0.clientX, y0 = e0.clientY; let on = false, hit = null;
@@ -6216,11 +6470,11 @@ ha-icon.arr{flex:none;display:flex;--mdc-icon-size:20px;opacity:.75;transition:t
           clear();
           try { this._cw.focus({ preventScroll: true }); } catch (er) { /* */ }
           if (!on) return;
-          const kill = (ev) => { ev.stopPropagation(); ev.preventDefault(); }; /* po ťahaní nevyber riadok klikom */
+          const kill = (ev) => { ev.stopPropagation(); ev.preventDefault(); }; /* after a drag do not select the row by a click */
           tree.addEventListener('click', kill, true); setTimeout(() => tree.removeEventListener('click', kill, true), 0);
           if (!hit) return;
           const tf = this._find(hit.tid);
-          if (hit.ctrl && tf && tf.o.kind !== 'group') { /* Ctrl + položenie na obyčajný objekt: oba sa zabalia do novej skupiny */
+          if (hit.ctrl && tf && tf.o.kind !== 'group') { /* Ctrl + drop onto an ordinary object: both are wrapped in a new group */
             this._moveObj(id, hit.tid, 'above'); const f1 = this._find(id), f2 = this._find(hit.tid);
             if (f1 && f2 && f1.list === f2.list) { this._setMulti([id, hit.tid]); this._groupMulti(); }
           } else this._moveObj(id, hit.tid, hit.z);
@@ -6234,11 +6488,11 @@ ha-icon.arr{flex:none;display:flex;--mdc-icon-size:20px;opacity:.75;transition:t
         return ch;
       }
       _countDesc(o) { let n = 0; (o.children || []).forEach((c) => { n += 1 + this._countDesc(c); }); return n; }
-      /* presun vrstvy myšou: where = 'above' (vizuálne nad cieľom) | 'below' | 'inside' (do skupiny) */
+      /* moving a layer with the mouse: where = 'above' (visually above the target) | 'below' | 'inside' (into a group) */
       _moveObj(srcId, tgtId, where) {
         if (this._st || srcId === tgtId) return;
         const f = this._find(srcId), t = this._find(tgtId); if (!f || !t) return;
-        let anc = t; while (anc) { if (anc.o.id === srcId) return; anc = anc.parent ? this._find(anc.parent.id) : null; } /* nie do vlastného potomka */
+        let anc = t; while (anc) { if (anc.o.id === srcId) return; anc = anc.parent ? this._find(anc.parent.id) : null; } /* not into its own descendant */
         if (this._isLocked(srcId)) return;
         const destParent = where === 'inside' ? t.o : t.parent;
         if (destParent && (this._isLocked(destParent.id) || (where === 'inside' && destParent.kind !== 'group'))) return;
@@ -6281,7 +6535,7 @@ ha-icon.arr{flex:none;display:flex;--mdc-icon-size:20px;opacity:.75;transition:t
         this._selBtns.push(b);
         return b;
       }
-      /* zapamätá posun stránky, všetkých rolovacích rodičov a zoznamu vrstiev – po prekreslení sa vráti, aby okno „neskákalo“ nahor */
+      /* remembers the page scroll, all scrolling parents and the layer list – restored after a redraw so that the window does not "jump" up */
       _scrollSave() {
         const els = [];
         let n = this;
@@ -6304,11 +6558,11 @@ ha-icon.arr{flex:none;display:flex;--mdc-icon-size:20px;opacity:.75;transition:t
         const has = !!this._o && !this._st;
         (this._selBtns || []).forEach((b) => { b.classList.toggle('dim', !has); });
       }
-      /* zmena hlavného výberu odznačí aj viacnásobný výber (okrem prípadov, keď ho nastavujeme sami) */
+      /* a change of the main selection also clears the multiple selection (except when we set it ourselves) */
       get _sel() { return this.__sel; }
       set _sel(v) { this.__sel = v; if (!this.__keepMs) this._ms = new Set(); }
       _select(id, add) {
-        if (add && id) { /* Shift / Ctrl + klik: pridá alebo odoberie objekt z výberu */
+        if (add && id) { /* Shift / Ctrl + click: adds or removes an object from the selection */
           const cur = new Set(this._ms.size ? this._ms : (this._sel ? [this._sel] : []));
           if (cur.has(id)) cur.delete(id); else cur.add(id);
           this._setMulti([...cur], id); return;
@@ -6317,7 +6571,7 @@ ha-icon.arr{flex:none;display:flex;--mdc-icon-size:20px;opacity:.75;transition:t
         if (this._sel === id && !this._ms.size && !expd) return;
         this._ms = new Set(); this._sel = id; this._renderOverlay(); this._renderSide(); this._updateToolbar();
       }
-      /* výber viacerých objektov naraz (ids = zoznam id, prim = posledne vybraný) */
+      /* selecting multiple objects at once (ids = list of ids, prim = the last selected) */
       _setMulti(ids, prim) {
         ids = ids.filter((x) => this._find(x));
         if (ids.length > 1) { this.__keepMs = true; this._sel = ids.includes(prim) ? prim : ids[ids.length - 1]; this.__keepMs = false; this._ms = new Set(ids); }
@@ -6331,7 +6585,7 @@ ha-icon.arr{flex:none;display:flex;--mdc-icon-size:20px;opacity:.75;transition:t
         this._ms = alive.length > 1 ? new Set(alive) : new Set();
         if (alive.length === 1) this._sel = alive[0];
       }
-      /* nadradené objekty vybraných sa pri spoločnom posúvaní nepočítajú dvakrát */
+      /* parents of the selected objects are not counted twice when moving together */
       _hasSelAncestor(id, set) {
         let f = this._find(id);
         while (f && f.parent) { if (set.has(f.parent.id)) return true; f = this._find(f.parent.id); }
@@ -6339,10 +6593,10 @@ ha-icon.arr{flex:none;display:flex;--mdc-icon-size:20px;opacity:.75;transition:t
       }
       _multiTargets() {
         const set = this._ms;
-        return [...set].map((id) => this._find(id)).filter((f) => f && !this._isLocked(f.o.id) && !(this._gon() && !f.parent && !f.o.abs) && !this._hasSelAncestor(f.o.id, set)).map((f) => this._layer(f.o)); /* v stave karty sa zapisuje len rozdiel oproti základu */
+        return [...set].map((id) => this._find(id)).filter((f) => f && !this._isLocked(f.o.id) && !(this._gon() && !f.parent && !f.o.abs) && !this._hasSelAncestor(f.o.id, set)).map((f) => this._layer(f.o)); /* in a card state only the difference from the base is written */
       }
 
-      /* ── polia ── */
+      /* ── fields ── */
       _row(label, ...nodes) { return h('div', { class: 'f' }, label ? h('label', {}, label) : null, ...nodes); }
       _txt(label, get, set, o = {}) {
         const i = h('input', { type: 'text', value: get() == null ? '' : get(), placeholder: o.ph || '', list: o.list });
@@ -6357,7 +6611,7 @@ ha-icon.arr{flex:none;display:flex;--mdc-icon-size:20px;opacity:.75;transition:t
         const numeric = o.spin || (NUM_RE.test(i.value) && i.value !== '') || (i.value === '' && NUM_RE.test(i.placeholder));
         return this._row(label, numeric ? spin(i, o.unit, o.step) : i, o.hint ? h('div', { class: 'hint' }, o.hint) : null);
       }
-      /* prechod (transition) ako výberové polia: druh · vlastnosť · trvanie v ms · priebeh; zložitejší zápis ostáva ako vlastný text */
+      /* transition as select fields: kind · property · duration in ms · easing; a more complex notation stays as custom text */
       _trEd(obj) {
         const PR = [['all', 'all (all)'], ['opacity', 'opacity'], ['background', 'background'], ['background-color', 'background color'], ['color', 'color'], ['border-color', 'border color'], ['box-shadow', 'shadow (box-shadow)'], ['text-shadow', 'text shadow'], ['transform', 'transform (rotate, scale)'], ['filter', 'filter'], ['border-radius', 'corner radius']];
         const TM = [['ease', 'ease (smooth)'], ['linear', 'linear (uniform)'], ['ease-in', 'ease-in (slow start)'], ['ease-out', 'ease-out (slow end)'], ['ease-in-out', 'ease-in-out (slow start and end)'], ['cubic-bezier(0.34,1.56,0.64,1)', 'bounce (slight overshoot)'], ['step-start', 'jump at the start'], ['step-end', 'jump at the end']];
@@ -6381,10 +6635,16 @@ ha-icon.arr{flex:none;display:flex;--mdc-icon-size:20px;opacity:.75;transition:t
         show();
         return h('div', {}, sMode, grp, rawIn);
       }
+      /* Right / Bottom anchor: setting one clears the opposite side (left / top), so the object really sticks to the edge */
+      _anchorTxt(label, obj, prop, opp) {
+        const row = this._cssTxt(label, obj, prop, { px: true, ph: 'auto', nohint: true }), i = row.querySelector('input');
+        if (i) i.addEventListener('input', () => { if (i.value.trim() !== '' && obj.css[opp] !== undefined && obj.css[opp] !== '') { this._setCss(obj, opp, ''); if (this._pos[opp]) this._pos[opp].value = ''; } });
+        return row;
+      }
       _cssTxt(label, obj, prop, o = {}) {
         if (/^(color|background-color|border-color|border-(top|bottom|left|right)-color|outline-color|fill|stroke|caret-color|accent-color|text-decoration-color|column-rule-color)$/.test(prop)) return this._cssColor(label, obj, prop);
         if (prop === 'transition') return this._row(label, this._trEd(obj), o.hint ? h('div', { class: 'hint' }, o.hint) : null);
-        if (prop === 'opacity') { /* priehľadnosť = posuvník 0 – 100 % */
+        if (prop === 'opacity') { /* opacity = slider 0 – 100 % */
           const cur = parseFloat(obj.css.opacity), v0 = isNaN(cur) ? 1 : Math.min(1, Math.max(0, cur));
           const rg = h('input', { type: 'range', min: 0, max: 100, step: 1, value: Math.round(v0 * 100), style: 'flex:1;min-width:0' });
           const pc = h('span', { class: 'hint', style: 'min-width:42px;text-align:right' }, Math.round(v0 * 100) + ' %');
@@ -6508,7 +6768,7 @@ ha-icon.arr{flex:none;display:flex;--mdc-icon-size:20px;opacity:.75;transition:t
         wrap.append(helpHint('background'));
         return wrap;
       }
-      /* okraj: šírka + štýl + farba (rovnaký vzhľad všade), prevezme aj skrátený zápis „border“ */
+      /* border: width + style + color (the same look everywhere), also takes over the shorthand "border" */
       _border(o) {
         const c = o.css;
         const wsplit = (s) => { const out = []; let d = 0, cur = ''; for (const ch of String(s)) { if (ch === '(') d++; if (ch === ')') d--; if (/\s/.test(ch) && d === 0) { if (cur) out.push(cur); cur = ''; } else cur += ch; } if (cur) out.push(cur); return out; };
@@ -6593,7 +6853,7 @@ ha-icon.arr{flex:none;display:flex;--mdc-icon-size:20px;opacity:.75;transition:t
         c.addEventListener('change', () => set(c.checked));
         return h('div', { class: 'f chk' }, c, h('label', {}, label));
       }
-      /* tlačidlo „Pomocník s podmienkou“ pre polia, kde šablóna vracia platí / neplatí; spec() vráti uloženú skladačku (alebo undefined), raw = len telo funkcie bez [[[ ]]] */
+      /* "Condition helper" button for fields where a template returns true / false; spec() returns the saved building blocks (or undefined), raw = only the function body without [[[ ]]] */
       _thCond(ent, spec, raw, apply) {
         const TH = window.McdTemplateHelper; if (!TH) return null;
         return h('div', { style: 'margin:0 0 8px' }, h('button', { class: 'tb', title: 'Build the condition (true / false) by clicking – entity state or attribute, comparison with a value…', onclick: () => {
@@ -6601,7 +6861,7 @@ ha-icon.arr{flex:none;display:flex;--mdc-icon-size:20px;opacity:.75;transition:t
             onApply: (js, sp) => { this._thDlg = null; apply(js, sp); }, onCancel: () => { this._thDlg = null; } });
         } }, h('ha-icon', { icon: 'mdi:auto-fix' }), 'Condition helper'));
       }
-      /* tlačidlo „Nápoveda“: zoznam funkcií (zástupných znakov / premenných) daného objektu a čo znamenajú */
+      /* "Help" button: a list of functions (placeholders / variables) of the given object and what they mean */
       _helpBtn(kind) {
         const H = HELP[kind]; if (!H) return null;
         return h('div', { style: 'margin:-2px 0 8px' }, h('button', { class: 'tb', title: 'List of this object\'s functions and what they mean', onclick: () => this._helpDlg(H) }, h('ha-icon', { icon: 'mdi:help-circle-outline' }), 'Help'));
@@ -6648,7 +6908,7 @@ ha-icon.arr{flex:none;display:flex;--mdc-icon-size:20px;opacity:.75;transition:t
         this._gridRename(real.id, id);
         real.id = id; this._sel = id; this._emit(); this._renderOverlay(); this._renderSide();
       }
-      /* Názov a ID: prepísanie názvu prenesie rovnaké ID; ID sa dá upraviť aj samostatne */
+      /* Name and ID: renaming carries over the same ID; the ID can also be edited separately */
       _nameId(o, which) {
         const real = this._o;
         const ro = !!this._st || !real;
@@ -6661,7 +6921,7 @@ ha-icon.arr{flex:none;display:flex;--mdc-icon-size:20px;opacity:.75;transition:t
         i.addEventListener('change', () => { if (ro) return; const id = this._slugId(real, i.value); if (id === real.id) i.value = real.id; else this._applyId(real, id); });
         return this._row('ID (custom_field key)', i);
       }
-      /* farby tlačidla podľa stavu entity – štandardne žiadne, pridávajú sa tlačidlom „Pridať stav“ */
+      /* button colors by entity state – none by default, added with the "Add state" button */
       _btnStates(b, o, rr, opt) {
         const KEY = (opt && opt.key) || 'states';
         if (!b[KEY] && (b.on_bg || b.on_icon || b.on_color)) {
@@ -6713,8 +6973,8 @@ ha-icon.arr{flex:none;display:flex;--mdc-icon-size:20px;opacity:.75;transition:t
         } }, h('ha-icon', { icon: 'mdi:plus' }), 'Add state'));
         return wrap;
       }
-      /* pohľad na objekt, ktorý zapisuje len zmeny do stavu (css + obsah); čítanie berie hodnotu zo stavu, inak zo základu */
-      /* stav slidera: pracovná kópia nastavení slidera (základ + úpravy stavu); zmeny z formulára sa do stavu zapisujú ako rozdiel oproti základu */
+      /* view of an object that writes only changes into the state (css + content); reading takes the value from the state, otherwise from the base */
+      /* slider state: a working copy of the slider settings (base + state changes); changes from the form are written into the state as a difference from the base */
       _sdDraft(o, sd) {
         this._sdD = this._sdD || new WeakMap(); this._sdP = this._sdP || new WeakMap();
         const K = o.kind, base = o[K] || {}, ov = sd[K] || {};
@@ -6733,14 +6993,14 @@ ha-icon.arr{flex:none;display:flex;--mdc-icon-size:20px;opacity:.75;transition:t
         new Set([...Object.keys(prev), ...Object.keys(d)]).forEach((k) => {
           if (JSON.stringify(d[k]) === JSON.stringify(prev[k])) return;
           ch = true;
-          /* vymazané pole = späť na základ; zrušenie zapnutej voľby (zaškrtávacie pole) = v stave sa vypne */
+          /* a cleared field = back to the base; unchecking a turned-on option (checkbox) = it is turned off in the state */
           if (JSON.stringify(d[k]) === JSON.stringify(base[k]) || (d[k] === undefined && base[k] !== true) || (isObj(d[k]) && !Object.keys(d[k]).length && base[k] === undefined)) delete ov[k]; else ov[k] = d[k] === undefined ? null : JSON.parse(JSON.stringify(d[k]));
         });
         if (!ch) return;
         this._sdP.set(sd, JSON.parse(JSON.stringify(d)));
         if (Object.keys(ov).length) sd[K] = ov; else delete sd[K];
       }
-      /* v stave objektu Výber / Text piesne: písmo (dedí sa do poľa výberu aj do textu piesne) */
+      /* in the state of a Select / Lyrics object: font (inherited into the select field and into the lyrics text) */
       _stTextBlocks(o, tg) {
         return [tg('tcolor', 'Text color', this._cssColor('Text color', o, 'color')),
           tg('tfont', 'Font size and weight', h('div', { class: 'g2' }, this._cssTxt('Font size', o, 'font-size', { px: true }),
@@ -6766,7 +7026,7 @@ ha-icon.arr{flex:none;display:flex;--mdc-icon-size:20px;opacity:.75;transition:t
           deleteProperty: (t, k) => { if (TXT.includes(k)) delete sd[k]; else delete t[k]; return true; },
         });
       }
-      /* sekcia „Stavy“ objektu: každý stav obsahuje tie isté sekcie ako objekt – zmení sa len to, čo upravíš */
+      /* "States" section of the object: each state contains the same sections as the object – only what you change is changed */
       _ostEditor(o) {
         objStates(o);
         this._sdSyncs = [];
@@ -6804,7 +7064,7 @@ ha-icon.arr{flex:none;display:flex;--mdc-icon-size:20px;opacity:.75;transition:t
           const det = h('details', { class: 'item stt', open: this._sdOpen.has(sd) },
             h('summary', { style: 'display:flex;align-items:center;gap:6px;cursor:pointer' }, sum, mvS(-1, 'mdi:arrow-up', 'Move up (higher states take precedence)'), mvS(1, 'mdi:arrow-down', 'Move down'), del),
             h('div', { class: 'f' }, h('label', {}, 'Entity state'), sel), txt, tip, hovHint, thRow,
-            /* skryť objekt v tomto stave: miesto mu ostane (rozloženie sa nehýbe), nedá sa naň kliknúť */
+            /* hide the object in this state: its space stays (the layout does not move), it cannot be clicked */
             this._chk('Hide the object in this state', () => !!(sd.css && sd.css.visibility === 'hidden'), (v) => { sd.css = sd.css || {}; if (v) { sd.css.visibility = 'hidden'; sd.css['pointer-events'] = 'none'; } else { delete sd.css.visibility; delete sd.css['pointer-events']; if (!Object.keys(sd.css).length) delete sd.css; } this._changed(); this._updateStage(); this._renderSide(); }),
             sd.css && sd.css.visibility === 'hidden' ? null : sub);
           det.addEventListener('toggle', (ev) => { if (ev.target !== det) return; if (det.open) this._sdOpen.add(sd); else this._sdOpen.delete(sd); });
@@ -6884,13 +7144,13 @@ ha-icon.arr{flex:none;display:flex;--mdc-icon-size:20px;opacity:.75;transition:t
         wrap._parts = { ent: entRow, lay };
         return wrap;
       }
-      /* ───── odpočet: nastavenia (časovač timer.*, smer výplne) ───── */
+      /* ───── countdown: settings (timer.* timer, fill direction) ───── */
       _cdForm(o, s) {
         const d = s.cd, out = [];
         if (!d) return out;
         const U = (k, v) => { if (v === '' || v == null || v === false) delete d[k]; else d[k] = v; this._changed(); };
         const ef = this._effEnt(o) || '', e = d.entity || (/^timer\./.test(ef) ? ef : '');
-        const er = this._txt('Timer (timer.* entity)', () => d.entity, (v) => U('entity', v.trim()), { list: 'bcd-timer', ph: e || 'timer.pracka' });
+        const er = this._txt('Timer (timer.* entity)', () => d.entity, (v) => U('entity', v.trim()), { list: 'bcd-timer', ph: e || 'timer.washer' });
         er.querySelector('input').addEventListener('change', () => this._renderSide());
         out.push(er);
         out.push(this._chk('Increases – the fill grows (instead of shrinking)', () => d.up, (v) => U('up', v ? true : '')));
@@ -6899,12 +7159,12 @@ ha-icon.arr{flex:none;display:flex;--mdc-icon-size:20px;opacity:.75;transition:t
       }
       _sliderForm(o) {
         const s = (o.slider = o.slider || {});
-        const SD = !!o.__sd; /* úprava stavu objektu: poloha a rámik objektu sa tu nemenia */
-        const FITK = ['arcStart', 'arcEnd', 'arcWidth', 'arcRadius', 'thumbW', 'thumbH', 'thumbIcon', 'ticks', 'tickLen', 'tickGap', 'tickPos'];
+        const SD = !!o.__sd; /* editing an object state: the position and box of the object do not change here */
+        const FITK = ['arcStart', 'arcEnd', 'arcWidth', 'arcRadius', 'thumbW', 'thumbH', 'thumbIcon'];
         const set = (k, v) => { if (v === '' || v == null || v === false) delete s[k]; else s[k] = v; if (FITK.includes(k) && !this._st && !SD && s.shape === 'arc' && parseFloat(s.arcRadius) > 0) { clearTimeout(this._fitT); this._fitT = setTimeout(() => { if (this._st || s.shape !== 'arc' || !(parseFloat(s.arcRadius) > 0)) return; this._boxForArc(o); this._changed(); }, 500); } this._changed(); };
         this._arcFld = {};
         const pn = (v) => { const x = parseFloat(v); return isNaN(x) ? '' : String(x); };
-        /* starý popisok / hodnota v strede → zoznam textov */
+        /* old label / value in the middle → list of texts */
         if (!s.texts && (s.label || s.centerValue)) {
           const base = {}; if (s.labelFont) base.font = s.labelFont; if (s.labelColor) base.color = s.labelColor; if (s.labelShadow) base.shadow = s.labelShadow;
           const ls = parseFloat(s.labelSize), both = !!(s.centerValue && s.label), arr = [];
@@ -6918,7 +7178,7 @@ ha-icon.arr{flex:none;display:flex;--mdc-icon-size:20px;opacity:.75;transition:t
         const dom = (e || '').split('.')[0];
         const st = this._hass && this._hass.states && e ? this._hass.states[e] : null;
         let MODES = SL_MODES[dom] || [];
-        /* svetlo: ponúknuť len to, čo podporuje (supported_color_modes) */
+        /* light: offer only what it supports (supported_color_modes) */
         const scm = st && st.attributes && Array.isArray(st.attributes.supported_color_modes) ? st.attributes.supported_color_modes : null;
         if (dom === 'light' && scm) {
           const colorM = ['hs', 'rgb', 'rgbw', 'rgbww', 'xy'];
@@ -6927,10 +7187,10 @@ ha-icon.arr{flex:none;display:flex;--mdc-icon-size:20px;opacity:.75;transition:t
         }
         const attrs = st ? Object.keys(st.attributes || {}).filter((k) => typeof st.attributes[k] === 'number' && !/^(min|max|supported|step|hs_|xy_|rgb|color_temp)/.test(k) && k !== 'brightness') : [];
         const wrap = h('div', {}), entP = [], layP = [], extraP = [];
-        /* entita + ovládaná vlastnosť */
-        /* zmena entity alebo toho, čo slider ovláda: rozsah (Min / Max / Krok) sa vynuluje – načíta sa z entity */
+        /* entity + controlled property */
+        /* change of the entity or of what the slider controls: the range (Min / Max / Step) is reset – it is loaded from the entity */
         const clrRange = () => { delete s.min; delete s.max; delete s.step; };
-        const er = this._txt('Entity (empty = card / parent object entity)', () => o.entity, (v) => { if ((o.entity || '') !== (v || '')) { clrRange(); /* iná doména = iné ovládané vlastnosti → „Čo slider ovláda“ späť na predvolené */ if ((o.entity || '').split('.')[0] !== (v || '').split('.')[0]) { delete s.mode; delete s.attribute; } } if (v) o.entity = v; else delete o.entity; this._changed(); }, { list: 'bcd-ent', hint: e ? 'Controls: ' + e : 'No entity is set – the slider has nothing to control.' });
+        const er = this._txt('Entity (empty = card / parent object entity)', () => o.entity, (v) => { if ((o.entity || '') !== (v || '')) { clrRange(); /* another domain = other controllable properties → "What the slider controls" back to default */ if ((o.entity || '').split('.')[0] !== (v || '').split('.')[0]) { delete s.mode; delete s.attribute; } } if (v) o.entity = v; else delete o.entity; this._changed(); }, { list: 'bcd-ent', hint: e ? 'Controls: ' + e : 'No entity is set – the slider has nothing to control.' });
         er.querySelector('input').addEventListener('input', (ev) => { if (!ev.inputType) this._renderSide(); });
         er.querySelector('input').addEventListener('change', () => this._renderSide());
         if (!s.cd) entP.push(er);
@@ -6959,7 +7219,7 @@ ha-icon.arr{flex:none;display:flex;--mdc-icon-size:20px;opacity:.75;transition:t
         });
         layP.push(this._row('Slider shape', shapeSel, h('div', { class: 'hint' }, arc ? 'The value changes by dragging along the perimeter. Without a set radius the circle fits into the object box; with a set radius the box adapts to the arc.' : 'The arc draws a circle or only a part of it (semicircle, ¾ circle…).')));
         if (arc && !this._st && !SD && parseFloat(s.arcRadius) > 0) {
-          /* oblúk s polomerom: rámik sa raz prispôsobí hneď po otvorení objektu */
+          /* arc with a radius: the box is adapted once right after the object is opened */
           this._fitSeen = this._fitSeen || {};
           if (!this._fitSeen[o.id]) { this._fitSeen[o.id] = 1; setTimeout(() => { if (this._st || s.shape !== 'arc') return; const b = JSON.stringify([o.css.left, o.css.top, o.css.width, o.css.height, s.arcDx, s.arcDy]); this._boxForArc(o); if (b !== JSON.stringify([o.css.left, o.css.top, o.css.width, o.css.height, s.arcDx, s.arcDy])) { this._changed(); this._renderSide(); } }, 0); }
         }
@@ -6979,22 +7239,22 @@ ha-icon.arr{flex:none;display:flex;--mdc-icon-size:20px;opacity:.75;transition:t
         if (!s.cd) layP.push(this._chk('Reverse direction', () => s.flipped, (v) => set('flipped', v)));
         if (!s.cd) extraP.push(this._chk('Inverse value', () => s.inverse, (v) => set('inverse', v)));
         const num2 = (label, k, ph) => this._txt(label, () => s[k], (v) => set(k, v.trim()), { ph });
-        /* skutočné hodnoty z entity (podľa vybraného režimu / atribútu) ako predvolené v poliach */
+        /* real values from the entity (by the selected mode / attribute) as defaults in the fields */
         let spec = null;
         try { const C = customElements.get('mcd2-slider'); if (C && e && this._hass) spec = C.prototype._spec.call({ _c: { entity: e, mode: s.mode, attribute: s.attribute }, _hass: this._hass }); } catch (x) { spec = null; }
         const fmt = (n) => (n === undefined || n === null || isNaN(n) ? '' : String(Math.round(n * 1000) / 1000));
         if (!s.cd) extraP.push(h('div', { class: 'g3' }, num2('Min', 'min', spec ? fmt(spec.min) : '0'), num2('Max', 'max', spec ? fmt(spec.max) : '100'), num2('Step', 'step', spec ? fmt(spec.step) : '1')),
           h('div', { class: 'hint' }, spec ? 'Gray values are the actual values from the entity (' + e + '); an empty field = these are used. A custom value overrides them.' : 'Empty field = values from the entity (shown once an entity is set).'));
-        /* farby */
+        /* colors */
         const ct = h('select', {}, [['', 'Automatic (by property)'], ['on', 'Color strip (on)'], ['off', 'Solid track']].map(([v, l]) => h('option', { value: v, selected: (s.colorTrack || '') === v }, l)));
         ct.addEventListener('change', () => { set('colorTrack', ct.value); this._renderSide(); });
         const colored = s.colorTrack === 'on' || (s.colorTrack !== 'off' && !s.attribute && (s.mode === 'rgb' || SL_COLOR_MODES.includes(s.mode)));
-        /* farba / gradient (rovnaký editor ako pozadie objektu) pre hodnotu s[key] */
+        /* color / gradient (the same editor as the object background) for the value s[key] */
         const PNT = (key, label) => {
           const css = new Proxy({}, { get: (t, k) => (k === 'background' ? (s[key] || '') : undefined), set: (t, k, v) => { if (k === 'background') set(key, v); return true; }, deleteProperty: (t, k) => { if (k === 'background') set(key, ''); return true; } });
           return this._background({ css }, true, label);
         };
-        /* okraj: šírka + štýl + farba (aj gradient) – rovnaký vzhľad ako okraj ostatných objektov */
+        /* border: width + style + color (also gradient) – the same look as the border of other objects */
         const BRD = (pre, style) => {
           const wIn = h('input', { type: 'text', value: s[pre + 'W'] || '', placeholder: 'e.g. 2px' });
           wIn.addEventListener('input', () => set(pre + 'W', wIn.value.trim()));
@@ -7003,7 +7263,7 @@ ha-icon.arr{flex:none;display:flex;--mdc-icon-size:20px;opacity:.75;transition:t
           sel.addEventListener('change', () => set(pre + 'S', sel.value));
           return h('div', {}, h('div', { class: 'g2' }, this._row('Border width', spin(wIn, 'px')), style ? this._row('Border style', sel) : null), PNT(pre + 'C', 'Border color'));
         };
-        /* starý jednoriadkový okraj jazdca (napr. „2px solid #fff“) sa prevedie na šírku / štýl / farbu */
+        /* an old one-line thumb border (e.g. "2px solid #fff") is converted to width / style / color */
         if (s.thumbBorder && s.thumbBorderW === undefined && s.thumbBorderS === undefined && s.thumbBorderC === undefined) {
           const tk = []; { let d = 0, cur = ''; for (const ch of String(s.thumbBorder)) { if (ch === '(') d++; if (ch === ')') d--; if (/\s/.test(ch) && d === 0) { if (cur) tk.push(cur); cur = ''; } else cur += ch; } if (cur) tk.push(cur); }
           const rest = []; tk.forEach((t) => { if (/^(\d*\.?\d+(px|em|rem)?|thin|medium|thick)$/i.test(t) && s.thumbBorderW === undefined) s.thumbBorderW = t; else if (/^(none|hidden|solid|dashed|dotted|double|groove|ridge|inset|outset)$/i.test(t) && s.thumbBorderS === undefined) s.thumbBorderS = t.toLowerCase(); else rest.push(t); });
@@ -7013,7 +7273,7 @@ ha-icon.arr{flex:none;display:flex;--mdc-icon-size:20px;opacity:.75;transition:t
         const g1 = h('div', {}, s.cd || SD ? null : this._chk('Pass the clicks through (the slider does not react, the click goes to the card below it)', () => o.passClick, (v) => { if (v) o.passClick = true; else delete o.passClick; this._changed(); }));
         if (!colored) g1.append(PNT('track', 'Track color'));
         g1.append(h('div', { class: 'sec' }, 'Slider border'), BRD('trackBorder', !arc), arc ? h('div', { class: 'hint' }, 'The arc border is drawn as an outline around the strip (always a solid line).') : null);
-        /* sekcia Progress: farba výplne, krytie pri nule a plynulá zmena krytia podľa hodnoty */
+        /* Progress section: fill color, opacity at zero and a smooth opacity change by value */
         const pN = (label, k, ph, hint) => this._txt(label, () => s[k], (v) => set(k, v.trim()), { ph, hint, spin: true });
         const gP = h('div', {}, colored ? h('div', { class: 'hint' }, 'Color strip – the fill color is not determined.') : PNT('progress', 'Fill color (progress)'),
           pN('Fill opacity at zero value (%)', 'zeroOp', '50', 'At zero only the rounded end around the thumb is drawn; 100 = full color, 0 = invisible.'),
@@ -7047,10 +7307,13 @@ ha-icon.arr{flex:none;display:flex;--mdc-icon-size:20px;opacity:.75;transition:t
               this._txt('Small length', () => s.tickMinorLen, (v) => set('tickMinorLen', pn(v)), { ph: 'half', spin: true, unit: 'px' }),
               this._txt('Large thickness', () => s.tickWidth, (v) => set('tickWidth', pn(v)), { ph: '1.5', spin: true, unit: 'px' }),
               this._txt('Small thickness', () => s.tickMinorWidth, (v) => set('tickMinorWidth', pn(v)), { ph: '70 %', spin: true, unit: 'px' })),
+            h('div', { class: 'g2' },
+              this._txt('Hide at the start', () => s.tickHideStart, (v) => set('tickHideStart', pn(v)), { ph: '0', spin: true, hint: 'How many ticks to leave out at the start of the scale (large and small ticks count together).' }),
+              this._txt('Hide at the end', () => s.tickHideEnd, (v) => set('tickHideEnd', pn(v)), { ph: '0', spin: true, hint: 'How many ticks to leave out at the end of the scale.' })),
             C('Tick color', 'tickColor'),
             this._txt('Distance from the strip', () => s.tickGap, (v) => set('tickGap', pn(v)), { ph: '3', spin: true, unit: 'px' })) : null,
           null);
-        /* texty slidera: každý text má vlastný obsah, písmo, farbu, tieň a umiestnenie v rámci objektu */
+        /* slider texts: each text has its own content, font, color, shadow and placement within the object */
         this._txOpen = this._txOpen || new Set();
         const WEIGHTS = [['', '(default)'], ['300', 'thin'], ['400', 'normal'], ['600', 'semi-bold'], ['700', 'bold'], ['900', 'extra bold']];
         const textItem = (it, i) => {
@@ -7188,7 +7451,7 @@ ha-icon.arr{flex:none;display:flex;--mdc-icon-size:20px;opacity:.75;transition:t
         const rows = (pend[hk] = pend[hk] || []);
         const box = h('div', {}, h('div', { class: 'sec' }, 'Other CSS properties'));
         const refresh = () => this._renderSide2();
-        // existujúce riadky
+        // existing rows
         Object.keys(o.__ov !== undefined ? o.__ov : o.css).filter((k) => !skip.has(k)).forEach((k) => {
           const x = CSS_HELP[k];
           const isCol = /(^|-)color$|^(fill|stroke)$/.test(k);
@@ -7201,7 +7464,7 @@ ha-icon.arr{flex:none;display:flex;--mdc-icon-size:20px;opacity:.75;transition:t
             h('div', { class: 'frow2' }, h('code', { class: 'pk' }, k), vi, del),
             x ? h('div', { class: 'hint' }, x.d + ' E.g.: ' + x.e) : h('div', { class: 'hint' }, 'Custom CSS property.')));
         });
-        // nové (zatiaľ nevybraté) riadky
+        // new (not yet selected) rows
         const used = new Set(Object.keys(o.__ov !== undefined ? o.__ov : o.css));
         const addKey = (row, key) => {
           key = (key || '').trim();
@@ -7237,7 +7500,7 @@ ha-icon.arr{flex:none;display:flex;--mdc-icon-size:20px;opacity:.75;transition:t
         box.append(h('button', { class: 'tb', onclick: () => { rows.push({}); refresh(); } }, h('ha-icon', { icon: 'mdi:plus' }), 'Add CSS property'));
         return box;
       }
-      /* pomocník pre dáta akcie je v samostatnom súbore magic-cards-action.js (rovnaký priečinok); načíta sa pri prvom otvorení */
+      /* the action data helper is in a separate file magic-cards-action.js (same folder); loaded on first open */
       _dataDlg(svc, data0, apply, tgt0) {
         const go = () => {
           const AH = window.McdActionHelper; if (!AH) { alert('The data helper could not be loaded (the file magic-cards-action.js must be in the same folder as magic-cards.js).'); return; }
@@ -7246,14 +7509,14 @@ ha-icon.arr{flex:none;display:flex;--mdc-icon-size:20px;opacity:.75;transition:t
         };
         if (window.McdActionHelper) go(); else window.__mcdAhLoad().then(go);
       }
-      /* pomocník „entita podľa výberu“: vráti šablónu [[[ … ]]] s ID entity podľa stavu inej entity (input_select, select, input_text…) */
-      /* ───── spoločné modálne okno ───── */
+      /* "entity by selection" helper: returns a template [[[ … ]]] with an entity ID by the state of another entity (input_select, select, input_text…) */
+      /* ───── shared modal window ───── */
       _modal(maxW) {
         const dlg = h('dialog', { style: `padding:0;border:0;border-radius:14px;max-width:min(${maxW || 760}px,96vw);width:100%;max-height:90vh;overflow:hidden;background:var(--card-background-color,#fff);color:var(--primary-text-color,#212121);box-shadow:0 10px 40px rgba(0,0,0,.4)` });
         const close = () => { try { dlg.close(); } catch (e) { /* */ } dlg.remove(); };
         dlg.addEventListener('cancel', (e) => { e.stopPropagation(); close(); });
         dlg.addEventListener('keydown', (e) => { e.stopPropagation(); if (e.key === 'Escape') { e.preventDefault(); close(); } });
-        /* klik mimo okna zavrie okno len vtedy, keď sa stlačenie aj pustenie myši stalo na pozadí (označovanie textu a pustenie myši mimo okna ho nezavrie) */
+        /* a click outside the window closes it only when both the mouse press and release happened on the backdrop (selecting text and releasing the mouse outside the window does not close it) */
         let downOnBg = false;
         dlg.addEventListener('pointerdown', (e) => { downOnBg = e.target === dlg; });
         dlg.addEventListener('click', (e) => { if (e.target === dlg && downOnBg) close(); downOnBg = false; });
@@ -7269,7 +7532,7 @@ ha-icon.arr{flex:none;display:flex;--mdc-icon-size:20px;opacity:.75;transition:t
         if (!ok && M) M.dlg.replaceChildren(M.head('Help'), h('div', { style: 'padding:16px' }, 'The file magic-cards-help.js could not be loaded. Check that it is in the same folder as magic-cards.js.'));
         return ok;
       }
-      /* ───── pomoc: kapitoly podľa toho, čo práve upravuješ ───── */
+      /* ───── help: chapters chosen by what you are editing ───── */
       async _helpDlg(topicId) {
         const M = this._modal(820); M.show();
         if (!await this._helpLoad(M)) return;
@@ -7295,11 +7558,11 @@ ha-icon.arr{flex:none;display:flex;--mdc-icon-size:20px;opacity:.75;transition:t
         M.dlg.replaceChildren(st, M.head('Help – Magic Cards', 'mdi:help-circle-outline'),
           h('div', { style: 'display:flex;height:min(70vh,620px)' }, side, body),
           h('div', { style: 'padding:8px 16px;border-top:1px solid var(--divider-color,#ddd);display:flex;gap:8px;align-items:center' },
-            h('span', { class: 'hint', style: 'flex:1;margin:0' }, 'Help in' + H.version + ' · the same content will also be in the web manual.'),
-            h('button', { class: 'tb', onclick: () => { M.close(); this._exDlg(); } }, h('ha-icon', { icon: 'mdi:lightbulb-on-outline' }), 'Examples')));
+            h('span', { class: 'hint', style: 'flex:1;margin:0' }, 'Help v' + H.version + ' · the same content is also in the web manual (docs on GitHub).'),
+            h('button', { class: 'tb', onclick: () => { M.close(); this._libDlg('mine'); } }, h('ha-icon', { icon: 'mdi:storefront-outline' }), 'Library')));
         draw();
       }
-      /* ───── knižnica šablón: Moje / Príklady / Import / Export (magic-cards-library.js) ───── */
+      /* ───── template library: My / Import / Export (magic-cards-library.js) ───── */
       async _libDlg(tab, arg) {
         if (!window.MagicCardsLibrary) {
           const M = this._modal(520); M.show();
@@ -7308,16 +7571,16 @@ ha-icon.arr{flex:none;display:flex;--mdc-icon-size:20px;opacity:.75;transition:t
           if (!ok) { M.dlg.replaceChildren(M.head('Template library', 'mdi:storefront-outline'), h('div', { style: 'padding:16px' }, 'The file magic-cards-library.js could not be loaded. Check that it is in the same folder as magic-cards.js.')); return; }
           M.close();
         }
-        window.MagicCardsLibrary.open(this, { h, clone, walk, isObj, normalize, mergeView, hasViews, gridOn, KIND_LABEL, thEff, VERSION: '2.9.95' }, tab || 'mine', arg || '');
+        window.MagicCardsLibrary.open(this, { h, clone, walk, isObj, normalize, mergeView, hasViews, gridOn, KIND_LABEL, thEff, VERSION: '2.9.134' }, tab || 'mine', arg || '');
       }
       _exDlg() { return this._libDlg('examples'); }
       _dynEntDlg(cur, apply) {
         let sp = null; const mm = /\/\*dyn:([\s\S]*?)\*\//.exec(String(cur || '')); if (mm) { try { sp = JSON.parse(mm[1]); } catch (e) { sp = null; } }
         const ids = Object.keys((this._hass && this._hass.states) || {}).sort();
         const sel0 = ids.find((x) => /^input_select\./.test(x)) || '';
-        /* nová dynamická entita začína prázdna; uložená sa načíta zo šablóny */
+        /* a new dynamic entity starts empty; a saved one is loaded from the template */
         sp = Object.assign({ kind: 'ent', src: '', oid: '', mode: 'map', map: [], pfx: 'media_player.', def: '' }, sp || {});
-        /* objekty Výber bez entity na tejto karte */
+        /* Select objects without an entity on this card */
         const sels = []; walk(this._cfg.objects, (q) => { if (q.kind === 'select' && !q.entity) sels.push(q); });
         const selObj = () => sels.find((q) => q.id === sp.oid);
         const opts = () => { if (sp.kind === 'sel') { const q = selObj(); return q ? selPairs(q).map((p) => p[0]) : []; } const st = this._hass && this._hass.states && this._hass.states[sp.src]; return st && st.attributes && Array.isArray(st.attributes.options) ? st.attributes.options.map(String) : []; };
@@ -7329,7 +7592,7 @@ ha-icon.arr{flex:none;display:flex;--mdc-icon-size:20px;opacity:.75;transition:t
           else if (sp.mode === 'prefix') ret = `return s && !['unknown', 'unavailable'].includes(s) ? ${J(sp.pfx || '')} + s : ${J(sp.def || '')};`;
           else {
             const M = {}; (sp.map || []).forEach(([a, b]) => { if (String(a).trim() !== '' && String(b).trim() !== '') M[String(a).trim()] = String(b).trim(); });
-            /* pri objekte Výber sa hodnota dá zapísať aj jeho zobrazeným názvom */
+            /* for a Select object the value can also be written by its displayed name */
             const q = sp.kind === 'sel' ? selObj() : null, N = {}; if (q) selPairs(q).forEach(([v, n]) => { if (n !== v) N[v] = n; });
             ret = Object.keys(N).length ? `const M = ${J(M)}, N = ${J(N)}; return M[s] || M[N[s]] || ${J(sp.def || '')};` : `const M = ${J(M)}; return M[s] || ${J(sp.def || '')};`;
           }
@@ -7372,11 +7635,11 @@ ha-icon.arr{flex:none;display:flex;--mdc-icon-size:20px;opacity:.75;transition:t
         dlg.addEventListener('cancel', (e) => { e.stopPropagation(); close(); }); dlg.addEventListener('keydown', (e) => e.stopPropagation());
         this.shadowRoot.append(dlg); draw(); dlg.showModal();
       }
-      /* entita pre pomocníka so šablónami: dynamická entita sa do šablóny nevpíše (šablóna použije „entity“ = aktuálne vybranú), náhľad ukáže aktuálnu */
+      /* entity for the template helper: the dynamic entity is not written into the template (the template uses "entity" = the currently selected one), the preview shows the current one */
       _thE(e) { const raw = String(e || ''); const dyn = DYN_RE.test(raw); return { cardEntity: dyn ? dynEval(raw, this._hass) : raw, dynEnt: dyn }; }
       _effEnt(o, raw) {
         if (o === this._cfg) return !raw && DYN_RE.test(this._cfg.entity || '') ? dynEval(this._cfg.entity, this._hass) : (this._cfg.entity || '');
-        if (o && o.kind === 'slider' && o.slider && o.slider.cd && o.slider.cd.entity) return o.slider.cd.entity; /* odpočet: stavy podľa časovača */
+        if (o && o.kind === 'slider' && o.slider && o.slider.cd && o.slider.cd.entity) return o.slider.cd.entity; /* countdown: states by timer */
         let cur = o;
         while (cur) {
           if (cur.entity) return !raw && DYN_RE.test(cur.entity) ? dynEval(cur.entity, this._hass) : cur.entity;
@@ -7384,7 +7647,7 @@ ha-icon.arr{flex:none;display:flex;--mdc-icon-size:20px;opacity:.75;transition:t
         }
         return !raw && DYN_RE.test(this._cfg.entity || '') ? dynEval(this._cfg.entity, this._hass) : (this._cfg.entity || '');
       }
-      /* Nastavenia vstavaného popupu (veľkosť, poloha, animácia, pozadie, zatváranie, prístup) – ukladajú sa do popup_cfg karty */
+      /* Settings of the built-in popup (size, position, animation, background, closing, access) – stored in the card's popup_cfg */
       _popupSettings(C0) {
         const box = h('details', { class: 'item', style: 'margin-top:6px;padding:4px 8px' }, h('summary', { style: 'cursor:pointer;font-weight:500;padding:6px 0' }, 'Popup settings'));
         if (this._popOpen) box.open = true;
@@ -7451,7 +7714,7 @@ ha-icon.arr{flex:none;display:flex;--mdc-icon-size:20px;opacity:.75;transition:t
           const own = this._effEnt(o);
           const eff = tgt || own;
           const dom = (eff || '').split('.')[0];
-          /* vyhľadávateľný zoznam všetkých služieb (doména entity navrchu) */
+          /* searchable list of all services (the entity domain on top) */
           const flat = []; servicesFor(this._hass, '').slice().sort((x, y) => (x[0] === dom ? 0 : x[0] === 'homeassistant' ? 1 : 2) - (y[0] === dom ? 0 : y[0] === 'homeassistant' ? 1 : 2) || x[0].localeCompare(y[0]))
             .forEach(([d, list]) => list.forEach(([id, l]) => flat.push([id, l.includes(' — ') ? l.split(' — ').slice(1).join(' — ') : ''])));
           const known = new Set(flat.map((x) => x[0]));
@@ -7500,11 +7763,11 @@ ha-icon.arr{flex:none;display:flex;--mdc-icon-size:20px;opacity:.75;transition:t
         const dlVals = Object.keys(CSS_HELP).filter((k) => CSS_HELP[k].v).map((k) => h('datalist', { id: 'bcd-v-' + k }, CSS_HELP[k].v.map((v) => h('option', { value: v }))));
         const modes = h('div', { class: 'nav' }, ...[['card', 'mdi:cog', 'Card'], ['design', 'mdi:pencil-ruler', 'Design']].map(([k, ic, l]) =>
           h('button', { class: 'mode' + (this._mode === k ? ' on' : ''), onclick: () => { this._mode = k; this._build(); } }, h('ha-icon', { icon: ic }), l)),
-          h('button', { class: 'mode', style: 'flex:0 0 auto', title: 'My templates, ready-made examples, import and export of objects and cards (.json files)', onclick: () => this._libDlg('mine') }, h('ha-icon', { icon: 'mdi:storefront-outline' }), 'Library'),
+          h('button', { class: 'mode', style: 'flex:0 0 auto', title: 'My templates, import and export of objects and cards (.json files)', onclick: () => this._libDlg('mine') }, h('ha-icon', { icon: 'mdi:storefront-outline' }), 'Library'),
           h('button', { class: 'mode', style: 'flex:0 0 auto', title: 'Guide to what you are currently editing', onclick: () => this._helpDlg() }, h('ha-icon', { icon: 'mdi:help-circle-outline' }), 'Help'),
           ...([(() => { const L = { narrow: 'Preview: narrow', normal: 'Preview: regular' }; const b = h('button', { class: 'mode', style: 'flex:0 0 auto', title: 'Width of the card preview in the Home Assistant window: narrow (2/3 of the regular width, the editor is wider) or regular (half / half). The preview directly in the editor (canvas) is not affected.' }, h('ha-icon', { icon: 'mdi:page-layout-sidebar-right' }), L[this._prevMode()]); this._pvBtn = b; b.style.display = this._hostDlg() ? '' : 'none';
             b.addEventListener('click', () => { const o = ['narrow', 'normal'], n = o[(o.indexOf(this._prevMode()) + 1) % 2]; try { localStorage.setItem('mcd-prev', n); } catch (e) { /* */ } this._applyPrev(); this._fitPrev(); b.lastChild.textContent = L[n]; }); return b; })()]));
-        /* karta ako popup: na dashboarde sa skryje, otvára ju magic-cards-popup (obsah „Magic Cards karta“) */
+        /* card as a popup: hidden on the dashboard, opened by magic-cards-popup (content "Magic Cards card") */
         const C0 = this._cfg;
         const pop = h('div', { class: 'item', style: 'margin-bottom:8px;padding:8px 12px' },
           this._chk('This card is a popup (opened by the “Open popup” action or a service)', () => !!C0.popup, (v) => { if (v) { C0.popup = true; if (!C0.popup_name) C0.popup_name = C0.title || 'Popup ' + Math.random().toString(36).slice(2, 6); } else { delete C0.popup; delete C0.popup_name; } this._changed(); this._build(); }),
@@ -7518,7 +7781,8 @@ ha-icon.arr{flex:none;display:flex;--mdc-icon-size:20px;opacity:.75;transition:t
           h('div', { class: 'hint', style: 'white-space:pre-wrap;opacity:1' }, this._note.join('\n')),
           h('button', { class: 'tb', title: 'Hide', onclick: () => { this._note = null; this._build(); } }, '✕'))) : null;
         { const stb = this._stBar(); if (stb) modes.append(h('div', { class: 'navgap' }), stb); }
-        { const thb = this._thBar(); if (thb) modes.append(h('div', { class: 'navgap' }), thb); } /* náhľad stavu je tiež v ľavom stĺpci, pod tlačidlami s medzerou */
+        { const lyb = this._layBar(); if (lyb) modes.append(h('div', { class: 'navgap' }), lyb); }
+        { const thb = this._thBar(); if (thb) modes.append(h('div', { class: 'navgap' }), thb); } /* the state preview is also in the left column, below the buttons with a gap */
         root.replaceChildren(h('style', { textContent: ED_CSS }), this._dlEnt, this._dlTmr, ...dlVals, h('div', { class: 'shell' }, modes, h('div', { class: 'shellmain' }, ...(this._mode === 'card' && this._st ? [] : [pop, this._viewBar()]), ...[window.__mcdThFail && !window.McdTemplateHelper ? h('div', { class: 'hint', style: 'color:var(--error-color);margin-bottom:8px' }, 'The file magic-cards-template.js is missing in the card folder – the template helper is not available.') : null, noteBox].filter(Boolean), body)));
         this._fillEntities(); this._thPaint();
         if (this._mode === 'design') { this._applyStage(); this._renderOverlay(); this._renderSide(); }
@@ -7542,15 +7806,15 @@ ha-icon.arr{flex:none;display:flex;--mdc-icon-size:20px;opacity:.75;transition:t
               DEVICES.map(([k, l, w]) => h('option', { value: k, selected: (this._dev || '') === k }, (k ? '📱 ' : '') + l + (w && !/px\)/.test(l) ? ' (' + w + ' px)' : ''))));
             s.addEventListener('change', () => {
               this._dev = s.value; try { localStorage.setItem('mcd-dev', this._dev); } catch (e) { /* */ }
-              if (this._pwIn) { this._pwIn.disabled = !!this._dev || (!!this._cfg.width && !isRelDim(this._cfg.width)); this._pwIn.value = this._dev ? this._pw() : (this._cfg.preview_width || ''); }
+              if (this._pwIn) { this._pwIn.disabled = !!this._dev || !!this._layW() || (!!this._cfg.width && !isRelDim(this._cfg.width)); this._pwIn.value = this._dev || this._layW() ? this._pw() : (this._cfg.preview_width || ''); }
               this._updateStage();
             });
             return s;
           })(),
           (() => {
-            const i = h('input', { type: 'number', min: 40, style: 'width:78px', placeholder: '360', value: this._dev ? this._pw() : (this._cfg.preview_width || ''),
+            const i = h('input', { type: 'number', min: 40, style: 'width:78px', placeholder: '360', value: this._dev || this._layW() ? this._pw() : (this._cfg.preview_width || ''),
               title: 'Preview width in the editor (px). Used when the card width is empty (the card then has 100 % of the column width in the dashboard). Set it to the width of your column.' });
-            i.disabled = !!this._dev || (!!this._cfg.width && !isRelDim(this._cfg.width));
+            i.disabled = !!this._dev || !!this._layW() || (!!this._cfg.width && !isRelDim(this._cfg.width));
             i.addEventListener('change', () => { const v = parseFloat(i.value); if (v > 0) this._cfg.preview_width = v; else delete this._cfg.preview_width; this._changed(); this._updateStage(); });
             this._pwIn = i;
             return h('label', { class: 'hint', style: 'display:flex;align-items:center;gap:4px' }, 'preview width', i);
@@ -7567,10 +7831,11 @@ ha-icon.arr{flex:none;display:flex;--mdc-icon-size:20px;opacity:.75;transition:t
             const msg = h('span', { class: 'hint' }), b = h('button', { class: 'tb', title: 'Reads the actual size of this card on the dashboard (behind the editor window) and sets it as the preview size so the canvas matches the real card.', onclick: () => { msg.textContent = this._measureReal(); } }, h('ha-icon', { icon: 'mdi:ruler' }), 'size from dashboard');
             return h('span', { style: 'display:flex;align-items:center;gap:6px;flex-wrap:wrap' }, b, msg);
           })(),
+          h('label', { class: 'hint', style: 'display:flex;align-items:center;gap:4px', title: 'Shows the cells of the card grid as dashed lines on the canvas (in grid mode)' }, h('input', { type: 'checkbox', checked: this._glOn(), onchange: (e) => { try { localStorage.setItem('mcd-gl', e.target.checked ? '1' : '0'); } catch (x) { /* */ } this._renderOverlay(); } }), 'grid lines'),
           (() => { const s = h('select', { style: 'width:auto', title: 'Grid' }, [1, 5, 10, 20].map((g) => h('option', { value: g, selected: this._grid === g }, 'grid ' + g + 'px')));
             s.addEventListener('change', () => { this._grid = +s.value; }); return s; })());
         this._prev = document.createElement('magic-cards');
-        this._prev._noPopupHide = true; /* v editore sa popup karta kreslí normálne */
+        this._prev._noPopupHide = true; /* in the editor the popup card is drawn normally */
         this._prev.setConfig(this._pcfg());
         if (this._hass) this._prev.hass = this._hass;
         this._prevHost = h('div', { class: 'prev' }, this._prev);
@@ -7580,31 +7845,31 @@ ha-icon.arr{flex:none;display:flex;--mdc-icon-size:20px;opacity:.75;transition:t
         this._zw = h('div', { class: 'zoomwrap' }, this._stage);
         this._cw = h('div', { class: 'canvaswrap', tabindex: '0' }, this._zw);
         this._cw.addEventListener('keydown', (e) => this._key(e));
-        /* kliknutie / ťahanie kdekoľvek na prázdnom plátne (aj mimo karty): zruší výber, resp. nakreslí obdĺžnik výberu */
+        /* click / drag anywhere on the empty canvas (also outside the card): clears the selection or draws a selection rectangle */
         this._cw.addEventListener('pointerdown', (e) => {
           if (e.button !== 0) return;
           const t = e.composedPath && e.composedPath()[0];
           if (t && t.closest && t.closest('.bx')) return;
-          if (e.target === this._cw && (e.offsetX > this._cw.clientWidth || e.offsetY > this._cw.clientHeight)) return; /* posuvník / uško na zmenu výšky */
+          if (e.target === this._cw && (e.offsetX > this._cw.clientWidth || e.offsetY > this._cw.clientHeight)) return; /* slider / handle for changing the height */
           e.preventDefault(); try { this._cw.focus({ preventScroll: true }); } catch (er) { /* */ }
           this._marquee(e);
         });
-        try { const v = parseFloat(localStorage.getItem('bcd-canvas-h')); if (v > 60) this._cwH = v; } catch (e) { /* bez úložiska */ }
+        try { const v = parseFloat(localStorage.getItem('bcd-canvas-h')); if (v > 60) this._cwH = v; } catch (e) { /* no storage */ }
         if (typeof ResizeObserver === 'function') new ResizeObserver(() => {
           const hh = this._cw.offsetHeight;
           if (!hh || this._cwAuto == null || Math.abs(hh - this._cwAuto) < 3) return;
           this._cwH = hh; this._cwAuto = hh;
-          try { localStorage.setItem('bcd-canvas-h', String(Math.round(hh))); } catch (e) { /* bez úložiska */ }
+          try { localStorage.setItem('bcd-canvas-h', String(Math.round(hh))); } catch (e) { /* no storage */ }
         }).observe(this._cw);
         this._side = h('div', {});
         body.append(tb, tb2, this._cw, h('div', { class: 'hint', style: 'margin:2px 0 6px' }, 'Fine nudge: select an object and use the arrows (1 px, Shift = 10 px, Alt = 0.5 px). Shift/Ctrl+click or dragging a rectangle over the empty canvas selects multiple objects (they move together). Ctrl+D duplicates, Ctrl+C / Ctrl+V copies and pastes a layer, Delete removes an object, locked layers do not move.'), this._side);
       }
 
       _nudge(o, d) {
-        if (this._gon() && !o.abs && this._cfg.objects.some((x) => x.id === o.id)) return; /* v gride sa pozícia určuje bunkou, nie súradnicami */
-        /* rozmer rodiča (pre hodnoty v %) */
+        if (this._gon() && !o.abs && this._cfg.objects.some((x) => x.id === o.id)) return; /* in a grid the position is determined by the cell, not by coordinates */
+        /* parent size (for values in %) */
         let pw = 0, ph = 0;
-        try { const el = this._prev._cur.shadowRoot.getElementById(o.id), P = el && el.offsetParent; if (P) { pw = P.clientWidth; ph = P.clientHeight; } } catch (er) { /* bez náhľadu */ }
+        try { const el = this._prev._cur.shadowRoot.getElementById(o.id), P = el && el.offsetParent; if (P) { pw = P.clientWidth; ph = P.clientHeight; } } catch (er) { /* no preview */ }
         const css = o.css;
         const mv = (a, b, delta, size) => {
           const useB = css[a] == null && css[b] != null, prop = useB ? b : a, sg = useB ? -1 : 1;
@@ -7618,7 +7883,7 @@ ha-icon.arr{flex:none;display:flex;--mdc-icon-size:20px;opacity:.75;transition:t
       _key(e) {
         const step = e.shiftKey ? 10 : e.altKey ? 0.5 : 1;
         const d = { ArrowLeft: [-step, 0], ArrowRight: [step, 0], ArrowUp: [0, -step], ArrowDown: [0, step] }[e.key];
-        if (this._ms.size > 1) { /* viac vybraných objektov */
+        if (this._ms.size > 1) { /* multiple selected objects */
           if (e.key === 'Escape') { e.preventDefault(); return this._select(null); }
           if ((e.ctrlKey || e.metaKey) && (e.key === 'd' || e.key === 'D')) { e.preventDefault(); return this._dupMulti(); }
           if ((e.ctrlKey || e.metaKey) && (e.key === 'c' || e.key === 'C')) { e.preventDefault(); return this._copy(); }
@@ -7648,7 +7913,7 @@ ha-icon.arr{flex:none;display:flex;--mdc-icon-size:20px;opacity:.75;transition:t
         ids.forEach((id) => { const f = this._find(id); if (!f) return; if (this._pk) delete this._pk[id]; f.list.splice(f.i, 1); if (this._cfg.grid && !f.parent) this._gridRename(id, '.'); if (f.parent && !f.parent.children.length) delete f.parent.children; });
         this._ms = new Set(); this._sel = null; this._emit(); this._build(); try { this._cw.focus({ preventScroll: true }); } catch (er) { /* */ }
       }
-      /* Ctrl+G: vybrané objekty (s polohou a veľkosťou v px, v tom istom zozname) sa vložia do novej skupiny s voľným rozložením */
+      /* Ctrl+G: the selected objects (with position and size in px, in the same list) are put into a new group with a free layout */
       _groupMulti() {
         if (this._st) return;
         const set = this._ms, px = (v) => v != null && /^-?\d+(\.\d+)?(px)?$/.test(String(v).trim());
@@ -7675,7 +7940,7 @@ ha-icon.arr{flex:none;display:flex;--mdc-icon-size:20px;opacity:.75;transition:t
         if (this._cfg.grid && !par) g.abs = true;
         this._emit(); this._select(g.id); this._build(); try { this._cw.focus({ preventScroll: true }); } catch (er) { /* */ }
       }
-      /* Ctrl+Shift+G: rozpustí skupinu s voľným rozložením – objekty zostanú na svojich miestach */
+      /* Ctrl+Shift+G: dissolves a group with a free layout – the objects stay in their places */
       _ungroup() {
         if (this._st) return;
         const f = this._find(this._sel); if (!f || f.o.kind !== 'group' || this._isLocked(f.o.id)) return;
@@ -7698,7 +7963,7 @@ ha-icon.arr{flex:none;display:flex;--mdc-icon-size:20px;opacity:.75;transition:t
         });
         this._emit(); this._build(); if (created.length) this._setMulti(created); try { this._cw.focus({ preventScroll: true }); } catch (er) { /* */ }
       }
-      /* zarovnanie vybraných objektov (len tých s polohou v px) */
+      /* alignment of the selected objects (only those with a position in px) */
       _alignMulti(mode) {
         const ob = this._multiTargets().filter((o) => o.css.left != null && o.css.top != null && o.css.width != null && o.css.height != null && [o.css.left, o.css.top, o.css.width, o.css.height].every((v) => /^-?\d+(\.\d+)?(px)?$/.test(String(v).trim())));
         if (ob.length < 2) { this._note = ['Objects with a position and size in px can be aligned (not in % or anchored right/bottom).']; this._build(); return; }
@@ -7710,15 +7975,16 @@ ha-icon.arr{flex:none;display:flex;--mdc-icon-size:20px;opacity:.75;transition:t
         });
         this._changed();
       }
-      /* objekt v náhľade stavu karty: poloha a veľkosť sa ukladá pre aktuálny stav */
+      /* object in the card state preview: the position and size are stored for the current state */
       _objStatePos(real) {
         const o = this._layer(real);
         const ov = (real.states && real.states[this._st] && real.states[this._st].css) || {};
         const changed = ['left', 'top', 'width', 'height', 'right', 'bottom'].filter((k) => k in ov);
         return h('div', { class: 'props' }, h('div', { class: 'sec' }, 'Object “' + (real.name || real.id) + '“'),
           h('div', { class: 'hint', style: 'margin-bottom:8px' }, 'You change the object position and size by dragging on the canvas, with the arrows or here. It applies only in this state; the base and the other states stay as they were.'),
-          h('div', { class: 'g2' }, this._cssTxt('From left (left)', o, 'left', { px: true, pos: true, nohint: true }), this._cssTxt('From top', o, 'top', { px: true, pos: true, nohint: true })),
-          h('div', { class: 'g2' }, this._cssTxt('Width', o, 'width', { px: true, pos: true, nohint: true }), this._cssTxt('Height', o, 'height', { px: true, pos: true, nohint: true })));
+          h('div', { class: 'g2' }, this._cssTxt('X (left)', o, 'left', { px: true, pos: true, nohint: true }), this._cssTxt('Y (top)', o, 'top', { px: true, pos: true, nohint: true })),
+          h('div', { class: 'g2' }, this._cssTxt('Width', o, 'width', { px: true, pos: true, nohint: true }), this._cssTxt('Height', o, 'height', { px: true, pos: true, nohint: true })),
+          h('div', { class: 'g2' }, this._anchorTxt('X (right)', o, 'right', 'left'), this._anchorTxt('Y (bottom)', o, 'bottom', 'top')));
       }
       _multiPanel() {
         const n = this._ms.size;
@@ -7739,13 +8005,21 @@ ha-icon.arr{flex:none;display:flex;--mdc-icon-size:20px;opacity:.75;transition:t
 
       _applyStage() {
         if (!this._stage) return;
-        /* v stave sa môže veľkosť karty líšiť od základu (width/height v úpravách stavu) */
+        /* in a state the card size can differ from the base (width/height in the state changes) */
         const so = (this._st && this._cfg.states && this._cfg.states[this._st] && this._cfg.states[this._st].css) || {};
         const pxv = (v) => (v != null && /^-?\d+(\.\d+)?(px)?$/.test(String(v).trim()) ? num(v) : null);
-        const W = pxv(so.width) || this._cw0(), H = pxv(so.height) || this._ch0(), z = this._zoom;
+        const W = pxv(so.width) || this._cw0(), z = this._zoom;
+        let H = pxv(so.height) || this._ch0();
+        /* without a set height the card grows with the grid content – the canvas stretches with it (the real card height is measured) */
+        if (!pxv(so.height) && (this._cfg.height == null || String(this._cfg.height).trim() === '' || String(this._cfg.height).trim() === 'auto') && gridOn(this._cfg)) {
+          H = Math.max(H, this._ph());
+          const pe = this._prev && this._prev._cur, nat = pe && pe.offsetHeight ? pe.offsetHeight : 0;
+          if (nat > H) H = nat;
+          if (Math.abs((this._autoH || 0) - H) > 0.5) { this._autoH = H; requestAnimationFrame(() => this._applyStage && this._applyStage()); }
+        }
         const dv = DEVICES.find((x) => x[0] === this._dev && x[2]), DW = dv ? dv[2] : 0;
         this._zw.style.width = Math.max(W, DW) * z + 'px'; this._zw.style.height = H * z + 'px';
-        /* náhľad zariadenia: čiarkovaný stĺpec = miesto pre kartu; karta s pevnou šírkou väčšou než stĺpec sa zvýrazní */
+        /* device preview: dashed column = space for the card; a card with a fixed width larger than the column is highlighted */
         if (!this._devCol) { this._devCol = h('div', { class: 'devcol' }, h('span', {}), h('i', {})); }
         if (DW) {
           const over = W > DW + 0.5;
@@ -7757,7 +8031,7 @@ ha-icon.arr{flex:none;display:flex;--mdc-icon-size:20px;opacity:.75;transition:t
         } else this._devCol.style.display = 'none';
         this._stage.style.width = W + 'px'; this._stage.style.height = H + 'px'; this._stage.style.transform = `scale(${z})`;
         this._prevHost.style.width = W + 'px'; this._prevHost.style.height = H + 'px';
-        if (this._prev) { this._prev.style.height = isRelDim(this._cfg.height) ? '100%' : ''; this._prev.style.width = isRelDim(this._cfg.width) ? '100%' : ''; } /* % rozmery karty sa v náhľade počítajú z hostiteľa */
+        if (this._prev) { this._prev.style.height = isRelDim(this._cfg.height) ? '100%' : ''; this._prev.style.width = isRelDim(this._cfg.width) ? '100%' : ''; } /* the % dimensions of the card in the preview are computed from the host */
         this._ov.style.setProperty('--hs', 10 / z + 'px');
         if (this._cw) {
           const hh = this._cwH || Math.min(H * z + 44, Math.round(window.innerHeight * 0.6));
@@ -7773,7 +8047,7 @@ ha-icon.arr{flex:none;display:flex;--mdc-icon-size:20px;opacity:.75;transition:t
         ['left', 'top', 'width', 'height'].forEach((p) => { if (this._pos[p] && this._pos[p].isConnected) this._pos[p].value = o.css[p] || ''; });
       }
 
-      /* skutočná poloha a veľkosť objektu na plátne (z náhľadu), v súradniciach plátna bez zoomu */
+      /* real position and size of the object on the canvas (from the preview), in canvas coordinates without zoom */
       _measId(id) {
         try {
           const deep = (root, i) => {
@@ -7787,7 +8061,7 @@ ha-icon.arr{flex:none;display:flex;--mdc-icon-size:20px;opacity:.75;transition:t
           return { x: (r.left - sr.left) / z, y: (r.top - sr.top) / z, w: r.width / z, h: r.height / z, ml: parseFloat(cs.marginLeft) || 0, mt: parseFloat(cs.marginTop) || 0 };
         } catch (e) { return null; }
       }
-      /* objekt bez zapísanej polohy (X / Y) dostane súradnice podľa toho, kde skutočne leží (pri prepnutí z gridu na absolútne polohovanie) */
+      /* an object without a stored position (X / Y) gets coordinates by where it really lies (when switching from grid to absolute positioning) */
       _fillPos(o, css, mr) {
         if (!mr) return;
         const noX = css.left == null && css.right == null, noY = css.top == null && css.bottom == null;
@@ -7796,13 +8070,53 @@ ha-icon.arr{flex:none;display:flex;--mdc-icon-size:20px;opacity:.75;transition:t
         if ((noX || noY) && (css.width == null || css.width === '')) css.width = Math.round(mr.w) + 'px';
         if ((noX || noY) && (css.height == null || css.height === '')) css.height = Math.round(mr.h) + 'px';
       }
+      /* live preview of the card in the grid designer window (scaled to the width of the left panel) */
+      _gdPreview(slot) {
+        const cfg = this._pcfg(), w0 = parseFloat(cfg.width) > 0 ? parseFloat(cfg.width) : this._pw();
+        const el = document.createElement('magic-cards'); el._noPopupHide = true; el.style.cssText = 'display:block';
+        el.setConfig(cfg); if (this._hass) el.hass = this._hass;
+        const inner = h('div', { style: 'position:absolute;left:0;top:0;transform-origin:0 0;pointer-events:none;width:' + w0 + 'px' }, el);
+        const wrap = h('div', { style: 'position:relative;overflow:hidden;border-radius:8px;border:1px solid var(--divider-color,#ddd);box-sizing:border-box;max-width:100%;height:60px;background:' + (this._thBgCss() || 'var(--card-background-color,#fff)') }, inner);
+        slot.replaceChildren(h('div', { class: 'hint', style: 'margin:0 0 4px' }, 'Live preview (' + Math.round(w0) + ' px)'), wrap);
+        const fit = () => {
+          if (!wrap.isConnected) return; const w = inner.offsetWidth, hh = inner.offsetHeight; if (!w || !hh) return;
+          const k = Math.min(1, 322 / w, 260 / hh); inner.style.transform = 'scale(' + k + ')'; wrap.style.width = Math.ceil(w * k + 2) + 'px'; wrap.style.height = Math.ceil(hh * k + 2) + 'px';
+        };
+        [60, 300, 800, 1600].forEach((t) => setTimeout(fit, t));
+      }
+      /* the cells of the card grid as white dashed lines on the canvas (by the real, computed size of the tracks) */
+      _glOn() { try { return localStorage.getItem('mcd-gl') !== '0'; } catch (e) { return true; } }
+      _gridLines() {
+        if (!this._glOn()) return;
+        try {
+          const deep = (root) => { const el = root.getElementById ? root.getElementById('container') : null; if (el) return el; for (const n of root.querySelectorAll('*')) { if (n.shadowRoot) { const r = deep(n.shadowRoot); if (r) return r; } } return null; };
+          const g = deep(this._prev._cur.shadowRoot); if (!g) return;
+          const cs = getComputedStyle(g); if (cs.display !== 'grid') return;
+          const cols = cs.gridTemplateColumns.split(/\s+/).map(parseFloat).filter((v) => !isNaN(v)), rows = cs.gridTemplateRows.split(/\s+/).map(parseFloat).filter((v) => !isNaN(v));
+          if (!cols.length || !rows.length) return;
+          const cg = parseFloat(cs.columnGap) || 0, rg = parseFloat(cs.rowGap) || 0, r = g.getBoundingClientRect(), sr = this._stage.getBoundingClientRect(), z = this._zoom || 1;
+          const k = g.offsetWidth ? r.width / g.offsetWidth : z; /* the real scale on the screen */
+          const ox = (r.left - sr.left) / z + ((parseFloat(cs.borderLeftWidth) || 0) + (parseFloat(cs.paddingLeft) || 0)) * k / z, oy = (r.top - sr.top) / z + ((parseFloat(cs.borderTopWidth) || 0) + (parseFloat(cs.paddingTop) || 0)) * k / z;
+          const f = k / z, box = h('div', { style: 'position:absolute;left:0;top:0;width:0;height:0;pointer-events:none' });
+          let y = oy;
+          rows.forEach((rh) => {
+            let x = ox;
+            cols.forEach((cw) => {
+              box.append(h('div', { style: 'position:absolute;box-sizing:border-box;left:' + x + 'px;top:' + y + 'px;width:' + cw * f + 'px;height:' + rh * f + 'px;border:1px dashed rgba(255,255,255,.95);box-shadow:0 0 0 1px rgba(0,0,0,.28),inset 0 0 0 1px rgba(0,0,0,.18)' }));
+              x += (cw + cg) * f;
+            });
+            y += (rh + rg) * f;
+          });
+          this._ov.append(box);
+        } catch (e) { /* */ }
+      }
       _renderOverlay() {
         if (!this._ov) return;
         this._pruneMs();
         this._ov.replaceChildren();
         const gridMode = this._gon();
         let wantM = gridMode;
-        /* pole objektu v skupine žije vo vnorenej karte (vlastný shadow root) – hľadá sa do hĺbky */
+        /* the field of an object in a group lives in a nested card (its own shadow root) – searched in depth */
         const deepEl = (root, id) => {
           const el = root.getElementById ? root.getElementById(id) : null; if (el) return el;
           for (const n of root.querySelectorAll('*')) { if (n.shadowRoot) { const r = deepEl(n.shadowRoot, id); if (r) return r; } }
@@ -7829,7 +8143,7 @@ ha-icon.arr{flex:none;display:flex;--mdc-icon-size:20px;opacity:.75;transition:t
             e.stopPropagation(); e.preventDefault();
             if (e.shiftKey || e.ctrlKey || e.metaKey) { this._select(o.id, true); return; }
             const inMulti = this._ms.size > 1 && this._ms.has(o.id);
-            /* Výber: klik na už vybraný objekt (bez posunu) rozbalí / zavrie náhľad zoznamu na plátne */
+            /* Select: a click on an already selected object (without movement) expands / closes the list preview on the canvas */
             if (o.kind === 'select' && o.id === this._sel && !inMulti) {
               const x0 = e.clientX, y0 = e.clientY, up = (ev) => { window.removeEventListener('pointerup', up, true); if (Math.abs(ev.clientX - x0) < 4 && Math.abs(ev.clientY - y0) < 4) { this._selOpen = this._selOpen === o.id ? null : o.id; this._updateStage(); this._renderSide(); } };
               window.addEventListener('pointerup', up, true);
@@ -7847,7 +8161,7 @@ ha-icon.arr{flex:none;display:flex;--mdc-icon-size:20px;opacity:.75;transition:t
             hd.addEventListener('pointerdown', (e) => { e.stopPropagation(); e.preventDefault(); this._startDrag(e, this._layer(o), d); });
             b.append(hd);
           });
-          /* objekt v gride: poloha je daná bunkou, ale veľkosť (šírka / výška) sa dá ťahaním meniť; prázdna šírka / výška = vyplní bunku */
+          /* object in a grid: the position is given by the cell, but the size (width / height) can be changed by dragging; an empty width / height = fills the cell */
           if ((fixedG || flow) && !lk && o.id === this._sel && !this._ms.size) ['e', 's', 'se'].forEach((d) => {
             const hd = h('div', { class: 'hd ' + d, title: d === 'e' ? 'Drag to change the object width in the cell' : d === 's' ? 'Drag to change the object height in the cell' : 'Drag to change the object width and height in the cell' });
             hd.addEventListener('pointerdown', (e) => { e.stopPropagation(); e.preventDefault(); this._startGridResize(e, this._layer(o), d, w, hh); });
@@ -7856,8 +8170,9 @@ ha-icon.arr{flex:none;display:flex;--mdc-icon-size:20px;opacity:.75;transition:t
           this._ov.append(b);
           draw(o.children, x, y, false, lk, o.kind === 'group' && (o.group || {}).dir !== 'free');
         });
+        if (gridMode) this._gridLines();
         draw(this._cfg.objects, 0, 0, true, false);
-        /* rukoväte hlavnej karty (šírka / výška) na okraji plátna; v stave sa veľkosť karty mení v úpravách stavu */
+        /* handles of the main card (width / height) at the canvas edge; in a state the card size changes in the state changes */
         if (!this._st) ['e', 's', 'se'].forEach((d) => {
           const hd = h('div', { class: 'hd card ' + d, title: d === 'e' ? 'Drag to change the card width' : d === 's' ? 'Drag to change the card height' : 'Drag to change the card width and height' });
           hd.addEventListener('pointerdown', (e) => { e.stopPropagation(); e.preventDefault(); this._startCardDrag(e, d); });
@@ -7869,7 +8184,7 @@ ha-icon.arr{flex:none;display:flex;--mdc-icon-size:20px;opacity:.75;transition:t
         }
       }
 
-      /* ťahanie obdĺžnika po prázdnom plátne vyberie všetky objekty, ktorých rámik zasiahne */
+      /* dragging a rectangle over the empty canvas selects all objects whose box it touches */
       _marquee(e) {
         const add = e.shiftKey || e.ctrlKey || e.metaKey, cw = this._cw;
         const x0 = e.clientX, y0 = e.clientY;
@@ -7937,7 +8252,7 @@ ha-icon.arr{flex:none;display:flex;--mdc-icon-size:20px;opacity:.75;transition:t
         const useB = css.top == null && css.bottom != null, useR = css.left == null && css.right != null;
         const sn = (v) => Math.round(v / g) * g;
         let moved = false;
-        /* spoločné presúvanie viacerých vybraných objektov: každý si pamätá svoju štartovaciu polohu */
+        /* moving multiple selected objects together: each remembers its start position */
         const T = multi && mode === 'move' ? this._multiTargets().map((x) => ({ css: x.css, l: num(x.css.left), t: num(x.css.top), r: num(x.css.right), b: num(x.css.bottom), uB: x.css.top == null && x.css.bottom != null, uR: x.css.left == null && x.css.right != null })) : null;
         const mv = (ev) => {
           const dx = (ev.clientX - s.x) / z, dy = (ev.clientY - s.y) / z; moved = true;
@@ -7965,12 +8280,12 @@ ha-icon.arr{flex:none;display:flex;--mdc-icon-size:20px;opacity:.75;transition:t
         const up = () => {
           window.removeEventListener('pointermove', mv); window.removeEventListener('pointerup', up); window.removeEventListener('pointercancel', up);
           if (moved) { this._emit(); if (T) this._renderOverlay(); }
-          else if (multi && !(e.shiftKey || e.ctrlKey || e.metaKey)) this._select(o.id); /* klik bez ťahania na objekt z výberu = vyberie len ten */
+          else if (multi && !(e.shiftKey || e.ctrlKey || e.metaKey)) this._select(o.id); /* a click without a drag on an object from the selection = selects only that one */
         };
         window.addEventListener('pointermove', mv); window.addEventListener('pointerup', up); window.addEventListener('pointercancel', up);
       }
 
-      /* ── strom + vlastnosti ── */
+      /* ── tree + properties ── */
       _renderSide2() {
         if (this._mode === 'card') this._build(); else this._renderSide();
       }
@@ -8011,7 +8326,7 @@ ha-icon.arr{flex:none;display:flex;--mdc-icon-size:20px;opacity:.75;transition:t
             const r = h('div', { class: 'tr' + (this._ms.size > 1 ? (this._ms.has(o.id) ? ' msel' : '') : (o.id === this._sel ? ' sel' : '')) + (o.hidden || o.edhide ? ' hid' : ''), style: `padding-left:${8 + d * 26}px` },
               chv || h('span', { class: 'chs' }), eye, h('ha-icon', { icon: o.kind === 'slider' && o.slider && o.slider.cd ? 'mdi:timer-sand' : KIND_ICON[o.kind] }), h('span', { class: 'nm' }, o.name || o.id, cnt), vw, cp, cc, cv, lck, up, dn, dl);
             r.addEventListener('click', (ev) => { this._select(o.id, ev.shiftKey || ev.ctrlKey || ev.metaKey); try { this._cw.focus({ preventScroll: true }); } catch (er) { /* */ } });
-            /* presúvanie vrstiev myšou: ťahaj riadok nad / pod iný (okraj riadku) alebo do skupiny (stred riadku skupiny) */
+            /* moving layers with the mouse: drag a row above / below another (row edge) or into a group (middle of the group row) */
             r.dataset.id = o.id;
             if (!this._st && !this._isLocked(o.id)) r.addEventListener('pointerdown', (e) => this._treeDrag(e, o.id, tree));
             tree.append(r);
@@ -8038,11 +8353,11 @@ ha-icon.arr{flex:none;display:flex;--mdc-icon-size:20px;opacity:.75;transition:t
 
       _props(o, opts) {
         const SO = !!(opts && opts.state); const PF = (opts && opts.pfx) || '';
-        const isCd = o.kind === 'slider' && !!(o.slider && o.slider.cd) && !SO, isCdAny = o.kind === 'slider' && !!(o.slider && o.slider.cd); /* odpočet: aj v stavoch rovnaká ponuka ako v základe */
+        const isCd = o.kind === 'slider' && !!(o.slider && o.slider.cd) && !SO, isCdAny = o.kind === 'slider' && !!(o.slider && o.slider.cd); /* countdown: the same offer in states as in the base */
         const col = () => { const a = []; a.append = (...k) => { k.forEach((x) => { if (x) a.push(x); }); }; return a; };
         const dz = col(), ent = col(), cssL = col(), rest = col(), xtra = col();
-        /* v2: obdĺžnik má pod plátnom len Entitu a výber nastavení; jednotlivé bloky sa označia a pridávajú podľa potreby */
-        const SDo = SO && opts && opts.sd; /* úprava stavu objektu: tiež výber nastavení (zobrazia sa len tie, ktoré stav mení) */
+        /* v2: below the canvas the rectangle has only the Entity and a settings selection; the individual blocks are marked and added as needed */
+        const SDo = SO && opts && opts.sd; /* editing an object state: also a settings selection (only those the state changes are shown) */
         const PK = !this._st && (!SO || !!SDo);
         const tg = (id, label, el, core) => { if (el && PK) { el.dataset.blk = id; el.dataset.blkl = label; if (core && !SO) el.dataset.core = '1'; } return el; };
         const head = SO ? null : h('div', { class: 'g2' }, this._nameId(o, 'name'), this._nameId(o, 'id'));
@@ -8054,7 +8369,7 @@ ha-icon.arr{flex:none;display:flex;--mdc-icon-size:20px;opacity:.75;transition:t
           const placeSel = (!SO && this._gon() && real && !this._st && (() => { const ff = this._find(o.id); return !!ff && !ff.parent; })())
             ? this._row('Object placement', (() => { const s = h('select', {}, [['grid', 'In the grid (area by ID)'], ['abs', 'Absolute (position: absolute, X / Y)']].map(([v, l]) => h('option', { value: v, selected: (v === 'abs') === !!real.abs }, l)));
               s.addEventListener('change', () => this._setPlacement(real, s.value === 'abs')); return s; })()) : null;
-          /* obdĺžnik: poradie sekcie Dizajn – overflow, transition, veľkosť, poloha, stred, zaoblenie, rotácia, z-index, priehľadnosť, farby, okraj, tieň, ripple, prelínanie */
+          /* rectangle: order of the Design section – overflow, transition, size, position, center, radius, rotation, z-index, opacity, colors, border, shadow, ripple, blending */
           const isBox = PK;
           const ovSel = tg('overflow', 'Overflow (clip content)', o.kind === 'image' || o.kind === 'card' || o.kind === 'slider' || o.kind === 'buttons' || o.kind === 'group' || o.kind === 'select' || o.kind === 'lyrics' || o.kind === 'graph' || o.kind === 'pager' || o.kind === 'switch' || o.kind === 'keypad' ? null : this._cssSel('Overflow', o, 'overflow', [['', '(default)'], ['visible', 'visible'], ['hidden', 'hidden'], ['auto', 'auto']]));
           const trEl = o.kind === 'pager' || o.kind === 'switch' || o.kind === 'keypad' || isCdAny ? null : o.kind === 'graph' ? tg('ganim', 'Graph drawing animation', this._graphAnimForm(o)) : tg('transition', 'Transition', this._cssTxt('Transition', o, 'transition', { ph: 'all 0.2s ease', hint: 'Smooth transition when the look changes (e.g. on a state or hover), written as a CSS transition: property, duration, easing – e.g. all 0.2s ease. It applies to the change into the given look: if you set it in a state, it applies on the transition into that state, if in the base, on the return.' }));
@@ -8065,25 +8380,29 @@ ha-icon.arr{flex:none;display:flex;--mdc-icon-size:20px;opacity:.75;transition:t
             h('div', { class: 'hint', style: 'margin-bottom:6px' }, `The object is placed in the grid in area “${o.id}” (by ID). Areas are defined in the Card tab.`),
             h('div', { class: 'g2' }, this._cssSel('Vertical alignment (align-self)', o, 'align-self', ALN), this._cssSel('Horizontal alignment (justify-self)', o, 'justify-self', ALN)),
             h('div', { class: 'g2' }, this._cssTxt('Width (empty = fills the cell)', o, 'width', { px: true }), this._cssTxt('Height (empty = fills the cell)', o, 'height', { px: true })),
+            h('div', { class: 'g2' }, this._cssTxt('Min. width', o, 'min-width', { px: true, ph: '–' }), this._cssTxt('Min. height', o, 'min-height', { px: true, ph: '–' })),
+            this._cssTxt('Aspect ratio', o, 'aspect-ratio', { ph: '1 / 1', hint: 'E.g. 1 / 1 keeps the object square – the width follows the height (or the other way round).' }),
             this._cssTxt('Outer margin (margin)', o, 'margin', { px: true, ph: '0 or 4px 8px' })];
           if (inGrid && !(real && real.abs)) {
-            if (PK) { /* v2: rovnaké bloky ako mimo gridu – Rozmery a poloha (+ umiestnenie, zarovnanie, margin) a Zaoblenie / rotácia / priehľadnosť */
+            if (PK) { /* v2: the same blocks as outside the grid – Size and position (+ placement, alignment, margin) and Radius / rotation / opacity */
               const gp = gridParts();
               geo = h('div', {}, placeSel, h('div', { class: 'hint', style: 'margin-bottom:6px' }, `The object is in the grid in area “${o.id}” (by ID); areas are defined in the Card tab.`), ...gp.slice(1));
               geoB = h('div', {}); tg('geo', 'Size and position', geo); tg('shape', o.kind === 'buttons' ? 'z-index, opacity' : o.kind === 'slider' || o.kind === 'switch' || o.kind === 'keypad' || o.kind === 'text' || o.kind === 'card' || o.kind === 'group' ? 'Rotation, z-index, opacity' : 'Rounding, rotation, opacity', geoB);
               body.append(geo, geoB);
             } else body.append(...gridParts());
           }
-          else if (isBox) { /* veľkosť, poloha a stred = jeden spoločný blok, bez nápovedy */
+          else if (isBox) { /* size, position and center = one common block, without a hint */
             geo = h('div', {}, h('div', { class: 'g2' }, this._cssTxt('Width', o, 'width', { px: true, pos: true, nohint: true }), this._cssTxt('Height', o, 'height', { px: true, pos: true, nohint: true })),
-              h('div', { class: 'g2' }, this._cssTxt('X (left)', o, 'left', { px: true, pos: true, nohint: true }), this._cssTxt('Y (top)', o, 'top', { px: true, pos: true, nohint: true })));
+              h('div', { class: 'g2' }, this._cssTxt('X (left)', o, 'left', { px: true, pos: true, nohint: true }), this._cssTxt('Y (top)', o, 'top', { px: true, pos: true, nohint: true })),
+              h('div', { class: 'g2' }, this._anchorTxt('X (right)', o, 'right', 'left'), this._anchorTxt('Y (bottom)', o, 'bottom', 'top')));
             geoB = h('div', {}); tg('geo', 'Size and position', geo); tg('shape', o.kind === 'buttons' ? 'z-index, opacity' : o.kind === 'slider' || o.kind === 'switch' || o.kind === 'keypad' || o.kind === 'text' || o.kind === 'card' || o.kind === 'group' ? 'Rotation, z-index, opacity' : 'Rounding, rotation, opacity', geoB);
             if (placeSel) geo.prepend(placeSel);
             body.append(geo, geoB);
           }
           else body.append(h('div', { class: 'g2' },
             this._cssTxt('X (left)', o, 'left', { px: true, pos: true }), this._cssTxt('Y (top)', o, 'top', { px: true, pos: true }),
-            this._cssTxt('Width', o, 'width', { px: true, pos: true }), this._cssTxt('Height', o, 'height', { px: true, pos: true })));
+            this._cssTxt('Width', o, 'width', { px: true, pos: true }), this._cssTxt('Height', o, 'height', { px: true, pos: true }),
+            this._anchorTxt('X (right)', o, 'right', 'left'), this._anchorTxt('Y (bottom)', o, 'bottom', 'top')));
           if (o.kind !== 'buttons' && !SO) {
             const setC = (ax, v) => {
               const n = parseFloat(v), val = isNaN(n) ? 0 : Math.round(n * 100) / 100;
@@ -8098,7 +8417,7 @@ ha-icon.arr{flex:none;display:flex;--mdc-icon-size:20px;opacity:.75;transition:t
           const ri = h('input', { type: 'number', value: rot ? rot[1] : '' });
           ri.addEventListener('input', () => this._setCss(o, 'transform', ri.value === '' ? '' : `rotate(${ri.value}deg)`));
           const put = (...k) => (geoB || geo || body).append(...k.filter(Boolean));
-          /* rad tlačidiel: zaoblenie a rotácia sa nastavujú pri jednotlivých tlačidlách / nedávajú zmysel */
+          /* button row: radius and rotation are set on the individual buttons / make no sense */
           const BTN = o.kind === 'buttons';
           put(h('div', { class: BTN ? '' : o.kind === 'slider' || o.kind === 'switch' || o.kind === 'keypad' || o.kind === 'text' || o.kind === 'card' || o.kind === 'group' ? 'g2' : 'g3' }, BTN || o.kind === 'slider' || o.kind === 'switch' || o.kind === 'keypad' || o.kind === 'text' || o.kind === 'card' || o.kind === 'group' ? null : this._cssTxt('Corner radius', o, 'border-radius', { px: true, ph: '12px | 50%', nohint: !!geo }), BTN ? null : this._row('Rotation (°)', ri), this._cssTxt('z-index', o, 'z-index', { nohint: !!geo })),
             isBox ? null : ovSel,
@@ -8107,12 +8426,12 @@ ha-icon.arr{flex:none;display:flex;--mdc-icon-size:20px;opacity:.75;transition:t
         }
         {
           const body = dz;
-          /* rad tlačidiel a slider nemajú vlastný text/ikonu – farby a ripple sa nastavujú pri tlačidlách, resp. v sliderovi */
+          /* the button row and the slider have no own text / icon – colors and ripple are set on the buttons, or in the slider */
           const own = o.kind === 'buttons' || o.kind === 'slider' || o.kind === 'select' || o.kind === 'lyrics' || o.kind === 'graph' || o.kind === 'gauge' || o.kind === 'camera' || o.kind === 'pager' || o.kind === 'switch' || o.kind === 'keypad';
-          /* slider si kreslí podklad, výplň aj zaoblenie sám (sekcia Slider) – objekt okolo neho je len priehľadný rámik bez pozadia, okraja, zaoblenia a tieňa */
+          /* the slider draws the track, fill and rounding itself (Slider section) – the object around it is only a transparent box without background, border, rounding and shadow */
           const inText = o.kind === 'box' || o.kind === 'circle' || o.kind === 'text';
           if (o.kind === 'image') body.append(tg('border', 'Border', this._border(o)), tg('shadow', 'Object shadow (box-shadow)', this._shadow(o)));
-          /* skupina je len kontajner – vzhľad (farby, pozadie, okraj, tieň, ripple, prelínanie) majú objekty v nej */
+          /* a group is only a container – the look (colors, background, border, shadow, ripple, blending) belongs to the objects in it */
           if (o.kind !== 'slider' && o.kind !== 'text' && o.kind !== 'image' && o.kind !== 'card' && o.kind !== 'group' && o.kind !== 'switch' && o.kind !== 'keypad') body.append(...[own || inText ? null : tg('color', o.kind === 'icon' ? 'Icon color' : 'Text color', this._cssColor(o.kind === 'icon' ? 'Icon color' : 'Text color', o, 'color')), o.kind === 'buttons' ? null : tg('bg', 'Background color', this._background(o)),
             o.kind === 'buttons' ? null : tg('border', 'Border', this._border(o)), o.kind === 'buttons' ? null : tg('shadow', 'Object shadow (box-shadow)', this._shadow(o)), ...(PK ? [own || SO ? null : tg('ripple', 'Ripple effect', this._ripple(o)), ...(o.kind === 'pager' ? [] : [tg('blend', 'Blending with the backdrop', this._blend(o))])] : [...(o.kind === 'pager' ? [] : [this._blend(o)]), own || SO ? null : this._ripple(o)])].filter(Boolean));
           if ((!SO || SDo) && o.kind !== 'buttons' && o.kind !== 'select' && o.kind !== 'lyrics' && o.kind !== 'pager' && o.kind !== 'switch' && o.kind !== 'keypad' && !isCdAny) body.append(tg('mask', 'Mask', this._maskForm(o)));
@@ -8121,13 +8440,13 @@ ha-icon.arr{flex:none;display:flex;--mdc-icon-size:20px;opacity:.75;transition:t
         {
           const body = rest;
           if (SO && o.kind === 'buttons') {
-          /* v stave sa mení len vzhľad poľa (pozícia, rozmery, priehľadnosť…) */
+          /* in a state only the look of the field changes (position, size, opacity…) */
         } else if (o.kind === 'buttons') {
           const bf = this._buttonsForm(o);
           body.append(bf); ent.append(bf._parts.ent); if (PK) dz.unshift(tg('btnlay', 'Button layout', h('div', {}, ...bf._parts.lay), true)); else dz.unshift(...bf._parts.lay);
         } else if (o.kind === 'slider') {
           const sf = this._sliderForm(o);
-          if (PK) { /* v2: v Entite len entita a „Čo slider ovláda“, všetko ostatné sú samostatné bloky na pridanie */
+          if (PK) { /* v2: in Entity only the entity and "What the slider controls", everything else is separate blocks to add */
             const CDX = isCdAny, ent0 = SO && !CDX ? [] : sf._parts.ent;
             if (!SO) ent.append(...(CDX ? ent0.slice(0, 1) : ent0));
             const m = sf._parts.main, ex = sf._parts.extra, pc = m[0] && m[0].firstElementChild;
@@ -8214,14 +8533,14 @@ ha-icon.arr{flex:none;display:flex;--mdc-icon-size:20px;opacity:.75;transition:t
                 return h('div', {}, this._txt('Border width', () => SK().w, (v) => { setSK(v.trim(), SK().c); }, { ph: '0 = no border', hint: 'The border is drawn around the icon shape (outside).', spin: true, unit: 'px' }),
                   this._row('Border color', this._colorBox(SK().c, (v) => { const w = SK().w; setSK(w === '' ? '2' : w, v); })));
               })()),
-              /* animácia ikony */
+              /* icon animation */
               tg('ianim', 'Icon animation', h('div', {}, h('div', { class: 'g2' },
                 this._row('Animation', (() => { const sl = h('select', {}, h('option', { value: '' }, SO ? '(as base)' : '(none)'), ...(SO ? [h('option', { value: 'none', selected: o.anim === 'none' }, 'No animation')] : []), ...Object.keys(ANIMS).map((k) => h('option', { value: k, selected: o.anim === k }, ANIMS[k].label))); sl.addEventListener('change', () => { if (sl.value) o.anim = sl.value; else { delete o.anim; delete o.anim_dur; delete o.anim_when; } this._changed(); this._renderSide(); }); return sl; })()),
                 o.anim && ANIMS[o.anim] ? this._txt('Cycle duration (s)', () => o.anim_dur, (v) => { if (v === '' || isNaN(parseFloat(v))) delete o.anim_dur; else o.anim_dur = String(parseFloat(v)); this._changed(); }, { ph: String(ANIMS[o.anim].dur) + 's', spin: true, unit: 's' }) : null),
                 o.anim && ANIMS[o.anim] ? this._chk('Animate only when the entity is active (on, open, playing…)', () => o.anim_when === 'active', (v) => { if (v) o.anim_when = 'active'; else delete o.anim_when; this._changed(); }) : null,
                 o.anim && ANIMS[o.anim] ? h('div', { class: 'hint' }, 'Speed: smaller number = faster. With “only when active” the icon (or the card) must have an entity assigned.') : null)));
           } else if (o.kind === 'image') {
-            /* zistí reálne rozmery obrázka a dopočíta výšku (pri zapnutej automatike) */
+            /* detects the real image size and computes the height (when the automatic mode is on) */
             const probe = (url) => {
               clearTimeout(this._imgT);
               this._imgT = setTimeout(() => {
@@ -8255,13 +8574,13 @@ ha-icon.arr{flex:none;display:flex;--mdc-icon-size:20px;opacity:.75;transition:t
               { hint: 'A template can also be used: [[[ return entity.state ]]]' }), this._helpBtn('text'));
             if (window.McdTemplateHelper) body.append(h('div', { style: 'margin:-2px 0 8px' }, h('button', { class: 'tb', title: 'Build the template by clicking – entity state or attribute, rounding, unit, value translation…', onclick: () => {
               const TH = window.McdTemplateHelper;
-              const nz = (t) => String(t).replace(/let v = (?:st;|s\.state;(?: \/\* [^*]*\*\/)?)/, 'let v = V;'); /* šablóny uložené pred opravou (states[…] je objekt, nie text) sa stále rozpoznajú */
-              const spec = o.thSpec && o.text && nz(TH.generate(o.thSpec)) === nz(o.text) ? o.thSpec : undefined; /* úprava ručne prepísanej šablóny by sa stratila */
+              const nz = (t) => String(t).replace(/let v = (?:st;|s\.state;(?: \/\* [^*]*\*\/)?)/, 'let v = V;'); /* templates saved before the fix (states[…] is an object, not a text) are still recognized */
+              const spec = o.thSpec && o.text && nz(TH.generate(o.thSpec)) === nz(o.text) ? o.thSpec : undefined; /* editing a manually rewritten template would be lost */
               this._thDlg = TH.open({ parent: this.shadowRoot, hass: this._hass, ...this._thE(this._effEnt(o, true)), spec, applyLabel: 'Insert into text',
                 onApply: (js, sp) => { this._thDlg = null; o.text = js; o.thSpec = sp; this._changed(); this._renderSide(); }, onCancel: () => { this._thDlg = null; } });
             } }, h('ha-icon', { icon: 'mdi:auto-fix' }), 'Template helper')));
           }
-          if (PK) { /* obsah objektu (ikona / text / obrázok) = samostatný blok */
+          if (PK) { /* object content (icon / text / image) = a separate block */
             const all0 = rest.splice(mk0), isTg0 = (n) => n.dataset && n.dataset.blk, g = all0.filter((n) => !isTg0(n)), keep0 = all0.filter(isTg0);
             if (g.length) rest.push(tg(o.kind === 'icon' ? 'icon' : o.kind === 'image' ? 'image' : 'text', o.kind === 'icon' ? 'Icon' : o.kind === 'image' ? 'Image' : 'Text', h('div', {}, ...g), o.kind !== 'box' && o.kind !== 'circle'));
             rest.push(...keep0);
@@ -8305,36 +8624,36 @@ ha-icon.arr{flex:none;display:flex;--mdc-icon-size:20px;opacity:.75;transition:t
         if (ent.length) body.append(sec('entita', 'Entity', ent, true));
         const CDM = !PK && o.kind === 'slider' && o.slider && o.slider.cd && rest.length;
         if (CDM) {
-          /* odpočet: jedna sekcia Dizajn – najprv tvar slidera, potom poloha a rotácia, nakoniec vzhľad (rysky, jazdec, font, texty) */
+          /* countdown: one Design section – first the slider shape, then position and rotation, finally the look (ticks, thumb, font, texts) */
           const tx = (n) => (n.textContent || '').trim(), isShape = (n) => /^(Slider shape|Orientation|Reverse direction)/.test(tx(n));
           const drop = (n) => /^(The center is by default|Thumb color|Default look of texts)/.test(tx(n));
           const isOp = (n) => /^Opacity/.test(tx(n)), isCol = (n) => /^(Track color|Slider shadow)/.test(tx(n));
           const rr = rest.filter((n) => !drop(n));
           const grp = [...dz.filter(isShape), ...dz.filter((n) => !isShape(n) && !isOp(n))].filter((n) => !drop(n));
           const grp2 = [...rr.filter(isCol), ...dz.filter(isOp)];
-          const merged = [h('div', { class: 'cdgrp' }, ...grp), h('div', { class: 'cdgrp' }, ...grp2), ...rr.filter((n) => !isCol(n))]; /* tvar + poloha = jeden súvislý podklad */
+          const merged = [h('div', { class: 'cdgrp' }, ...grp), h('div', { class: 'cdgrp' }, ...grp2), ...rr.filter((n) => !isCol(n))]; /* shape + position = one continuous base */
           body.append(sec('dizajn', 'Design', merged, true));
         } else if (PK) {
           const tagged = dz.filter((n) => n.dataset && n.dataset.blk), always = dz.filter((n) => !(n.dataset && n.dataset.blk));
           const RL = { text: ['text', 'Text', true], icon: ['icon', 'Icon and text', true], image: ['image', 'Image', true], card: ['card', 'Embedded card', true], buttons: ['buttons', 'Buttons', true], slider: ['slider', 'Slider', true] }[o.kind] || ['text', 'Text and font', false];
           const isT = (n) => n.dataset && n.dataset.blk, restTagged = rest.filter(isT), restPlain = rest.filter((n) => !isT(n));
           const textEl = restPlain.length ? tg(RL[0], RL[1], h('div', {}, ...restPlain), RL[2]) : null;
-          const typo = o.kind === 'text' || o.kind === 'icon'; /* pri texte a ikone ide písmo hneď za obsah */
+          const typo = o.kind === 'text' || o.kind === 'icon'; /* for text and icon the font goes right after the content */
           let PL = [...(typo ? [...restTagged, ...tagged] : [...tagged, ...restTagged]), textEl].filter(Boolean);
-          /* obdĺžnik: pevné poradie nastavení; štyri nastavenia písma sa spoja do jedného bloku */
+          /* rectangle: a fixed order of settings; the four font settings are merged into one block */
           if (o.kind === 'box' || o.kind === 'text' || o.kind === 'select') {
             const TY = ['tfam', 'tfont', 'talign', 'tspace'], parts = TY.map((id) => PL.find((i) => i.dataset.blk === id)).filter(Boolean);
             if (parts.length) {
               const kids = (id) => [...(((parts.find((x) => x.dataset.blk === id)) || { children: [] }).children)];
               const [ta, fo] = kids('tfam'), [sz, wt] = kids('tfont'), [jh, av, rt] = kids('talign'), [ls, lh] = kids('tspace');
-              /* poradie v bloku: písmo (font, veľkosť, hrúbka) / rozstup a výška riadku / zarovnanie textu a obsahu / rotácia */
+              /* order in the block: font (font, size, weight) / spacing and line height / alignment of text and content / rotation */
               const rows = [[fo, sz, wt], [ls, lh], [ta, jh, av], [rt]].filter((r) => r.some(Boolean)).map((r) => h('div', { class: r.length === 2 ? 'g2' : 'g3' }, ...r.filter(Boolean)));
               parts.forEach((x) => { delete x.dataset.blk; delete x.dataset.blkl; }); PL = PL.filter((i) => i.dataset.blk); PL.push(tg('typo', o.kind === 'select' ? 'Text settings' : 'Text – family, size, padding, alignment', h('div', {}, ...rows), parts.some((x) => x.dataset.core)));
             }
             const BO = ['geo', 'overflow', 'act', 'shape', 'tpad', 'bg', 'border', 'shadow', 'ripple', 'blend', 'text', 'typo', 'tcolor', 'tshadow', 'transition', 'mask'], rk = (i) => { const k = BO.indexOf(i.dataset.blk); return k < 0 ? 99 : k; };
             PL = PL.map((x, n) => [x, n]).sort((a, b) => rk(a[0]) - rk(b[0]) || a[1] - b[1]).map((x) => x[0]);
           }
-          /* texty piesne: písmo a vzhľad riadkov sa spoja do jedného bloku „Texty“ */
+          /* lyrics: the font and the look of the lines are merged into one "Texts" block */
           if (o.kind === 'lyrics') {
             const parts = ['tfont', 'tfam', 'lyview'].map((id) => PL.find((i) => i.dataset.blk === id)).filter(Boolean);
             if (parts.length) {
@@ -8346,14 +8665,14 @@ ha-icon.arr{flex:none;display:flex;--mdc-icon-size:20px;opacity:.75;transition:t
               PL.push(tg('typo', 'Texts', h('div', {}, ...rows, ...vw)));
             }
           }
-          /* ikona: pevné poradie nastavení (rovnaké v objekte aj v jeho stavoch) */
+          /* icon: a fixed order of settings (the same in the object and in its states) */
           if (o.kind === 'icon' || o.kind === 'image' || o.kind === 'card' || o.kind === 'slider' || o.kind === 'buttons' || o.kind === 'group' || o.kind === 'select' || o.kind === 'lyrics' || o.kind === 'graph' || o.kind === 'gauge' || o.kind === 'camera' || o.kind === 'keypad') {
             const IO = o.kind === 'keypad' ? ['kpact', 'kpdisp', 'kpkeys', 'kpfn', 'kplay', 'kpfb', 'geo', 'shape'] : o.kind === 'camera' ? ['camain', 'act', 'geo', 'shape', 'border', 'shadow', 'blend', 'mask'] : o.kind === 'gauge' ? ['gamain', 'overflow', 'gabands', 'geo', 'shape', 'bg', 'border', 'shadow', 'gatexts', 'ganeedle', 'gaticks', 'transition', 'blend', 'mask'] : o.kind === 'graph' ? ['grmain', 'grdots', 'grhover', 'geo', 'shape', 'bg', 'grcol', 'shadow', 'border', 'ganim', 'blend', 'mask'] : o.kind === 'lyrics' ? ['lymain', 'lymsg', 'geo', 'shape', 'bg', 'border', 'shadow', 'tcolor', 'typo', 'blend', 'transition'] : o.kind === 'select' ? ['selmain', 'selopts', 'geo', 'shape', 'tpad', 'bg', 'border', 'shadow', 'seltext', 'typo', 'tcolor', 'selarrow', 'sellist', 'blend', 'transition', 'mask'] : o.kind === 'group' ? ['grplay', 'geo', 'shape', 'transition', 'mask'] : o.kind === 'buttons' ? ['geo', 'shape', 'btnlay', 'buttons', 'blend', 'transition'] : o.kind === 'slider' ? ['sllay', 'slbeh', 'slrange', 'geo', 'shape', 'slcol', 'slshadow', 'slticks', 'slprog', 'slthumb', 'sltexts', 'sltxtdef', 'transition', 'mask'] : o.kind === 'card' ? ['card', 'geo', 'shape', 'transition', 'mask'] : o.kind === 'image' ? ['image', 'act', 'geo', 'shape', 'border', 'shadow', 'transition', 'mask'] : ['icon', 'act', 'geo', 'overflow', 'ripple', 'talign', 'tpad', 'shape', 'bg', 'shadow', 'border', 'color', 'ishadow', 'istroke', 'ianim', 'blend', 'transition', 'mask'], rk = (i) => { const k = IO.indexOf(i.dataset.blk); return k < 0 ? 99 : k; };
             if (o.kind === 'icon') PL.forEach((i) => { if (i.dataset.blk === 'border') i.dataset.blkl = 'Object border'; });
             if (o.kind === 'gauge') PL.forEach((i) => { if (i.dataset.blk === 'border') i.dataset.blkl = 'Object border'; if (i.dataset.blk === 'gamain') i.dataset.blkl = 'Range, shape, color, shadows'; });
             if (o.kind === 'buttons') PL.forEach((i) => { if (i.dataset.blk === 'shape') i.dataset.blkl = 'Z-index, opacity'; });
             PL = PL.map((x, n) => [x, n]).sort((a, b) => rk(a[0]) - rk(b[0]) || a[1] - b[1]).map((x) => x[0]);
-            if (o.kind === 'camera') PL = PL.filter((i) => !['overflow', 'transition', 'bg'].includes(i.dataset.blk)); /* kamera: bez Overflow, Prechodu a Farby pozadia */
+            if (o.kind === 'camera') PL = PL.filter((i) => !['overflow', 'transition', 'bg'].includes(i.dataset.blk)); /* camera: without Overflow, Transition and Background color */
           }
           body.append(this._picker(o, PL, always, SDo || null));
         } else body.append(sec('dizajn', 'Design', dz, true));
@@ -8372,7 +8691,7 @@ ha-icon.arr{flex:none;display:flex;--mdc-icon-size:20px;opacity:.75;transition:t
         return h('div', { class: 'props' }, body);
       }
 
-      /* sekcie (details.acc) v tele zmení na záložky: jedna otvorená, farebná plocha pod vybranou záložkou */
+      /* turns the sections (details.acc) in the body into tabs: one open, a colored area below the selected tab */
       _tabify(body, head, key, defTitle) {
         const dets = [...body.children].filter((n) => n.tagName === 'DETAILS' && n.classList.contains('acc'));
         if (dets.length < 2) return;
@@ -8385,11 +8704,11 @@ ha-icon.arr{flex:none;display:flex;--mdc-icon-size:20px;opacity:.75;transition:t
         if (head) head.after(bar); else body.prepend(bar);
         bar.after(pane);
       }
-      /* v2: výber nastavení objektu – zobrazené sú len zvolené bloky (a tie, ktoré už majú hodnotu), ostatné sa pridávajú výberovým poľom */
+      /* v2: object settings selection – only the chosen blocks are shown (and those that already have a value), the others are added with a select field */
       _picker(o, items, always, sd) {
-        /* hodnoty, s ktorými sa nový obdĺžnik vytvára, sa za „nastavené“ nepovažujú – nový objekt tak začína len s Rozmermi a polohou */
+        /* values with which a new rectangle is created are not considered "set" – so a new object starts only with Size and position */
         let DEF = {}; if (!sd) { try { DEF = newObj({ objects: [] }, o.kind).css || {}; } catch (e) { /* */ } }
-        const ov = sd || o; /* v stave sa berú len hodnoty, ktoré stav sám prepisuje */
+        const ov = sd || o; /* in a state only the values that the state itself overrides are taken */
         const c = (sd ? sd.css : o.css) || {}, has = (...ks) => ks.some((k) => c[k] !== undefined && String(c[k]).trim() !== '' && String(c[k]).trim() !== DEF[k]);
         const USED = {
           geo: () => sd ? has('width', 'height', 'left', 'top') : true,
@@ -8437,7 +8756,7 @@ ha-icon.arr{flex:none;display:flex;--mdc-icon-size:20px;opacity:.75;transition:t
           kpfn: () => !sd || kpHas(...KPG.kpfn),
           kpfb: () => !sd || kpHas(...KPG.kpfb),
           ganeedle: () => gaHas('needle', 'needleColor', 'needleW', 'needleLen', 'hub', 'hubColor', 'needleShadow', 'needleShadowUnder', 'needleAnim', 'needleTrig', 'needleDur', 'needleAmp', 'needleRun', 'needleLoop', 'needleBack', 'needleEase', 'needleBackEase'),
-          gaticks: () => gaHas('ticks', 'tickStep', 'tickLen', 'tickMinorLen', 'tickWidth', 'tickMinorWidth', 'tickGap', 'tickColor', 'tickPos', 'tickNoMinor'),
+          gaticks: () => gaHas('ticks', 'tickStep', 'tickLen', 'tickMinorLen', 'tickWidth', 'tickMinorWidth', 'tickGap', 'tickHideStart', 'tickHideEnd', 'tickColor', 'tickPos', 'tickNoMinor'),
           gatexts: () => !!(gax.texts && Array.isArray(gax.texts) && gax.texts.length),
           gamain: () => !!sd && gaHas('min', 'max', 'start', 'end', 'width', 'gap', 'rad', 'track', 'trackGrad', 'shadow', 'shadowUnder', 'round', 'fill'), gabands: () => !!sd && ((gax.bands !== undefined && gax.bands !== null) || gaHas('upto', 'bandMode')),
           grcol: () => grHas('fill', 'line', 'lw'),
@@ -8475,11 +8794,11 @@ ha-icon.arr{flex:none;display:flex;--mdc-icon-size:20px;opacity:.75;transition:t
         this._pk = this._pk || {}; this._pkS = this._pkS || new WeakMap();
         const stGet = () => sd ? this._pkS.get(sd) : this._pk[o.id], stSet = (v) => { if (sd) this._pkS.set(sd, v); else this._pk[o.id] = v; return v; };
         const st = stGet() || stSet(new Set(items.filter((i) => i.dataset.core || (USED[i.dataset.blk] || (() => false))() || (sd && Array.isArray(sd.__pk) && (sd.__pk.includes(i.dataset.blk) || (i.dataset.blk === 'typo' && ['tfont', 'talign', 'tfam', 'tspace'].some((k) => sd.__pk.includes(k)))))).map((i) => i.dataset.blk)));
-        /* v stave si zapamätáme aj pridané, zatiaľ prázdne bloky (ukladá sa so stavom; do výslednej karty nejde) */
+        /* in a state we also remember added, still empty blocks (stored with the state; they do not go into the resulting card) */
         const savePk = () => { if (!sd) return; const l = [...st].filter((k) => typeof k === 'string'); if (l.length) sd.__pk = l; else delete sd.__pk; };
-        { const cf = (i) => o.kind !== 'buttons' && o.kind !== 'gauge' && i.dataset.core || (sd && o.kind === 'text' && i.dataset.blk === 'text'); items = [...items.filter(cf), ...items.filter((i) => !cf(i))]; } /* podstata objektu (obsah) ide hore */
-        /* v stave sa pri odstránení bloku zrušia aj hodnoty, ktoré blok nastavil (stav potom danú vlastnosť neprepisuje) */
-        /* odstránenie bloku = návrat na predvolené hodnoty: v stave sa hodnoty zrušia (stav vlastnosť neprepisuje), v základe sa vrátia hodnoty nového objektu */
+        { const cf = (i) => o.kind !== 'buttons' && o.kind !== 'gauge' && i.dataset.core || (sd && o.kind === 'text' && i.dataset.blk === 'text'); items = [...items.filter(cf), ...items.filter((i) => !cf(i))]; } /* the essence of the object (content) goes on top */
+        /* in a state, removing a block also cancels the values the block set (the state then no longer overrides that property) */
+        /* removing a block = return to the defaults: in a state the values are cancelled (the state does not override the property), in the base the values of a new object are restored */
         const resetSd = (blk) => {
           if (blk === 'typo') { ['tfont', 'talign', 'tfam', 'tspace', ...(o.kind === 'lyrics' ? ['lyview'] : [])].forEach(resetSd); return; }
           const T = sd || o;
@@ -8490,7 +8809,7 @@ ha-icon.arr{flex:none;display:flex;--mdc-icon-size:20px;opacity:.75;transition:t
           if (blk === 'act') dp('tap_action', 'hold_action', 'double_tap_action');
           if (blk === 'camain' && sd) delete T.camera;
           if (blk === 'ganeedle') sub('gauge', ['needle', 'needleColor', 'needleW', 'needleLen', 'hub', 'hubColor', 'needleShadow', 'needleShadowUnder', 'needleAnim', 'needleTrig', 'needleDur', 'needleAmp', 'needleRun', 'needleLoop', 'needleBack', 'needleEase', 'needleBackEase']);
-          if (blk === 'gaticks') sub('gauge', ['ticks', 'tickStep', 'tickLen', 'tickMinorLen', 'tickWidth', 'tickMinorWidth', 'tickGap', 'tickColor', 'tickPos', 'tickNoMinor']);
+          if (blk === 'gaticks') sub('gauge', ['ticks', 'tickStep', 'tickLen', 'tickMinorLen', 'tickWidth', 'tickMinorWidth', 'tickGap', 'tickHideStart', 'tickHideEnd', 'tickColor', 'tickPos', 'tickNoMinor']);
           if (blk === 'gatexts') sub('gauge', ['texts']);
           if (blk === 'swmain') sub('switch', ['onColor', 'offColor', 'thumbColor', 'thumbOffColor', 'thumbW', 'thumbH', 'pad', 'thumbRadius', 'radius', 'vertical', 'inverse', 'on']);
           if (blk === 'swborder') sub('switch', ['tcss', 'thcss']);
@@ -8523,10 +8842,10 @@ ha-icon.arr{flex:none;display:flex;--mdc-icon-size:20px;opacity:.75;transition:t
         };
         const all = !!this._pkAll;
         const wrap = h('div', { class: 'pk' });
-        const SRCH = o.kind === 'gauge'; /* vyhľadávanie v nastaveniach: zatiaľ len pri ukazovateli */
+        const SRCH = o.kind === 'gauge'; /* search in the settings: so far only for the gauge */
         const alwaysBoxes = [];
         always.forEach((k) => { const bx = h('div', { class: 'blk' }, k); alwaysBoxes.push(bx); wrap.append(bx); });
-        /* harmonika: po otvorení editora sú všetky bloky zbalené; otvorený je najviac jeden (otvorením iného sa predchádzajúci zbalí) */
+        /* accordion: after the editor opens all blocks are collapsed; at most one is open (opening another collapses the previous one) */
         const rows = [];
         items.filter((i) => SRCH || all || i.dataset.core || st.has(i.dataset.blk)).forEach((i) => {
           const blk = i.dataset.blk, col = st.open !== blk, vis = all || !!i.dataset.core || st.has(blk);
@@ -8541,7 +8860,7 @@ ha-icon.arr{flex:none;display:flex;--mdc-icon-size:20px;opacity:.75;transition:t
         });
         let addBar = null;
         if (SRCH) {
-          /* hľadanie bez diakritiky; „farba“ nájde aj „Farebné“ */
+          /* search without diacritics; "color" also finds "Colored" */
           const nz = (x) => String(x == null ? '' : x).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/farebn/g, 'farb');
           const stem = (t) => (t.length >= 5 && /[aeiouy]$/.test(t) ? t.slice(0, -1) : t);
           const leaves = (el) => [...el.querySelectorAll('.f')].filter((f) => !f.querySelector('.f'));
@@ -8579,7 +8898,7 @@ ha-icon.arr{flex:none;display:flex;--mdc-icon-size:20px;opacity:.75;transition:t
         if (SRCH) { addBar = pkAddEl; if (this._gaApply) this._gaApply(); }
         return wrap;
       }
-      /* výber nastavení hlavnej karty (základ aj stav): zobrazené sú len základné bloky a tie, ktoré majú hodnotu; ostatné sa pridávajú poľom „+ Pridať nastavenie“ */
+      /* main card settings selection (base and state): only the basic blocks and those with a value are shown; the others are added with the "+ Add setting" field */
       _cardPicker(key, blocks, o) {
         o = o || {};
         this._cpk = this._cpk || {};
@@ -8605,8 +8924,8 @@ ha-icon.arr{flex:none;display:flex;--mdc-icon-size:20px;opacity:.75;transition:t
         wrap.append(h('div', { class: 'pkadd' }, left.length && !all ? sel : null, h('label', { style: 'display:flex;align-items:center;gap:6px;cursor:pointer;font-size:13px' }, chk, 'Show all settings')));
         return wrap;
       }
-      /* iný grid v stave karty: vlastná kópia gridu (oblasti, stĺpce, riadky, medzera) platná len v tomto stave */
-      /* rozloženie objektov v stave: ako v základe, absolútne polohovanie alebo grid (aj vlastný) */
+      /* a different grid in a card state: its own copy of the grid (areas, columns, rows, gap) valid only in this state */
+      /* layout of objects in a state: as in the base, absolute positioning or a grid (also its own) */
       _stateLayout() {
         const sid = this._st, c = this._cfg, cur = () => (c.states && c.states[sid] && c.states[sid].grid) || null;
         const g = cur(), val = !g ? '' : g.off ? 'abs' : 'grid';
@@ -8618,7 +8937,7 @@ ha-icon.arr{flex:none;display:flex;--mdc-icon-size:20px;opacity:.75;transition:t
           else if (v === 'abs') { if (gridOn(c)) { c.states = c.states || {}; (c.states[sid] = c.states[sid] || {}).grid = { off: true }; } else drop(); }
           else {
             c.states = c.states || {}; const so = (c.states[sid] = c.states[sid] || {});
-            if (c.grid && Array.isArray(c.grid.areas) && c.grid.areas.some((r) => String(r).trim())) { so.grid = clone(c.grid); delete so.grid.off; } /* skopíruje sa grid zo základu (aj vypnutý), v stave sa dá ďalej upravovať */
+            if (c.grid && Array.isArray(c.grid.areas) && c.grid.areas.some((r) => String(r).trim())) { so.grid = clone(c.grid); delete so.grid.off; } /* the grid is copied from the base (also when off), in the state it can be edited further */
             else { const top = c.objects.filter((o) => !o.hidden); so.grid = { columns: '1fr', rows: top.map((o) => (/^\d+(\.\d+)?px$/.test((o.css || {}).height || '') ? o.css.height : 'auto')).join(' ') || 'auto', areas: top.length ? top.map((o) => o.id) : ['.'] }; }
           }
           this._changed(); this._build();
@@ -8663,7 +8982,7 @@ ha-icon.arr{flex:none;display:flex;--mdc-icon-size:20px;opacity:.75;transition:t
       _buildCard(body) {
         const c = this._cfg;
         if (this._st) { body.append(this._statesEd(this._st)); return; }
-        /* sekcie (accordion) – obsah sa bude zaraďovať postupne */
+        /* sections (accordion) – the content will be added gradually */
         this._acc = this._acc || {};
         const sec = (id, title, ...kids) => {
           const d = h('details', { class: 'acc', open: !!this._acc[id] }, h('summary', {}, title),
@@ -8671,7 +8990,7 @@ ha-icon.arr{flex:none;display:flex;--mdc-icon-size:20px;opacity:.75;transition:t
           d.addEventListener('toggle', () => { this._acc[id] = d.open; });
           return d;
         };
-        /* stavy karty sú dole pod nastaveniami dizajnu – rovnako ako pri objektoch */
+        /* card states are at the bottom below the design settings – the same as for objects */
         body.append(
           sec('entita', 'Entity',
             this._txt('Default card entity', () => c.entity, (v) => { if (v) c.entity = v; else delete c.entity; this._changed(); }, { list: 'bcd-ent', hint: 'All objects inherit it (available in templates as entity).' }),
@@ -8679,7 +8998,7 @@ ha-icon.arr{flex:none;display:flex;--mdc-icon-size:20px;opacity:.75;transition:t
         this._tabify(body, null, '__card', 'Design');
       }
 
-      /* import hotovej custom:button-card: rozloží ju na objekty, čo nepozná, vyhodí a vypíše */
+      /* import of a finished custom:button-card: it splits it into objects, what it does not know it drops and lists */
       _importBox() {
         const ta = h('textarea', { class: 'ymlbox', spellcheck: 'false', placeholder: 'Paste the custom:button-card YAML here …', style: 'min-height:160px' });
         const msg = h('div', { class: 'hint' });
@@ -8705,7 +9024,7 @@ ha-icon.arr{flex:none;display:flex;--mdc-icon-size:20px;opacity:.75;transition:t
         } }, 'Undo the last import'));
         return h('div', {}, h('div', { class: 'hint', style: 'margin-bottom:8px' }, 'Paste the YAML of a custom:button-card and click “Import”. The card is broken down into objects (texts, icons, shapes, nested cards, states). The current design is replaced – you can undo it with the “Undo the last import” button. What the import does not recognize is dropped and listed.'), bar, msg, ta);
       }
-      /* akcie karty: štandardne žiadna; pridávajú sa tlačidlom „Pridať akciu“ */
+      /* card actions: none by default; added with the "Add action" button */
       _cardActions(c, rr) {
         const KEYS = [['tap_action', 'Tap'], ['double_tap_action', 'Double-tap'], ['hold_action', 'Hold']];
         const wrap = h('div', {});
@@ -8737,7 +9056,7 @@ ha-icon.arr{flex:none;display:flex;--mdc-icon-size:20px;opacity:.75;transition:t
             { ph: '@keyframes pulse { 0%{opacity:1} 50%{opacity:.4} 100%{opacity:1} }', hint: 'Then use in the object CSS: animation: pulse 2s infinite' }),
           this._json('Extra configuration (merged into the root)', () => c.extra, (v) => { if (v === undefined) delete c.extra; else c.extra = v; this._changed(); }));
       }
-      /* rozmazanie pozadia karty (backdrop-filter: blur + voliteľne sýtosť) – „sklo“ */
+      /* card background blur (backdrop-filter: blur + optional saturation) – "glass" */
       _glass(c) {
         const get = () => String((c.css && c.css['backdrop-filter']) || '');
         const BL = /blur\(\s*([\d.]+)(?:px)?\s*\)/, SA = /saturate\(\s*([\d.]+)%?\s*\)/;
@@ -8770,7 +9089,7 @@ ha-icon.arr{flex:none;display:flex;--mdc-icon-size:20px;opacity:.75;transition:t
               this._cssTxt('Min. height', c, 'min-height', { px: true, ph: '–', nohint: true }),
               this._cssTxt('Max. height', c, 'max-height', { px: true, ph: '–', nohint: true })),
             h('div', { class: 'hint', style: 'grid-column:1/-1;margin-top:-2px' }, 'Size limits: a number = px, or e.g. 50 %; empty = no limit.')) },
-          /* odstránenie bloku vráti vlastnosti karty na predvolené */
+          /* removing the block returns the card properties to the defaults */
           { id: 'ripple', label: 'Ripple effect', el: this._ripple(c), used: () => !!(c.ripple || c.ripple_color), reset: () => { delete c.ripple; delete c.ripple_color; } },
           { id: 'bg', label: 'Background color', el: this._background(c, true), used: () => has(/^(background|background-color|background-image)$/), reset: rcs(/^(background|background-color|background-image)$/) },
           { id: 'bgimg', label: 'Background image', el: this._cardBgImage(c), used: () => !!(c.bg_image && c.bg_image.src), reset: () => { delete c.bg_image; } },
@@ -8784,13 +9103,13 @@ ha-icon.arr{flex:none;display:flex;--mdc-icon-size:20px;opacity:.75;transition:t
         return [this._cardPicker('__card', blocks)];
       }
 
-      /* obrázok na pozadí celej karty: URL alebo šablóna (pomocník), prispôsobenie a poloha */
+      /* background image of the whole card: a URL or a template (helper), fit and position */
       _cardBgImage(c) {
         const bi = c.bg_image || {};
         const upd = (k, v) => { const n = Object.assign({}, c.bg_image || {}); if (v === '' || v == null) delete n[k]; else n[k] = v; if (!n.src) delete c.bg_image; else c.bg_image = n; this._changed(); };
         const sel = (opts, cur, fn) => { const x = h('select', {}, opts.map(([v, l]) => h('option', { value: v, selected: (cur || '') === v }, l))); x.addEventListener('change', () => fn(x.value)); return x; };
         const out = [h('div', { class: 'sec' }, 'Card background image'),
-          this._txt('Image URL (/local/… , http/https or a template [[[ … ]]])', () => (c.bg_image || {}).src, (v) => upd('src', v.trim()), { ph: '/local/pozadie.jpg' })];
+          this._txt('Image URL (/local/… , http/https or a template [[[ … ]]])', () => (c.bg_image || {}).src, (v) => upd('src', v.trim()), { ph: '/local/background.jpg' })];
         if (window.McdTemplateHelper) out.push(h('div', { style: 'margin:-2px 0 8px' }, h('button', { class: 'tb', title: 'Build the image address by clicking – e.g. the entity_picture attribute of a player', onclick: () => {
           const TH = window.McdTemplateHelper, cur = c.bg_image || {};
           const nz = (t) => String(t).replace(/let v = (?:st;|s\.state;(?: \/\* [^*]*\*\/)?)/, 'let v = V;');
@@ -8802,7 +9121,7 @@ ha-icon.arr{flex:none;display:flex;--mdc-icon-size:20px;opacity:.75;transition:t
           out.push(h('div', { class: 'g2' },
             this._row('Fit', sel([['cover', 'Fill (cover)'], ['contain', 'Whole image (contain)'], ['stretch', 'Stretch (100 % × 100 %)'], ['auto', 'Original size'], ['repeat', 'Tile (repeat)']], bi.fit || 'cover', (v) => upd('fit', v === 'cover' ? '' : v))),
             this._row('Position', sel([['center', 'Center'], ['top', 'Top'], ['bottom', 'Bottom'], ['left', 'Left'], ['right', 'Right'], ['top left', 'Top left'], ['top right', 'Top right'], ['bottom left', 'Bottom left'], ['bottom right', 'Bottom right']], bi.pos || 'center', (v) => { upd('x', ''); upd('y', ''); upd('pos', v === 'center' ? '' : v); this._renderSide2(); }))));
-          /* posuvníky: veľkosť v % a posun v osiach X / Y (50 % = stred) */
+          /* sliders: size in % and offset on the X / Y axes (50 % = center) */
           const sld = (label, key, min, max, dflt, unit, hint) => {
             const has = () => (c.bg_image || {})[key] != null && (c.bg_image || {})[key] !== '';
             const cur = has() ? +c.bg_image[key] : dflt;
@@ -8820,13 +9139,13 @@ ha-icon.arr{flex:none;display:flex;--mdc-icon-size:20px;opacity:.75;transition:t
         }
         return h('div', {}, ...out);
       }
-      /* blok Maska: objekt môže byť maskou (nezobrazuje sa, používa sa len jeho tvar) a/alebo použiť masku iného objektu */
+      /* Mask block: an object can be a mask (it is not displayed, only its shape is used) and / or use the mask of another object */
       _maskForm(o) {
         const M = o.mask = o.mask || {};
         const clean = () => { if (!M.is && !M.use) delete o.mask; else { if (!M.use) delete M.mode; } };
         const done = () => { clean(); this._changed(); this._updateStage(); this._renderSide(); };
         const masks = []; walk(this._cfg.objects, (q) => { if (q.id !== o.id && q.mask && q.mask.is) masks.push(q); });
-        const stt = !!o.__sd; /* stav objektu: prepisuje len výber masky a spôsob (ostatné preberá z hlavného objektu) */
+        const stt = !!o.__sd; /* object state: overrides only the mask selection and the mode (the rest is taken from the main object) */
         const sel = h('select', {}, h('option', { value: '' }, stt ? '(as the main object)' : '(none)'), ...(stt ? [h('option', { value: '-', selected: M.use === '-' }, '(no mask in this state)')] : []), ...masks.map((q) => h('option', { value: q.id, selected: M.use === q.id }, (q.name || q.id) + ' (' + q.id + ')')));
         sel.addEventListener('change', () => { if (sel.value) M.use = sel.value; else delete M.use; done(); });
         const mode = h('select', {}, [['', 'Cut out – there will be a hole where the mask is'], ['in', 'Clip – only the part in the mask shape remains']].map(([v, l]) => h('option', { value: v, selected: (M.mode || '') === v }, l)));
@@ -8839,7 +9158,7 @@ ha-icon.arr{flex:none;display:flex;--mdc-icon-size:20px;opacity:.75;transition:t
           M.use && M.use !== '-' ? this._row('Method of use', mode) : null,
           M.use && !ok ? h('div', { class: 'hint', style: 'color:#b3261e' }, 'The mask is not applied: the object and the mask must have a width and height in px and a position in absolute layout (a card without a grid or a group “Absolute position”).') : null);
       }
-      /* objekt Výber: pole vyzerá ako biely obdĺžnik, po kliknutí sa rozbalí zoznam možností (entita input_select / select alebo vlastné možnosti) */
+      /* Select object: the field looks like a white rectangle, clicking it expands a list of options (an input_select / select entity or custom options) */
       _gaugeForm(o) {
         const G = o.gauge = o.gauge || {};
         const U = (k, v) => { if (v === '' || v == null || v === false && k !== 'needle' && k !== 'value') delete G[k]; else G[k] = v; this._changed(); this._updateStage(); };
@@ -8911,7 +9230,7 @@ ha-icon.arr{flex:none;display:flex;--mdc-icon-size:20px;opacity:.75;transition:t
           (() => {
             const sel = (opts, cur, fn) => { const x = h('select', {}, opts.map(([v, l]) => h('option', { value: v, selected: (cur || '') === v }, l))); x.addEventListener('change', () => fn(x.value)); return x; };
             const EA = (label, key, defLabel) => this._row(label, sel([['', '(default: ' + defLabel + ')'], ...NEEDLE_EASE], G[key], (v) => U(key, v)));
-            const stt = !!o.__sd, an = G.needleAnim || '', anOn = an === 'shake' || an === 'sweep'; /* v stave „bez animácie“ = hodnota none (prázdne = ako základ) */
+            const stt = !!o.__sd, an = G.needleAnim || '', anOn = an === 'shake' || an === 'sweep'; /* in a state "no animation" = the value none (empty = as the base) */
             return h('div', {},
               this._row('Needle animation', sel([stt ? ['', '(as base)'] : ['', 'no animation'], ...(stt ? [['none', 'no animation']] : []), ['shake', 'shake (back and forth around the value)'], ['sweep', 'sweep from zero to the value']], an, (v) => { U('needleAnim', v); this._renderSide(); })),
               anOn ? h('div', {},
@@ -8934,12 +9253,15 @@ ha-icon.arr{flex:none;display:flex;--mdc-icon-size:20px;opacity:.75;transition:t
               this._txt('Small length', () => G.tickMinorLen, (v) => U('tickMinorLen', pnum(v)), { ph: 'half', spin: true, unit: 'px' }),
               this._txt('Large thickness', () => G.tickWidth, (v) => U('tickWidth', pnum(v)), { ph: '1.5', spin: true, unit: 'px' }),
               this._txt('Small thickness', () => G.tickMinorWidth, (v) => U('tickMinorWidth', pnum(v)), { ph: '70 %', spin: true, unit: 'px' })),
+            h('div', { class: 'g2' },
+              this._txt('Hide at the start', () => G.tickHideStart, (v) => U('tickHideStart', pnum(v)), { ph: '0', spin: true, hint: 'How many ticks to leave out at the start of the scale (large and small ticks count together).' }),
+              this._txt('Hide at the end', () => G.tickHideEnd, (v) => U('tickHideEnd', pnum(v)), { ph: '0', spin: true, hint: 'How many ticks to leave out at the end of the scale.' })),
             this._row('Tick color', this._colorBox(G.tickColor || '', (v) => U('tickColor', v))),
             this._txt('Distance from the strip', () => G.tickGap, (v) => U('tickGap', pnum(v)), { ph: '3', spin: true, unit: 'px' })) : null);
         const texts = this._textsEd(G, o, () => { this._changed(); this._updateStage(); }, 'Placeholders: {value} (value with unit), {num}, {unit}, {name}, {min}, {max}. Empty position = gauge center.');
         return { ent, main, bands, needle, ticks, texts };
       }
-      /* padding textu zvlášť v osi X a Y; uložené ako `pad` = „Y X“ (alebo jedno číslo, ak sú rovnaké) */
+      /* text padding separately on the X and Y axes; stored as `pad` = "Y X" (or one number if they are equal) */
       _padPair(it, U) {
         const t = String(it.pad == null ? '' : it.pad).trim().split(/\s+/).filter(Boolean);
         const bare = (x) => (x === undefined ? '' : String(x).replace(/px$/, ''));
@@ -8949,7 +9271,7 @@ ha-icon.arr{flex:none;display:flex;--mdc-icon-size:20px;opacity:.75;transition:t
           this._txt('Padding X', () => x, (v) => { x = v.trim(); put(); }, { ph: '0', spin: true, unit: 'px' }),
           this._txt('Padding Y', () => y, (v) => { y = v.trim(); put(); }, { ph: '0', spin: true, unit: 'px' }));
       }
-      /* zoznam vlastných textov (ako pri slideri) – S.texts; ľubovoľný počet, každý s polohou, písmom, farbami a pomocníkom šablón */
+      /* list of custom texts (as for the slider) – S.texts; any number, each with position, font, colors and the template helper */
       _textsEd(S, o, ch, hint) {
         this._txOpen = this._txOpen || new Set();
         const WEIGHTS = [['', '(default)'], ['300', 'thin'], ['400', 'normal'], ['600', 'semi-bold'], ['700', 'bold'], ['900', 'extra bold']];
@@ -9049,7 +9371,7 @@ ha-icon.arr{flex:none;display:flex;--mdc-icon-size:20px;opacity:.75;transition:t
         const tc = S.tcss = S.tcss || {}, hc = S.thcss = S.thcss || {};
         const sec = (t) => h('div', { class: 'sec' }, t);
         const border = h('div', {}, sec('Track border'), this._border({ css: tc }), sec('Thumb border'), this._border({ css: hc }));
-        /* dve samostatné časti s nadpisom a výraznou medzerou, aby bolo jasné, že ide o dve rôzne veci */
+        /* two separate parts with a heading and a clear gap so that it is obvious they are two different things */
         const shadow = h('div', {},
           sec('Track shadow'),
           this._shadow(o, { label: 'Track shadow (by shape)', get: () => S.trackShadow || '', set: (v) => U('trackShadow', v) }),
@@ -9071,7 +9393,7 @@ ha-icon.arr{flex:none;display:flex;--mdc-icon-size:20px;opacity:.75;transition:t
           h('div', { class: 'g2' }, N('Transition duration (ms)', 'dur', '250'), this._row('Easing', (() => {
             const cur = S.ease || 'ease', opts = NEEDLE_EASE.some((x) => x[0] === cur) ? NEEDLE_EASE : [...NEEDLE_EASE, [cur, 'custom: ' + cur]];
             const x = h('select', {}, opts.map(([v, l]) => h('option', { value: v, selected: cur === v }, l)));
-            x.addEventListener('change', () => U('ease', x.value === 'ease' && !o.__sd ? '' : x.value)); /* v stave musí „ease“ ostať zapísané, inak by prázdna hodnota vrátila easing zo základu */
+            x.addEventListener('change', () => U('ease', x.value === 'ease' && !o.__sd ? '' : x.value)); /* in a state "ease" must stay written, otherwise an empty value would bring back the easing from the base */
             return x;
           })())));
         return { ent, main, border, shadow, txt, anim };
@@ -9140,13 +9462,13 @@ ha-icon.arr{flex:none;display:flex;--mdc-icon-size:20px;opacity:.75;transition:t
           this._chk('Shake the display on a wrong code', () => !S.noShake, (v) => U('noShake', v ? '' : true)));
         return { ent, act: actBlock, lay, disp, keys, fn, fb };
       }
-      /* nastavenia, ktoré sa do karty zapíšu až pri prvej hodnote (a pri vyprázdnení sa zasa odstránia) */
+      /* settings that are written into the card only at the first value (and removed again when emptied) */
       _lazyObj(key) {
         const C = this._cfg, t = isObj(C[key]) ? C[key] : {};
         const sync = () => { if (kpHasAny(t)) C[key] = t; else delete C[key]; };
         return new Proxy(t, { set: (o, k, v) => { o[k] = v; sync(); return true; }, deleteProperty: (o, k) => { delete o[k]; sync(); return true; } });
       }
-      /* Keypad na úrovni karty: čo sa stane po potvrdení kódu klávesom „Enter“ z akcie „Keypad key“ */
+      /* card-level Keypad: what happens after the code is confirmed with the "Enter" key from the "Keypad key" action */
       _cardKeypad() {
         const K = this._lazyObj('keypad'), fo = new Proxy({ keypad: K, css: {}, kind: 'keypad' }, {
           get: (t, k) => (k === 'entity' ? K.entity : t[k]),
@@ -9158,7 +9480,7 @@ ha-icon.arr{flex:none;display:flex;--mdc-icon-size:20px;opacity:.75;transition:t
           h('div', { class: 'hint' }, 'Used by the “Keypad key” action (tap / hold on any object): digits, backspace, clear and enter keys of a keypad you build yourself from ordinary objects. The entered code is available in the text of any object as the template [[[ return keypad.dots ]]] (or keypad.value, keypad.length, keypad.state, keypad.fb). The “Keypad” object has its own, independent settings.'),
           ...f.ent, f.act);
       }
-      /* zámok karty */
+      /* card lock */
       _cardLock() {
         const L = this._lazyObj('lock'), C = this._cfg, rr = () => this._renderSide2();
         const U = (k, v) => { if (v === '' || v == null || v === false) delete L[k]; else L[k] = v; this._changed(); };
@@ -9189,12 +9511,12 @@ ha-icon.arr{flex:none;display:flex;--mdc-icon-size:20px;opacity:.75;transition:t
           h('div', { class: 'g3' }, N('PIN length (auto-confirm)', 'length', 'with the ✓ key', 'E.g. 4 – checked as soon as the 4th digit is entered.'), N('Wrong tries before a pause', 'tries', '5', '0 = never pause.'), N('Pause (seconds)', 'pause', '30')),
           built);
       }
-      _lazyKp(L) { /* nastavenia vstavanej klávesnice zámku sú v lock.kp */
+      _lazyKp(L) { /* the settings of the built-in lock keypad are in lock.kp */
         const t = isObj(L.kp) ? L.kp : {};
         const sync = () => { if (kpHasAny(t)) L.kp = t; else delete L.kp; };
         return new Proxy(t, { set: (o, k, v) => { o[k] = v; sync(); return true; }, deleteProperty: (o, k) => { delete o[k]; sync(); return true; } });
       }
-      /* objekt (alebo skupina) označený pre zámok karty */
+      /* object (or group) marked for the card lock */
       _lockRoleForm(o) {
         const sel = h('select', {}, [['', 'Not used for the lock'], ['screen', 'Lock screen – shown on the locked card'], ['pin', 'PIN keypad – shown when entering the PIN']].map(([v, l]) => h('option', { value: v, selected: (o.lockrole || '') === v }, l)));
         sel.addEventListener('change', () => { if (sel.value) o.lockrole = sel.value; else delete o.lockrole; this._changed(); this._updateStage(); });
@@ -9210,7 +9532,7 @@ ha-icon.arr{flex:none;display:flex;--mdc-icon-size:20px;opacity:.75;transition:t
           if (!/^\d{3,12}$/.test(p)) { msg.textContent = 'The PIN must have 3 to 12 digits.'; msg.style.color = 'var(--error-color,#f44336)'; return; }
           if (p !== b.value.trim()) { msg.textContent = 'The two PINs differ.'; msg.style.color = 'var(--error-color,#f44336)'; return; }
           const salt = Math.random().toString(36).slice(2, 10) + Math.random().toString(36).slice(2, 10);
-          L.salt = salt; L.hash = kpPinHash(salt, p); if (!L.length && p.length <= 8) { /* dĺžku si používateľ nastaví sám */ }
+          L.salt = salt; L.hash = kpPinHash(salt, p); if (!L.length && p.length <= 8) { /* the user sets the length */ }
           M.close(); done();
         } }, 'Save PIN');
         M.dlg.append(M.head('Card lock PIN', 'mdi:lock'), h('div', { style: 'padding:16px' }, a, b, msg, h('div', { class: 'hint' }, 'The PIN is stored only as a salted hash and cannot be read back – if you forget it, set a new one.'), h('div', { style: 'margin-top:12px;display:flex;justify-content:flex-end' }, ok)));
@@ -9243,7 +9565,10 @@ ha-icon.arr{flex:none;display:flex;--mdc-icon-size:20px;opacity:.75;transition:t
           h('div', { class: 'g2' }, N('Graph bottom (min)', 'min', 'auto'), N('Graph top (max)', 'max', 'auto')),
           h('div', { class: 'hint' }, 'You set the graph background (color and transparency) in the Background color block. The graph cannot be clicked; the history refreshes every 5 minutes, the last point immediately on an entity change.'));
         const col = h('div', {},
-          this._row('Fill color under the line', this._colorBox(G.fill || '', (v) => U('fill', v))),
+          (() => { /* color / gradient (the same editor as the object background) */
+            const css = new Proxy({}, { get: (t, k) => (k === 'background' ? (G.fill || '') : undefined), set: (t, k, v) => { if (k === 'background') U('fill', v); return true; }, deleteProperty: (t, k) => { if (k === 'background') U('fill', ''); return true; } });
+            return this._background({ css }, true, 'Fill color under the line');
+          })(),
           this._row('Line color (border)', this._colorBox(G.line || '', (v) => U('line', v))),
           N('Line width (px)', 'lw', '2', '0 = no line, fill only.'));
         const dots = h('div', {},
@@ -9301,7 +9626,7 @@ ha-icon.arr{flex:none;display:flex;--mdc-icon-size:20px;opacity:.75;transition:t
         const L = () => S.list || {};
         const sel = (opts, cur, fn) => { const x = h('select', {}, opts.map(([v, l]) => h('option', { value: v, selected: (cur || '') === v }, l))); x.addEventListener('change', () => fn(x.value)); return x; };
         const ent = [this._txt('Entity (input_select / select)', () => o.entity, (v) => { if (v) o.entity = v; else delete o.entity; this._changed(); }, { list: 'bcd-ent',
-          hint: 'The options are taken from the options attribute of the entity and after a selection the select_option service is called. Without its own entity the card entity is used; without any entity use “Custom options”.' })];
+          hint: 'The options are taken from the options attribute of the entity and after a selection the select_option service is called. For a climate entity the HVAC modes (hvac_modes) are used and climate.set_hvac_mode is called. Without its own entity the card entity is used; without any entity use “Custom options”.' })];
         const open = this._selOpen === o.id;
         const main = h('div', {},
           h('div', { class: 'g2' },
@@ -9341,7 +9666,7 @@ ha-icon.arr{flex:none;display:flex;--mdc-icon-size:20px;opacity:.75;transition:t
           this._area('Custom options – Name=value (one per line)', () => S.options, (v) => U('options', v), { hint: 'Without an entity the lines are taken as options. With an input_select / select entity: if you write only names (one per line), they are shown in order instead of the entity options and the values stay from the entity. The notation “Name=value” (e.g. Fun=http://…/fun128.mp3) creates a custom list – the name is shown and the value is sent, the entity is ignored.' }));
         return { ent, main, text, arrow, list, opts };
       }
-      /* objekt Skupina: viac objektov v jednom poli gridu; rozloženie detí (vedľa seba / pod sebou / voľné X-Y) a prispôsobenie veľkosti */
+      /* Group object: multiple objects in one grid cell; the layout of the children (side by side / one below another / free X-Y) and size adaptation */
       _groupForm(o) {
         const g = o.group = o.group || { dir: 'row', gap: '8px', align: 'center' };
         const sel = (opts, cur, fn) => { const x = h('select', {}, opts.map(([v, l]) => h('option', { value: v, selected: (cur || '') === v }, l))); x.addEventListener('change', () => fn(x.value)); return x; };
@@ -9381,7 +9706,7 @@ ha-icon.arr{flex:none;display:flex;--mdc-icon-size:20px;opacity:.75;transition:t
               if (!top.length) c.grid.areas = ['.'];
             } else delete c.grid.off;
           } else if (c.grid) {
-            /* objekty v gride nemajú X / Y: pred vypnutím gridu sa zapíše, kde práve ležia, aby neskočili a rámčeky sedeli */
+            /* objects in a grid have no X / Y: before the grid is turned off, where they currently lie is written down so they do not jump and the boxes match */
             if (gridOn(c)) c.objects.forEach((o) => { if (!o.hidden && !o.abs) { o.css = o.css || {}; this._fillPos(o, o.css, this._measId(o.id)); } });
             c.grid.off = true;
           }
@@ -9398,43 +9723,66 @@ ha-icon.arr{flex:none;display:flex;--mdc-icon-size:20px;opacity:.75;transition:t
             const miss = ids.filter((i) => !used.has(i));
             info.textContent = 'Each row = one grid row, separate names with a space (a dot = an empty cell). The area name is the object ID.' + (miss.length ? ' Objects outside the grid: ' + miss.join(', ') + '.' : '');
           };
-          /* objekt voľne nad gridom, ktorého ID sa napíše do oblastí, sa prepne do gridu */
+          /* an object lying freely above the grid whose ID is written into the areas is switched into the grid */
           const toGrid = () => { const used = new Set(g.areas.join(' ').split(/\s+/)); c.objects.forEach((o) => { if (o.abs && used.has(o.id)) { delete o.abs; ['left', 'top', 'right', 'bottom'].forEach((k) => { delete o.css[k]; }); } }); };
           ta.addEventListener('change', () => { toGrid(); this._changed(); });
-          ta.addEventListener('input', () => { g.areas = ta.value.split('\n'); upd(); this._changed(); dbox.refresh(); });
+          ta.addEventListener('input', () => { g.areas = ta.value.split('\n'); upd(); this._changed(); });
           upd();
-          const colsRow = this._txt('Columns (grid-template-columns)', () => g.columns, (v) => { if (v === '') delete g.columns; else g.columns = v; this._changed(); dbox.refresh(); }, { ph: '1fr 1fr' });
-          const rowsRow = this._txt('Rows (grid-template-rows)', () => g.rows, (v) => { if (v === '') delete g.rows; else g.rows = v; this._changed(); dbox.refresh(); }, { ph: '90px 50px 50px' });
+          const colsRow = this._txt('Columns (grid-template-columns)', () => g.columns, (v) => { if (v === '') delete g.columns; else g.columns = v; this._changed(); }, { ph: '1fr 1fr' });
+          const rowsRow = this._txt('Rows (grid-template-rows)', () => g.rows, (v) => { if (v === '') delete g.rows; else g.rows = v; this._changed(); }, { ph: '90px 50px 50px' });
           const sync = () => { const a = colsRow.querySelector('input'), b2 = rowsRow.querySelector('input'); if (a) a.value = g.columns || ''; if (b2) b2.value = g.rows || ''; ta.value = g.areas.join('\n'); upd(); };
-          /* návrhár gridu sa otvára ručne tlačidlom; chyba v ňom sa len zobrazí a nerozbije zvyšok editora */
-          const dbox = h('div', {}), dbtn = h('button', { class: 'tb' });
-          let dsg = null;
-          const showD = () => {
-            dbox.replaceChildren(); dsg = null;
-            dbtn.replaceChildren(h('ha-icon', { icon: this._gdOpen ? 'mdi:table-off' : 'mdi:table-edit' }), this._gdOpen ? 'Close the grid designer' : 'Open the grid designer');
-            if (!this._gdOpen) return;
+          /* the grid designer opens in a large separate window (a modal <dialog> inside the editor, like the Template helper); an error in it is only shown and does not break the rest of the editor */
+          const dbtn = h('button', { class: 'tb' }, h('ha-icon', { icon: 'mdi:table-edit' }), 'Open the grid designer');
+          let gdlg = null;
+          let snap = null; /* the state when the window was opened – "Cancel" returns to it */
+          const restoreD = () => {
+            if (!snap) return;
+            const gs = JSON.parse(snap.g), os = JSON.parse(snap.o);
+            Object.keys(g).forEach((k) => { delete g[k]; }); Object.assign(g, gs);
+            if (c.objects.length === os.length && c.objects.every((o, i) => o.id === os[i].id)) c.objects.forEach((o, i) => { Object.keys(o).forEach((k) => { delete o[k]; }); Object.assign(o, os[i]); });
+            else c.objects.splice(0, c.objects.length, ...os);
+          };
+          const closeD = (cancel) => {
+            if (!gdlg) return; const d = gdlg; gdlg = null; this._gdOpen = false;
+            if (cancel === true) restoreD();
+            try { d.close(); } catch (e) { /* */ } d.remove();
+            this._changed(); this._build(); /* the object list / text fields reflect what was changed in the window */
+          };
+          const fillD = (body) => {
+            body.replaceChildren();
             try {
-              if (window.McdGridDesigner) { dsg = window.McdGridDesigner.create({ cfg: c, grid: g, sync, changed: () => this._changed() }); dbox.append(dsg); return; }
-              if (!window.__mcdGdLoad || window.__mcdGdFail) { dbox.append(h('div', { class: 'hint', style: 'color:var(--error-color,#db4437)' }, 'The grid designer could not be loaded (the file magic-cards-grid.js must be in the same folder as the card). You can edit the grid with the text below.')); return; }
-              dbox.append(h('div', { class: 'hint' }, 'Loading the grid designer…'));
-              window.__mcdGdLoad().then(() => { if (dbox.isConnected !== false && this._gdOpen) showD(); });
+              if (window.McdGridDesigner) { body.append(window.McdGridDesigner.create({ cfg: c, grid: g, sync, changed: () => this._changed(), fill: body, measure: (id) => this._measId(id), preview: (slot) => this._gdPreview(slot) })); return; }
+              if (!window.__mcdGdLoad || window.__mcdGdFail) { body.append(h('div', { class: 'hint', style: 'color:var(--error-color,#db4437)' }, 'The grid designer could not be loaded (the file magic-cards-grid.js must be in the same folder as the card). You can edit the grid with the text in the editor.')); return; }
+              body.append(h('div', { class: 'hint' }, 'Loading the grid designer…'));
+              window.__mcdGdLoad().then(() => { if (gdlg && body.isConnected) fillD(body); });
             } catch (e) {
               console.error('[magic-cards] grid designer', e);
-              dbox.replaceChildren(h('div', { class: 'hint', style: 'color:var(--error-color,#db4437)' }, 'The grid designer failed: ' + (e && e.message ? e.message : e) + '. You can edit the grid with the text below.'));
+              body.replaceChildren(h('div', { class: 'hint', style: 'color:var(--error-color,#db4437)' }, 'The grid designer failed: ' + (e && e.message ? e.message : e) + '. You can edit the grid with the text in the editor.'));
             }
           };
-          dbtn.addEventListener('click', () => { this._gdOpen = !this._gdOpen; showD(); });
-          dbox.refresh = () => { if (dsg && dsg._render) { try { dsg._render(); } catch (e) { /* */ } } };
-          showD();
+          const openD = () => {
+            if (gdlg) return; this._gdOpen = true;
+            snap = { g: JSON.stringify(g), o: JSON.stringify(c.objects) };
+            const dlg = document.createElement('dialog');
+            dlg.setAttribute('style', 'padding:0;border:0;margin:auto;width:min(1180px,96vw);height:min(860px,94vh);max-width:96vw;max-height:94vh;overflow:hidden;border-radius:14px;background:var(--card-background-color,#fff);color:var(--primary-text-color,#212121);box-shadow:0 10px 40px rgba(0,0,0,.45);font-family:var(--paper-font-body1_-_font-family,Roboto,sans-serif)');
+            const body = h('div', { style: 'flex:1;min-height:0;overflow:auto;padding:12px 16px' });
+            const bar = h('div', { style: 'display:flex;align-items:center;gap:10px;padding:10px 16px;border-bottom:1px solid var(--divider-color,#e0e0e0)' },
+              h('ha-icon', { icon: 'mdi:table-edit' }), h('b', { style: 'font-size:16px;font-weight:500;flex:1' }, 'Grid designer'),
+              h('span', { class: 'hint', style: 'margin:0' }, 'Changes are applied live; Cancel undoes them.'),
+              h('button', { style: 'font:inherit;padding:8px 16px;border:1px solid var(--divider-color,#ccc);border-radius:8px;cursor:pointer;background:transparent;color:var(--primary-text-color,#212121)', title: 'Discard everything changed in this window', onclick: () => closeD(true) }, 'Cancel'),
+              h('button', { style: 'font:inherit;padding:8px 16px;border:0;border-radius:8px;cursor:pointer;background:var(--primary-color,#03a9f4);color:#fff', onclick: () => closeD() }, 'Done'));
+            dlg.append(h('div', { style: 'display:flex;flex-direction:column;height:100%' }, bar, body));
+            /* Esc and a click on the backdrop close it; Esc must not also close the parent editor dialog */
+            dlg.addEventListener('cancel', (e) => { e.preventDefault(); e.stopPropagation(); closeD(); });
+            dlg.addEventListener('keydown', (e) => e.stopPropagation());
+            dlg.addEventListener('mousedown', (e) => { if (e.target === dlg) closeD(); });
+            gdlg = dlg; this.shadowRoot.append(dlg);
+            if (typeof dlg.showModal === 'function') dlg.showModal(); else { dlg.setAttribute('open', ''); dlg.style.position = 'fixed'; dlg.style.zIndex = '2147483647'; dlg.style.inset = '3vh 0 auto 0'; }
+            fillD(body);
+          };
+          dbtn.addEventListener('click', openD);
           out.push(
-            h('div', { class: 'sec', style: 'margin-top:8px' }, 'Grid designer'), dbtn, dbox,
-            h('details', { class: 'item' }, h('summary', {}, 'Text notation (advanced)'),
-              h('div', { class: 'g2' }, colsRow, rowsRow), this._txt('Gap', () => g.gap, (v) => { if (v === '') delete g.gap; else g.gap = v; this._changed(); }, { ph: '8px 4px (rows columns)' }), this._row('Areas (grid-template-areas)', ta, info)),
-            h('button', { class: 'tb', onclick: () => {
-              const used = new Set(g.areas.join(' ').split(/\s+/).filter(Boolean));
-              c.objects.forEach((o) => { if (!o.abs && !used.has(o.id)) g.areas.push(o.id); });
-              this._changed(); this._build();
-            } }, h('ha-icon', { icon: 'mdi:table-row-plus-after' }), 'Add missing objects'));
+            h('div', { class: 'sec', style: 'margin-top:8px' }, 'Grid designer'), dbtn);
         }
         return h('div', { class: 'sec2' }, ...out);
       }
@@ -9455,7 +9803,7 @@ ha-icon.arr{flex:none;display:flex;--mdc-icon-size:20px;opacity:.75;transition:t
         return h('div', {}, bar);
       }
 
-      /* nový stav karty (tlačidlo „Pridaj stav“ v ľavom stĺpci); nastavenia otvoríš kliknutím na jeho tlačidlo */
+      /* new card state ("Add state" button in the left column); open its settings by clicking its button */
       _addCardState() {
         const c = this._cfg, defs = c.state_defs || [];
         const ids = new Set(defs.map((x) => x.id)); let n = 1; while (ids.has('st_' + n)) n++;
@@ -9480,7 +9828,7 @@ ha-icon.arr{flex:none;display:flex;--mdc-icon-size:20px;opacity:.75;transition:t
           s.addEventListener('change', () => fn(s.value));
           return s;
         };
-        /* vzhľad ako stavy objektov: každý stav je rozbaľovací blok s podmienkou, pomocníkom a nastaveniami karty v tomto stave */
+        /* look like the object states: each state is an expandable block with a condition, a helper and the card settings in this state */
         const box = only ? h('div', {}) : h('div', {}, h('div', { class: 'sec' }, 'Card states (by condition)'),
           h('div', { class: 'hint', style: 'margin-bottom:6px' }, 'Add a state, set the condition and change in it what should change on the card. Only the difference from the base is stored. The FIRST state from the top whose condition holds is used – put more specific states above general ones; change the order with the arrows. The open state is shown in the preview.'));
         this._cstOpen = this._cstOpen || new Set();
@@ -9509,7 +9857,7 @@ ha-icon.arr{flex:none;display:flex;--mdc-icon-size:20px;opacity:.75;transition:t
               this._row('Operator', sel(OPS, cd.op || '==', (v) => { const was = cd.op === 'between'; cd.op = v; this._changed(); upd(); if (was || v === 'between') this._build(); })),
               cd.op === 'between' ? h('div', { class: 'g2' }, this._txt('From', () => cd.value, (v) => { cd.value = v.trim(); this._changed(); upd(); }, { ph: '20' }), this._txt('To', () => cd.value2, (v) => { cd.value2 = v.trim(); this._changed(); upd(); }, { ph: '50' }))
                 : this._txt('Value', () => cd.value, (v) => { cd.value = v; this._changed(); upd(); }, { ph: kind === 'attribute' ? '200' : 'on' })));
-            /* pomocník s podmienkou: poskladá podmienku klikaním a stav sa prepne na JS šablónu */
+            /* condition helper: builds the condition by clicking and the state switches to a JS template */
             body.append(this._thCond(cd.entity || c.entity || '', () => undefined, true, (js, sp) => { cd.kind = 'template'; cd.value = js; cd.thSpec = sp; this._changed(); this._build(); }));
           } else if (kind === 'template') {
             body.append(this._area('JS code (function body with return)', () => cd.value, (v) => { cd.value = v; this._changed(); },
@@ -9518,8 +9866,8 @@ ha-icon.arr{flex:none;display:flex;--mdc-icon-size:20px;opacity:.75;transition:t
                 (js, sp) => { cd.value = js; cd.thSpec = sp; this._changed(); this._build(); }));
           } else if (kind === 'hover') body.append(h('div', { class: 'hint' }, 'Applies while the mouse cursor is over the card. Not used on a touch display (phone, tablet). The first satisfied state from the top applies, so put it above entity states.'));
           else body.append(h('div', { class: 'hint' }, 'Applies if none of the previous states match. Put it at the end.'));
-          /* nastavenia karty v tomto stave – rovnaký formulár ako pri výbere stavu v lište „Náhľad stavu“ */
-          /* skryť celú kartu v tomto stave (karta nezaberá miesto na dashboarde) */
+          /* card settings in this state – the same form as when choosing a state in the "State preview" bar */
+          /* hide the whole card in this state (the card takes no space on the dashboard) */
           const ovs = () => (c.states && c.states[d.id]) || null, hid = !!(ovs() && ovs().css && ovs().css.display === 'none');
           body.append(this._chk('Hide the whole card in this state', () => hid, (v) => {
             if (v) { c.states = c.states || {}; const o2 = (c.states[d.id] = c.states[d.id] || {}); (o2.css = o2.css || {}).display = 'none'; }
@@ -9529,9 +9877,9 @@ ha-icon.arr{flex:none;display:flex;--mdc-icon-size:20px;opacity:.75;transition:t
           if (open) { const prev = this._st; this._st = d.id; try { body.append(h('div', { class: 'sec', style: 'margin-top:10px' }, 'Card look in this state'), this._cardStateForm()); } finally { this._st = prev; } }
           const det = h('details', { class: 'item stt', open: only ? true : open },
             h('summary', { style: 'display:flex;align-items:center;gap:6px;cursor:pointer' }, sum, mv(-1, 'mdi:arrow-up', 'Move up (higher states take precedence)'), mv(1, 'mdi:arrow-down', 'Move down'), del), body);
-          if (only) det.firstChild.addEventListener('click', (ev) => ev.preventDefault()); /* editor jedného stavu je stále rozbalený */
+          if (only) det.firstChild.addEventListener('click', (ev) => ev.preventDefault()); /* the editor of a single state is always expanded */
           else det.addEventListener('toggle', (ev) => {
-            if (ev.target !== det || det.open === this._cstOpen.has(d.id)) return; /* nový blok s open tiež vyvolá toggle – bez zmeny sa neprekresľuje */
+            if (ev.target !== det || det.open === this._cstOpen.has(d.id)) return; /* a new block with open also triggers toggle – there is no redraw without a change */
             if (det.open) { this._cstOpen.add(d.id); this._cst = d.id; } else { this._cstOpen.delete(d.id); if (this._cst === d.id) this._cst = ''; }
             this._build();
           });
@@ -9554,7 +9902,7 @@ ha-icon.arr{flex:none;display:flex;--mdc-icon-size:20px;opacity:.75;transition:t
       window.customCards.push({ type: 'magic-cards', name: 'Magic Cards', preview: true,
         description: 'WYSIWYG card designer: objects, positions, colors, states, sliders, graphs, cameras….' });
     }
-    console.info('%c MAGIC-CARDS %c 2.9.95 ', 'color:#000;background:#42a5f5;font-weight:700', 'color:#42a5f5;background:#222');
+    console.info('%c MAGIC-CARDS %c 2.9.134 ', 'color:#000;background:#42a5f5;font-weight:700', 'color:#42a5f5;background:#222');
   };
 
   try { define(); } catch (e) { console.error('[magic-cards] startup error:', e); }

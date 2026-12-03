@@ -51,3 +51,23 @@ Build a keypad of any shape from ordinary objects: give each object the **Keypad
 Other variables: `keypad.value`, `keypad.length`, `keypad.state` (state of the keypad entity), `keypad.fb` (`ok` / `bad` after a confirmation), `keypad.locked`.
 
 What **Enter** does is set in the **Card** tab, section *Keypad*, with the same options as the Keypad object.
+
+### Your own display
+
+Add a **Text** object (optionally on a rectangle that looks like a display) and write one of these templates into its text field. It updates after every key press.
+
+| Template | Shows |
+|---|---|
+| `[[[ return keypad.dots ]]]` | one dot (●) per entered digit |
+| `[[[ return keypad.dots \|\| 'Enter PIN' ]]]` | a hint while nothing is typed |
+| `[[[ return keypad.fb === 'bad' ? '✕' : keypad.dots ]]]` | a cross for a moment after a wrong code |
+| `[[[ return '*'.repeat(keypad.length) ]]]` | your own character instead of the dot |
+| `[[[ return keypad.value ]]]` | the digits themselves |
+
+Style it like any text: font size, colour, `letter-spacing` (for example `8px` spreads the dots), centred alignment. The template must start with `[[[` and end with `]]]`.
+
+### Automatic confirmation
+
+In the **Card** tab, section *Keypad*, set **Confirm automatically after (digits)** (for example `4`). The code is sent as soon as the 4th digit is entered, without the Enter key. Empty means only the Enter key confirms (up to **Maximum length**, default 8). **Clear the code after (seconds)** works too; random key positions and vibration are available only in the Keypad object.
+
+While the card is locked, **PIN length (auto-confirm)** of the card lock is used instead. When the PIN is entered in a popup, set the length in the popup card's own *Keypad* section, and do not turn on a lock on the popup card itself.

@@ -75,7 +75,7 @@ A longer walk-through is in [Getting started](docs/getting-started.md).
 | [States and themes](docs/states-and-themes.md) | Card / object states, light and dark theme |
 | [Templates and the Template helper](docs/templates.md) | `[[[ ]]]` templates and the click-to-build helper |
 | [Actions](docs/actions.md) | Tap / double-tap / hold actions and the service helper |
-| [Layout: views, grid, devices](docs/layout.md) | Views, the grid designer, preview on devices |
+| [Layout: views, grid, responsive layouts, devices](docs/layout.md) | Views, the grid designer, responsive layouts, preview on devices |
 | [Popups](docs/popup.md) | Popup cards, opening a popup, the optional integration |
 | [Card lock and keypad](docs/lock-and-keypad.md) | PIN lock, custom lock screen, keypad key action |
 | [Template library](docs/library.md) | Export, import and My templates |
