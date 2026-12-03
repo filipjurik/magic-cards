@@ -103,6 +103,12 @@ You only register `magic-cards.js`; it loads the others from the same folder whe
 
 Found a bug or have an idea? Please open an [issue](https://github.com/filipjurik/magic-cards/issues). Include your Home Assistant version, the browser, and the card configuration (**Show code editor** in the card editor).
 
+## Support the project
+
+Magic Cards is free and developed in my spare time. If it saves you time and you would like to support further development, you can buy me a coffee via [PayPal](https://paypal.me/filipjurik). Thank you!
+
+[![Support via PayPal](https://img.shields.io/badge/Support-PayPal-0070ba?logo=paypal&logoColor=white)](https://paypal.me/filipjurik)
+
 ## License
 
 [MIT](LICENSE)
