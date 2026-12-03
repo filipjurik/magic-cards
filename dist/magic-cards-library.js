@@ -1,31 +1,31 @@
-/* magic-cards-library (v1.3.1) – knižnica šablón objektov a kariet pre Magic Cards
- * Načíta ho editor karty až pri otvorení Knižnice (nespomaľuje dashboard).
+/* magic-cards-library (v1.3.1) – library of object and card templates for Magic Cards
+ * The card editor loads it only when the Library is opened (it does not slow down the dashboard).
  *
- * Formát šablóny (súbor .json):
+ * Template format (a .json file):
  * {
  *   magic_cards_template: 1,
  *   type: 'object' | 'card',
  *   meta: { id, name, description, author, version, tags[], license, min_version, created },
- *   slots: [{ id, domain, label, demo? }],     – zástupné entity; v dátach sú ako @slot:ID@
- *   assets: [{ url, bytes, mime }],            – obrázky vložené priamo v dátach (data URI)
+ *   slots: [{ id, domain, label, demo? }],     – placeholder entities; in the data they appear as @slot:ID@
+ *   assets: [{ url, bytes, mime }],            – images embedded directly in the data (data URI)
  *   requires: { custom_cards: [] },
  *   payload: { objects[], state_defs? }  (object)   |   { config }  (card)
  * }
- * Záložka „Komunita“ načíta katalóg (index.json) z verejného repa GitHub (COMMUNITY.repo) a šablóny z neho.
- * „Moje šablóny“ sa ukladajú používateľovi v HA (frontend/set_user_data), každá pod vlastným kľúčom + index.
+ * The "Community" tab loads the catalog (index.json) from a public GitHub repo (COMMUNITY.repo) and the templates from it.
+ * "My templates" are stored for the user in HA (frontend/set_user_data), each under its own key + an index.
  */
 (() => {
   if (window.MagicCardsLibrary) return;
-  const VERSION = '1.4.3', FORMAT = 1;
-  /* komunita (katalóg na GitHube, zdieľanie) je vypnutá; zapnutie = true */
+  const VERSION = '1.4.7', FORMAT = 1;
+  /* community (the catalog on GitHub, sharing) is turned off; turn on = true */
   const COMMUNITY_ENABLED = false;
-  /* záložka Examples je vypnutá; zapnutie = true */
+  /* the Examples tab is turned off; turn on = true */
   const EXAMPLES_ENABLED = false;
   const KEY_IDX = 'magic_cards_lib_index', KEY_PRE = 'magic_cards_lib_';
-  /* katalóg komunity (GitHub): primárne raw.githubusercontent.com, záloha jsDelivr; oba povoľujú CORS */
+  /* community catalog (GitHub): primarily raw.githubusercontent.com, jsDelivr as a backup; both allow CORS */
   const COMMUNITY = { repo: 'filipjurik/magic-cards-library', branch: 'main', ttl: 60 * 60 * 1000, cacheKey: 'mc-lib-community-index' };
   const COMM_BASES = ['https://raw.githubusercontent.com/' + COMMUNITY.repo + '/' + COMMUNITY.branch + '/', 'https://cdn.jsdelivr.net/gh/' + COMMUNITY.repo + '@' + COMMUNITY.branch + '/'];
-  /* zdieľanie do komunity: pravidlá musia zodpovedať kontrole v repe (scripts/validate.py) */
+  /* sharing to the community: the rules must match the check in the repo (scripts/validate.py) */
   const GH_RE = /^[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})$/;
   const LICENSES = [['MIT', 'MIT – anyone may use it freely'], ['CC-BY-4.0', 'CC BY 4.0 – use with attribution'], ['CC-BY-SA-4.0', 'CC BY-SA 4.0 – with attribution, modifications under the same license'], ['CC0-1.0', 'CC0 – no restrictions']];
   const PUB_MAX = 3000000, PUB_URL_MAX = 6500;
@@ -46,7 +46,7 @@
   const clone = (o) => JSON.parse(JSON.stringify(o === undefined ? null : o));
   const verCmp = (a, b) => { const x = String(a || '0').split('.').map(Number), y = String(b || '0').split('.').map(Number); for (let i = 0; i < 3; i++) { const d = (x[i] || 0) - (y[i] || 0); if (d) return d; } return 0; };
 
-  /* ═════════════ čistá logika (bez UI) ═════════════ */
+  /* ═════════════ pure logic (no UI) ═════════════ */
   const deepWalk = (v, fn, key, parent) => {
     fn(v, key, parent);
     if (Array.isArray(v)) v.forEach((x, i) => deepWalk(x, fn, i, v));
@@ -57,7 +57,7 @@
     Object.keys((hass && hass.states) || {}).forEach((e) => ds.add(e.split('.')[0]));
     return new RegExp('\\b(?:' + [...ds].sort((a, b) => b.length - a.length).join('|') + ')\\.[a-z0-9_]+\\b', 'g');
   };
-  /* nájde entity v texte JSON: existujúce v HA + tie, čo sú hodnotou poľa „entity…“. Ostatné „podobné“ vráti ako unresolved. */
+  /* finds entities in the JSON text: those existing in HA + those that are the value of an "entity…" field. Other "similar" ones are returned as unresolved. */
   function detectEntities(text, payload, hass) {
     const states = (hass && hass.states) || {}, svc = (hass && hass.services) || {};
     const keyed = new Set(), found = [], seen = new Set(), unres = new Set();
@@ -95,7 +95,7 @@
   };
   const TOKEN_RE = /@slot:([a-z0-9_]+)@/g;
   const applyMap = (text, map) => text.replace(TOKEN_RE, (m, id) => (map[id] === undefined ? m : map[id]));
-  /* zahodí z hodnôt prázdne entity (nevyplnený slot) */
+  /* drops empty entities from the values (an unfilled slot) */
   function cleanEmpty(p) {
     deepWalk(p, (v, k, par) => {
       if (isObj(v)) { Object.keys(v).forEach((kk) => { if (/^entity(_id)?$/.test(kk) && v[kk] === '') delete v[kk]; }); }
@@ -103,7 +103,7 @@
     });
     return p;
   }
-  /* obrázky v dátach smú byť len bezpečné data URI obrázky */
+  /* images in the data may only be safe data URI images */
   function scrub(p) {
     deepWalk(p, (v, k, par) => {
       if (typeof v === 'string' && v.indexOf('data:') >= 0 && par !== undefined) {
@@ -113,7 +113,7 @@
     });
     return p;
   }
-  /* odstráni JS šablóny [[[ … ]]] a akcie */
+  /* removes JS templates [[[ … ]]] and actions */
   function stripCode(p) {
     deepWalk(p, (v) => {
       if (!isObj(v)) return;
@@ -170,7 +170,7 @@
     if (!Array.isArray(tpl.meta.tags)) tpl.meta.tags = [];
     return tpl;
   }
-  /* príklady z pomocníka (config so zástupnými entitami domena.priklad) → šablóna */
+  /* examples from the helper (a config with placeholder entities domena.priklad) → template */
   function exampleToTpl(ex) {
     const text = JSON.stringify(ex.config), hold = [...new Set(text.match(/\b[a-z_]+\.priklad\b/g) || [])];
     const slots = hold.map((e, i) => ({ id: 's' + (i + 1), domain: e.split('.')[0], label: 'Entity (' + e.split('.')[0] + ')' }));
@@ -178,7 +178,7 @@
     return { magic_cards_template: FORMAT, type: 'card', meta: { id: 'priklady/' + ex.id, name: ex.name, description: ex.desc || '', author: 'Magic Cards', icon: ex.icon, version: '1.0.0', tags: [] }, slots, assets: [], payload: { config: JSON.parse(t) } };
   }
 
-  /* ═════════════ Moje šablóny (user_data v HA) ═════════════ */
+  /* ═════════════ My templates (user_data in HA) ═════════════ */
   const ws = (hass, msg) => { if (!hass || !hass.callWS) return Promise.reject(new Error('Home Assistant is not connected.')); return hass.callWS(msg); };
   async function listMine(hass) { const r = await ws(hass, { type: 'frontend/get_user_data', key: KEY_IDX }); return Array.isArray(r && r.value) ? r.value : []; }
   async function getMine(hass, key) { const r = await ws(hass, { type: 'frontend/get_user_data', key }); return r && r.value; }
@@ -203,7 +203,7 @@
   }
   const findMine = async (hass, id) => (await listMine(hass)).find((e) => e.id === id);
 
-  /* ═════════════ Komunita (katalóg na GitHube) ═════════════ */
+  /* ═════════════ Community (catalog on GitHub) ═════════════ */
   async function commFetch(path) {
     let last;
     for (const base of COMM_BASES) {
@@ -236,11 +236,11 @@
   }
   const COMM_TPL = new Map();
   async function sha256Hex(text) {
-    if (!(window.crypto && crypto.subtle)) return null; /* HA cez http: nie je k dispozícii, kontrola sa preskočí */
+    if (!(window.crypto && crypto.subtle)) return null; /* HA over http: not available, the check is skipped */
     const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
     return [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, '0')).join('');
   }
-  /* stiahne šablónu z katalógu; overí kontrolný súčet, formát; ID nastaví na autor/id, aby sa nemiešali šablóny rôznych autorov */
+  /* downloads a template from the catalog; verifies the checksum and format; sets the ID to author/id so that templates of different authors do not mix */
   async function getCommunityTpl(e) {
     const ck = e.path + '|' + (e.sha256 || '');
     if (!COMM_TPL.has(ck)) {
@@ -255,11 +255,11 @@
     return t;
   }
 
-  /* ID šablóny v katalógu vzniká z názvu; katalógová položka sa hľadá podľa autora (bez ohľadu na veľkosť písmen) a ID */
+  /* the template ID in the catalog is created from the name; the catalog entry is looked up by author (case-insensitive) and ID */
   const commId = (name) => (slug(name).slice(0, 64).replace(/-+$/, '')) || 'template';
   const commFind = (list, author, id) => (Array.isArray(list) ? list : []).find((e) => String(e.author).toLowerCase() === String(author).toLowerCase() && e.id === id);
   const nextPatch = (v) => { const x = String(v || '1.0.0').split('.').map((n) => parseInt(n, 10) || 0); while (x.length < 3) x.push(0); return x[0] + '.' + x[1] + '.' + (x[2] + 1); };
-  /* upraví šablónu do tvaru, ktorý prejde kontrolou katalógu, a skontroluje ju (rovnako ako CI v repe); `version` prepíše verziu (pri aktualizácii) */
+  /* adjusts the template into a shape that passes the catalog check, and checks it (the same as CI in the repo); `version` overrides the version (on update) */
   function communityPrepare(tpl, author, license, core, hass, version) {
     const errors = [], notes = [];
     const m = tpl.meta || {};
@@ -287,10 +287,10 @@
     return { t, text, id, path: 'templates/' + author + '/' + id + '/template.json', errors, notes };
   }
 
-  /* replaceChildren a append vložia text „null“, keď dostanú prázdnu hodnotu; táto obálka ju vynechá */
+  /* replaceChildren and append insert the text "null" when given an empty value; this wrapper leaves it out */
   const clean = (el) => { const ok = (k) => k.flat().filter((x) => x != null && x !== false); const rc = el.replaceChildren.bind(el), ap = el.append.bind(el); el.replaceChildren = (...k) => rc(...ok(k)); el.append = (...k) => ap(...ok(k)); return el; };
 
-  /* ═════════════ obrázky ═════════════ */
+  /* ═════════════ images ═════════════ */
   async function embedImages(text, report) {
     const urls = new Set(); let m; IMG_RE.lastIndex = 0;
     while ((m = IMG_RE.exec(text))) {
@@ -343,7 +343,7 @@
       return { entity_id: e, state: d.state !== undefined ? d.state : def, attributes: Object.assign({ friendly_name: s.label || e }, d.attributes || {}), last_changed: now, last_updated: now, context: { id: '', parent_id: null, user_id: null } };
     };
 
-    /* náhľad šablóny (s ukážkovými hodnotami, kde nie je vybraná skutočná entita) */
+    /* template preview (with sample values where no real entity is selected) */
     const preview1 = (tpl, userMap, W, Hh, bg, theme) => {
       const map = {}, extra = {};
       (tpl.slots || []).forEach((s) => { if (userMap && userMap[s.id]) map[s.id] = userMap[s.id]; else { const e = (s.domain || 'sensor') + '.mc_demo_' + s.id; map[s.id] = e; extra[e] = demoState(s, e); } });
@@ -353,7 +353,7 @@
         if (tpl.type === 'card') cfg = cl(p.config);
         else {
           const objs = p.objects.map((o) => { const c = cl(o); delete c.view; return c; });
-          /* obrys všetkých objektov; posunieme ho do rohu s okrajom, aby sa nič neorezalo a nič nebolo mimo */
+          /* the outline of all objects; we shift it into a corner with a margin so that nothing is clipped and nothing is outside */
           const PAD = 16; let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9, ok = objs.length > 0;
           objs.forEach((o) => {
             const c = o.css || {}; const L = parseFloat(c.left), T = parseFloat(c.top), Wd = parseFloat(c.width), Ht = parseFloat(c.height);
@@ -364,18 +364,20 @@
           cfg = { type: 'custom:magic-cards', width: ok ? Math.ceil(x1 - x0 + 2 * PAD) : 320, height: ok ? Math.ceil(y1 - y0 + 2 * PAD) : 160, objects: objs };
           if (p.state_defs) cfg.state_defs = cl(p.state_defs);
         }
-        if (cfg.theme_base && core.thEff) cfg = core.thEff(cfg, theme === 'dark' ? 'dark' : 'light'); /* karta s témami: vykreslí sa zvolená téma */
+        if (cfg.theme_base && core.thEff) cfg = core.thEff(cfg, theme === 'dark' ? 'dark' : 'light'); /* a card with themes: the chosen theme is rendered */
         cfg = normalize(cfg); delete cfg.popup; scrub(cfg);
+        /* a card without a fixed width (it takes the width of the dashboard column) gets the width it was edited at, otherwise its content overflows the preview box */
+        if (tpl.type === 'card' && !(parseFloat(cfg.width) > 0)) { const pw = parseFloat(cfg.preview_width); cfg.width = (pw > 0 ? pw : 360) + 'px'; }
       } catch (e) { return h('div', { class: 'hint' }, 'The preview failed.'); }
       const el = document.createElement('magic-cards'); el._noPopupHide = true;
       try { el.setConfig(cfg); } catch (e) { return h('div', { class: 'hint' }, 'The preview failed.'); }
       if (ed._hass) el.hass = Object.assign({}, ed._hass, { states: Object.assign({}, ed._hass.states, extra) });
       const num = (v, d) => { const n = parseFloat(v); return isNaN(n) ? d : n; };
-      /* celý objekt/karta v strede, zmenšené (aj zväčšené) tak, aby sa zmestili s rezervou na plochu; nič sa neorezáva */
+      /* the whole object / card in the center, scaled down (or up) so that it fits the area with a margin; nothing is clipped */
       const cw = num(cfg.width, 320), ch = num(cfg.height, 160), k0 = Math.min(2, (W - 16) / cw, (Hh - 16) / ch);
       const inner = h('div', { style: 'position:absolute;left:50%;top:50%;width:' + cw + 'px;height:' + ch + 'px;margin:' + (-ch / 2) + 'px 0 0 ' + (-cw / 2) + 'px;transform:scale(' + k0 + ');transform-origin:50% 50%;pointer-events:none;visibility:hidden' }, el);
       const stage = h('div', { style: 'position:relative;width:100%;height:' + Hh + 'px;overflow:hidden;background:' + (bg || '#fff') }, inner);
-      /* rámik karty (ha-card) je v tieni vnoreného prvku mcd2-card */
+      /* the card box (ha-card) is in the shadow of the nested mcd2-card element */
       const topCard = () => { try { return el.shadowRoot.querySelector('mcd2-card'); } catch (e) { return null; } };
       const stripChrome = () => {
         if (tpl.type === 'card') return;
@@ -384,12 +386,12 @@
         tc.shadowRoot.append(st); tc.__mcStripped = true;
       };
       stripChrome();
-      /* bez prechodov, aby sa náhľad po načítaní nehýbal a obrys sa dal zmerať hneď */
+      /* no transitions, so that the preview does not move after loading and the outline can be measured right away */
       const noTrans = (root) => {
         if (!root.__mcNT) { const st = document.createElement('style'); st.textContent = '*{transition:none !important}'; root.append(st); root.__mcNT = true; }
         root.querySelectorAll('*').forEach((n) => { if (n.shadowRoot) noTrans(n.shadowRoot); });
       };
-      /* po vykreslení zmeriame skutočný obrys obsahu (aj keď presahuje plátno) a nastavíme mierku a stred podľa neho */
+      /* after rendering we measure the real outline of the content (even when it extends beyond the canvas) and set the scale and center by it */
       let kc = k0, tx = 0, ty = 0;
       const fit = () => {
         if (!stage.isConnected || !el.shadowRoot) return;
@@ -397,7 +399,7 @@
         try { noTrans(el.shadowRoot); } catch (e) { /* */ }
         const tcr = topCard() && topCard().shadowRoot;
         const ir = inner.getBoundingClientRect(); if (!ir.width) return;
-        const ox = ir.left + ir.width / 2, oy = ir.top + ir.height / 2; /* stred plátna po posune (posun už v ňom je) */
+        const ox = ir.left + ir.width / 2, oy = ir.top + ir.height / 2; /* canvas center after the shift (the shift is already in it) */
         let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
         const walkR = (root) => {
           root.querySelectorAll('*').forEach((n) => {
@@ -412,10 +414,18 @@
           });
         };
         if (tpl.type === 'card') {
-          /* karta: obrys je jej vlastný rámik (celá karta musí byť viditeľná) */
+          /* card: the outline is its own box (the whole card must be visible) */
           const cd = tcr && tcr.querySelector('#card'); if (!cd) return;
+          /* a card without a fixed height (automatic grid rows) is as tall as its content: the preview box grows with it */
+          if (!(/^\s*\d+(\.\d+)?(px)?\s*$/.test(String(cfg.height == null ? '' : cfg.height))) && cd.scrollHeight > cd.clientHeight + 2) {
+            const nh = cd.scrollHeight; inner.style.height = nh + 'px'; inner.style.marginTop = (-nh / 2) + 'px'; setTimeout(fit, 60); return;
+          }
           const r = cd.getBoundingClientRect(); if (!r.width || !r.height) return;
           x0 = (r.left - ox) / kc; x1 = (r.right - ox) / kc; y0 = (r.top - oy) / kc; y1 = (r.bottom - oy) / kc;
+          /* content that sticks out of the box (a grid with automatic rows is taller than the preview box) – the box grows to include it */
+          const bx0 = x0, bx1 = x1, by0 = y0; let cy1 = y1; y1 = -1e9; x0 = 1e9; x1 = -1e9; y0 = 1e9;
+          try { walkR(el.shadowRoot); } catch (e) { /* */ }
+          if (x1 < x0 || y1 < y0) { x0 = bx0; x1 = bx1; y0 = by0; y1 = cy1; } else { x0 = Math.min(x0, bx0); x1 = Math.max(x1, bx1); y0 = Math.min(y0, by0); y1 = Math.max(y1, cy1); }
         } else { try { walkR(el.shadowRoot); } catch (e) { return; } }
         if (x1 < x0 || y1 < y0) return;
         const M = tpl.type === 'card' ? 0 : 10, uw = x1 - x0 + 2 * M, uh = y1 - y0 + 2 * M;
@@ -432,7 +442,7 @@
       setTimeout(() => { inner.style.visibility = 'visible'; }, 2200);
       return stage;
     };
-    /* karta s oboma témami: svetlá a tmavá vedľa seba (svetlá na bielom, tmavá na tmavom podklade) */
+    /* a card with both themes: light and dark side by side (light on a white, dark on a dark background) */
     const preview = (tpl, userMap, W, Hh) => {
       const c = tpl && tpl.type === 'card' && tpl.payload && tpl.payload.config;
       const two = !!(c && c.theme_base && c.themes && Object.keys(c.themes).length);
@@ -457,7 +467,7 @@
     const grid = (...kids) => h('div', { style: 'display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px' }, ...kids);
     const openStage = (tpl, from, meta) => { stage = { tpl, from, meta: meta || {} }; draw(); };
 
-    /* ───── záložka Moje ───── */
+    /* ───── My tab ───── */
     const viewMine = async () => {
       const my = drawId;
       body.replaceChildren(note('Loading your templates…'));
@@ -484,7 +494,7 @@
       body.replaceChildren(search, list); render();
     };
 
-    /* ───── záložka Príklady ───── */
+    /* ───── Examples tab ───── */
     const viewEx = async () => {
       const my = drawId;
       body.replaceChildren(note('Loading examples…'));
@@ -496,7 +506,7 @@
         note('Examples are templates of the same format as your exports. You replace the placeholder entities with your own on insert.'));
     };
 
-    /* ───── záložka Komunita ───── */
+    /* ───── Community tab ───── */
     const viewCommunity = async () => {
       const my = drawId;
       body.replaceChildren(note('Loading the community catalog…'));
@@ -510,7 +520,7 @@
       }
       communityForce = false;
       if (my !== drawId) return;
-      let mine = []; try { mine = await listMine(hass()); } catch (e) { /* bez označenia */ }
+      let mine = []; try { mine = await listMine(hass()); } catch (e) { /* no label */ }
       if (my !== drawId) return;
       const mineBy = new Map(mine.map((e) => [e.id, e]));
       const when = new Date(C.ts).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
@@ -549,7 +559,7 @@
       render();
     };
 
-    /* ───── záložka Import ───── */
+    /* ───── Import tab ───── */
     const viewImport = () => {
       const msg = h('div', {});
       const ta = h('textarea', { placeholder: 'Paste the content of the template file (JSON) here …', style: 'min-height:150px' });
@@ -579,7 +589,7 @@
         note('Before inserting into the card you see a preview, the entity selection and warnings (JS templates, actions, external links).'));
     };
 
-    /* ───── zdieľanie a aktualizácia v komunite (z exportu) ───── */
+    /* ───── sharing and update in the community (from the export) ───── */
     const pubPanel = async (tpl, box) => {
       const P = { author: '', license: 'MIT', ok: false, version: '', touched: false };
       try { P.author = localStorage.getItem('mc-lib-gh') || ''; } catch (e) { /* */ }
@@ -627,7 +637,7 @@
         const base = 'https://github.com/' + COMMUNITY.repo;
         let msg;
         if (ex) {
-          /* úprava existujúceho súboru: GitHub nepozná predvyplnenie obsahu, preto cez schránku */
+          /* editing an existing file: GitHub does not know content prefill, so via the clipboard */
           const ok = await copyText(C.text);
           if (!ok) download('template.json', C.text);
           window.open(base + '/edit/' + COMMUNITY.branch + '/' + C.path, '_blank', 'noopener');
@@ -658,7 +668,7 @@
       update();
     };
 
-    /* ───── záložka Export ───── */
+    /* ───── Export tab ───── */
     const viewExport = () => {
       const sel = ed._ms && ed._ms.size > 1 ? [...ed._ms] : (ed._sel ? [ed._sel] : []);
       const X = { scope: startArg === 'card' || !sel.length ? 'card' : 'selection', name: '', desc: '', author: '', tags: '', demo: true, images: true, use: {}, labels: {}, result: null };
@@ -724,25 +734,25 @@
           const buttons = h('div', { style: 'display:flex;gap:8px;flex-wrap:wrap;margin:10px 0' },
             h('button', { class: 'tb', onclick: () => download(fname(tpl), text) }, h('ha-icon', { icon: 'mdi:download' }), 'Download the file (.json)'),
             h('button', { class: 'tb', onclick: async (ev) => { const ok = await copyText(text); ev.target.closest('button').lastChild.textContent = ok ? 'Copied' : 'Copying failed'; } }, h('ha-icon', { icon: 'mdi:content-copy' }), h('span', {}, 'Copy to clipboard')),
-            h('button', { class: 'tb', title: 'Saves the template to My templates with your own entities (no placeholders)', onclick: async (ev) => {
+            h('button', { class: 'tb', title: 'Saves the template to My templates with placeholder entities – on insert you pick the entities for each use', onclick: async (ev) => {
               const b = ev.target.closest('button'); const lab = b.lastChild;
               try {
                 let mode = '';
                 const ex = await findMine(hass(), tpl.meta.id);
                 if (ex) mode = confirm('The template “' + ex.name + '” already exists in My.\nOK = overwrite, Cancel = save as new.') ? 'over' : 'new';
-                await saveMine(hass(), mineTpl, mode); lab.textContent = 'Saved to My';
+                await saveMine(hass(), tpl, mode); lab.textContent = 'Saved to My';
               } catch (e) { lab.textContent = 'Saving failed'; msgBox.replaceChildren(note(e && e.message ? e.message : String(e), true)); }
             } }, h('ha-icon', { icon: 'mdi:folder-plus-outline' }), h('span', {}, 'Save to My')),
             COMMUNITY_ENABLED ? h('button', { class: 'tb', title: 'Sends the template as a proposal to the public community catalog on GitHub', onclick: () => pubPanel(tpl, pubBox) }, h('ha-icon', { icon: 'mdi:share-variant' }), shareLbl) : null);
           const msgBox = h('div', {}), pubBox = h('div', {});
-          (async () => { /* ak už šablóna v katalógu je (podľa uloženého mena na GitHube), tlačidlo ponúkne aktualizáciu */
+          (async () => { /* if the template is already in the catalog (by the name stored on GitHub), the button offers an update */
             if (!COMMUNITY_ENABLED) return;
             let a = ''; try { a = localStorage.getItem('mc-lib-gh') || ''; } catch (e) { /* */ }
             if (!GH_RE.test(a)) a = String((tpl.meta && tpl.meta.author) || '').trim();
             if (!GH_RE.test(a)) return;
             const C = await loadCommunity(false);
             const ex0 = commFind(C.list, a, commId(tpl.meta && tpl.meta.name)); if (ex0 && ex0.type === tpl.type) shareLbl.textContent = 'Update ' + (tpl.type === 'card' ? 'card' : 'object');
-          })().catch(() => { /* bez katalógu ostane Zdieľať */ });
+          })().catch(() => { /* without the catalog Share stays */ });
           box.replaceChildren(sec('Hotovo'), note('The template “' + tpl.meta.name + '“ · ' + kb(text.length) + ' · entity: ' + tpl.slots.length + (tpl.assets.length ? ' · embedded images: ' + tpl.assets.length : '')),
             ...report.map((r) => note('Image ' + r.url + ' stayed as a link – ' + r.skipped)), buttons, pubBox, msgBox,
             h('details', {}, h('summary', { style: 'cursor:pointer;font-size:13px' }, 'Show JSON'), h('textarea', { readonly: true, style: 'min-height:200px;margin-top:6px' }, '')));
@@ -764,17 +774,14 @@
           const meta = { id: slug(X.author || 'local') + '/' + slug(name), name, description: X.desc.trim(), author: X.author.trim(), version: '1.0.0', tags, license: '', min_version: core.VERSION, created: new Date().toISOString().slice(0, 10) };
           const cc = []; let m; const cre = /"type":"custom:([a-z0-9_-]+)"/g; while ((m = cre.exec(text))) { if (!/^(magic-cards|mcd2-)/.test(m[1]) && !cc.includes('custom:' + m[1])) cc.push('custom:' + m[1]); }
           const tpl = { magic_cards_template: FORMAT, type: G.type, meta, slots, assets, requires: { custom_cards: cc }, payload };
-          /* verzia pre „Save to My“: vlastné entity ostávajú, bez zástupných slotov */
-          const back = {}; Object.keys(map).forEach((e) => { back[map[e].slice(6, -1)] = e; });
-          const mineTpl = Object.assign({}, tpl, { slots: [], payload: JSON.parse(applyMap(JSON.stringify(payload), back)) });
-          X.result = { tpl, mineTpl, text: JSON.stringify(tpl, null, 2), report };
+          X.result = { tpl, mineTpl: tpl, text: JSON.stringify(tpl, null, 2), report };
         } catch (e) { X.result = null; alert('Creating the template failed: ' + (e && e.message ? e.message : e)); }
         draw2();
       };
       draw2();
     };
 
-    /* ───── detail šablóny: náhľad, entity, upozornenia, vloženie ───── */
+    /* ───── template detail: preview, entities, warnings, insertion ───── */
     const stageView = () => {
       const { tpl, from } = stage;
       const slots = tpl.slots || [];
@@ -788,7 +795,7 @@
       const prev = h('div', { style: 'border-radius:10px;overflow:hidden;background:#fff' });
       const redraw = () => prev.replaceChildren(preview(tpl, map, 460, 300));
       const head = h('div', {}, h('div', { style: 'font-size:17px;font-weight:700;display:flex;gap:8px;align-items:center' }, h('ha-icon', { icon: m.icon || (isCard ? 'mdi:card-outline' : 'mdi:shape-outline') }), m.name),
-        h('div', { class: 'hint', style: 'margin:2px 0 0' }, (isCard ? 'Whole card' : 'Objects (' + tpl.payload.objects.length + ')') + (m.author ? ' · author: ' + m.author : '') + (m.version ? ' · v' + m.version : '') + (m.license ? ' · licencia: ' + m.license : '') + (m.tags && m.tags.length ? ' · ' + m.tags.join(', ') : '')),
+        h('div', { class: 'hint', style: 'margin:2px 0 0' }, (isCard ? 'Whole card' : 'Objects (' + tpl.payload.objects.length + ')') + (m.author ? ' · author: ' + m.author : '') + (m.version ? ' · v' + m.version : '') + (m.license ? ' · license: ' + m.license : '') + (m.tags && m.tags.length ? ' · ' + m.tags.join(', ') : '')),
         m.description ? h('div', { style: 'margin:6px 0;font-size:14px;white-space:pre-wrap' }, m.description) : null);
       const slotRows = slots.map((s) => {
         const d = s.domain || '';
@@ -813,7 +820,7 @@
           R.actions.length ? h('div', { style: 'margin-top:6px;font-size:13px' }, 'Actions on click: ', ...R.actions.slice(0, 20).map((a, i) => h('span', { style: a.risky ? 'color:var(--error-color,#db4437);font-weight:600' : '' }, (i ? ' · ' : '') + a.label))) : null));
       }
       const stripCb = R.needsConsent || R.actions.length || R.templates.length ? checkbox('Import without JS templates and actions (safer, objects will have no dynamic content and control)', false, (v) => { S.strip = v; refresh(); }) : null;
-      const consentRow = h('div', {});
+      const consentRow = h('div', { style: 'max-width:320px;font-size:13px' });
       const importBtn = h('button', { class: 'tb', style: 'background:var(--primary-color,#03a9f4);color:#fff', onclick: () => doImport() }, h('ha-icon', { icon: 'mdi:plus-box-multiple-outline' }), isCard ? 'Use the card' : 'Insert objects');
       const refresh = () => {
         consentRow.replaceChildren();
@@ -821,7 +828,7 @@
         if (need) consentRow.append(checkbox('I have reviewed the content and understand that the template contains code / actions', S.consent, (v) => { S.consent = v; importBtn.disabled = !v; importBtn.style.opacity = v ? '' : '.5'; }));
         importBtn.disabled = need && !S.consent; importBtn.style.opacity = importBtn.disabled ? '.5' : '';
       };
-      /* kam to vložiť */
+      /* where to insert it */
       const dest = h('div', {});
       if (isCard) {
         const opts = [['views', 'Add as a new view / views (the current card stays)'], ['objects', 'Insert only the objects of the main view into the current view'], ['replace', 'Replace the whole current card (can be undone with Undo)']];
@@ -847,13 +854,14 @@
           const b = ev.target.closest('button');
           try { let mode = ''; const ex = await findMine(hass(), tpl.meta.id); if (ex) mode = confirm('The template “' + ex.name + '” already exists in My.\nOK = overwrite, Cancel = save as new.') ? 'over' : 'new'; await saveMine(hass(), cl(tpl), mode); b.lastChild.textContent = 'Saved'; } catch (e) { alert(e && e.message ? e.message : String(e)); }
         } }, h('ha-icon', { icon: 'mdi:folder-plus-outline' }), h('span', {}, 'Save to My')) : null,
+        consentRow,
         h('button', { class: 'tb', onclick: () => download(fname(tpl), JSON.stringify(tpl, null, 2)) }, h('ha-icon', { icon: 'mdi:download' }), 'File'),
         importBtn);
-      body.replaceChildren(head, h('div', { style: 'height:10px' }), prev, slots.length ? sec('Replace the entities with your own') : null, ...slotRows, warn.length ? sec('Upozornenia') : null, warn.length ? h('div', { style: 'font-size:13px;line-height:1.55' }, ...warn) : null, h('div', { style: 'height:8px' }), risk, stripCb, consentRow, dest, bottom);
+      body.replaceChildren(head, h('div', { style: 'height:10px' }), prev, slots.length ? sec('Replace the entities with your own') : null, ...slotRows, warn.length ? sec('Upozornenia') : null, warn.length ? h('div', { style: 'font-size:13px;line-height:1.55' }, ...warn) : null, h('div', { style: 'height:8px' }), risk, stripCb, dest, bottom);
       refresh(); redraw();
     };
-    /* ───── vkladanie do karty ───── */
-    /* stavy karty (state_defs): zlúčenie s existujúcimi, pri kolízii nové ID; vráti mapu starých ID na nové */
+    /* ───── insertion into the card ───── */
+    /* card states (state_defs): merging with the existing ones, on a collision a new ID; returns a map of old IDs to new ones */
     const mergeDefs = (holder, objs, defs) => {
       const remap = {};
       if (!defs || !defs.length) return remap;
@@ -895,7 +903,7 @@
       if (mode === 'replace') {
         const c = normalize(cl(imp)); c.type = 'custom:magic-cards';
         if (c.popup && c.popup_name && window.MagicCardsPopup && window.MagicCardsPopup.names && ed._cfg.popup_name !== c.popup_name && window.MagicCardsPopup.names().includes(c.popup_name)) { c.popup_name = c.popup_name + ' 2'; notes.push('The popup name was already in use, renamed to “' + c.popup_name + '“.'); }
-        ed._full = c; ed._view = 'main'; ed._sel = null; ed._ms.clear(); ed._st = ''; if (ed._thSet) ed._thSet(c.theme_base || '');
+        ed._full = c; ed._view = 'main'; ed._lay = ''; ed._sel = null; ed._ms.clear(); ed._st = ''; if (ed._thSet) ed._thSet(c.theme_base || '');
         ed._project(); ed._geoSnap(); ed._emit();
         return;
       }
@@ -904,7 +912,7 @@
         importObjects(objs, imp.state_defs, imp.entity, null, notes);
         return;
       }
-      /* nové pohľady */
+      /* new views */
       const full = cl(ed._mergedFull ? ed._mergedFull() : normalize(mergeView(ed._full || ed._cfg, ed._cfg, ed._view)));
       if (!hasViews(full)) full.views = [{ id: 'main', name: 'Main' }];
       const impViews = hasViews(imp) ? imp.views : [{ id: 'main', name: (tpl.meta && tpl.meta.name) || 'Imported' }];

@@ -11,7 +11,7 @@ The **Library** button opens a window with the tabs **My templates**, **Import**
 ### Entities
 
 - For the **file**, entities are replaced with placeholders. The recipient picks their own on import. For each entity you can edit the name they will see. Sample values (state, attributes) help the preview look right even without their entities. Private attributes (location, entity picture, …) are not carried over.
-- **Save to My** keeps **your own entities** in the template, with no placeholders – when you insert it later, the entities are already yours.
+- **Save to My** saves the template with the same placeholders as the file, so you can insert it many times and pick different entities each time. Entities you untick in the export window stay as they are.
 
 ### Images
 

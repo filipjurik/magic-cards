@@ -1,5 +1,5 @@
 /*!
- * magic-cards-popup  v1.0.0 – súčasť balíka Magic Cards
+ * magic-cards-popup  v1.0.0 – part of the Magic Cards bundle
  * Fully configurable popup for Home Assistant (Lovelace).
  *
  * Open it from any card via the `fire-dom-event` action:
@@ -18,6 +18,7 @@
  *
  * Installation: /config/www/community/magic-cards/magic-cards-popup.js, dashboard resource
  *   URL: /local/community/magic-cards/magic-cards-popup.js   Type: JavaScript module
+
  */
 (() => {
   if (window.__magicCardsPopupLoaded) return;
@@ -135,7 +136,7 @@
   const registry = new Map(); // id -> config (from custom:magic-cards-popup instances)
   const cardEls = new Map(); // id -> the rendered <magic-cards-popup> card element
   const stack = []; // open popups, last = top
-  /* najvyšší popup, ktorý sa nezatvára – každý klik / Esc zatvorí vždy len jeden (najvyšší), nie všetky naraz */
+  /* the topmost popup that is not closing – every click / Esc closes only one (the topmost), not all at once */
   const topActive = () => { for (let i = stack.length - 1; i >= 0; i--) if (!stack[i].closing) return stack[i]; return null; };
   let lastPointer = null;
   let lastOutsideClose = { key: null, t: 0 };
@@ -533,11 +534,11 @@
         if (bf) bd.style.backdropFilter = bd.style.webkitBackdropFilter = bf;
         if (c.dismiss_on_backdrop)
           bd.addEventListener("click", () => {
-            if (topActive() !== this) return; // klik patrí hornému popupu
-            /* dotykové zariadenia (iPhone, tablet): po zdvihnutí prsta, ktorým sa popup otvoril, príde ešte „duchovský“ klik
-               na miesto dotyku – to je už pozadie nového popupu a okamžite by ho zatvorilo. Krátko po otvorení sa preto klik ignoruje. */
+            if (topActive() !== this) return; // the click belongs to the top popup
+            /* touch devices (iPhone, tablet): after lifting the finger that opened the popup a "ghost" click still arrives
+               at the touch point – that is already the backdrop of the new popup and would close it immediately. So the click is ignored for a short time after opening. */
             if (Date.now() < Math.max(this.t0, this.shownAt || 0) + 600) return;
-            if (Date.now() - lastOutsideClose.t < 400) return; // ten istý klik už zatvoril horný popup (bez pozadia) – nezatvárať aj tento
+            if (Date.now() - lastOutsideClose.t < 400) return; // the same click already closed the top popup (without a backdrop) – do not close this one too
             this.close();
           });
         layer.appendChild(bd);
@@ -724,7 +725,7 @@
       if (!c.backdrop && c.dismiss_on_backdrop) {
         this._onOutside = (e) => {
           if (topActive() !== this) return;
-          if (Date.now() < Math.max(this.t0, this.shownAt || 0) + 300) return; // dotyk, ktorý popup otvoril
+          if (Date.now() < Math.max(this.t0, this.shownAt || 0) + 300) return; // the touch that opened the popup
           if (e.composedPath().includes(this.host)) return;
           lastOutsideClose = { key: this.key, t: Date.now() };
           this.close();
@@ -960,13 +961,13 @@
     open(next.raw, next.opts);
   }
   const GLOBAL_ID = "__defaults__";
-  /* Magic Cards karty označené ako popup (popup: true, popup_name): name -> konfigurácia karty.
-     Plní ich samotná karta magic-cards (keď sa vykreslí) aj prehľadanie dashboardov. */
-  /* MC_CARDS = živé inštancie (aktuálna verzia, aj neuložené úpravy); MC_SAVED = karty z uložených dashboardov (zoznam v editore) */
+  /* Magic Cards cards marked as a popup (popup: true, popup_name): name -> card configuration.
+     Filled by the magic-cards card itself (when it renders) and by scanning the dashboards. */
+  /* MC_CARDS = live instances (the current version, also unsaved changes); MC_SAVED = cards from saved dashboards (the list in the editor) */
   const MC_CARDS = (window.__mcPopupCards = window.__mcPopupCards || new Map());
   const MC_SAVED = new Map();
-  /* Magic Cards karta v popupe: ak si v popupe nezadal šírku / výšku (rohy, pozadie), prevezmú sa z karty,
-     takže okno má presne jej veľkosť a vždy sleduje jej aktuálnu verziu. explicit = to, čo je naozaj zadané v popupe. */
+  /* Magic Cards card in a popup: if you did not enter a width / height (corners, background) in the popup, they are taken from the card,
+     so the window has exactly its size and always follows its current version. explicit = what is really entered in the popup. */
   const unset = (v) => v === undefined || v === null || v === "" || v === "auto";
   const pxNum = (v) => (typeof v === "number" ? v : /^\s*\d+(\.\d+)?\s*(px)?\s*$/.test(String(v ?? "")) ? parseFloat(v) : null);
   function magicSize(c, mc, explicit) {
@@ -975,35 +976,35 @@
     const header = c.title && c.show_header !== false ? 48 : 0;
     const rel = (v) => /%|vh|vw|em|calc\(/i.test(String(v ?? ""));
     let w = pxNum(mc.width);
-    if (w == null) w = pxNum(mc.preview_width) ?? 360; /* šírka v % / prázdna: šírka z náhľadu návrhára */
+    if (w == null) w = pxNum(mc.preview_width) ?? 360; /* width in % / empty: the width from the designer preview */
     let h = pxNum(mc.height);
     if (h == null) h = unset(mc.height) ? 200 : rel(mc.height) ? pxNum(mc.preview_height) : null;
-    /* karta s pohľadmi, ktoré majú vlastnú veľkosť: okno sa prispôsobuje obsahu (mení sa pri prepnutí pohľadu) */
+    /* a card with views that have their own size: the window adapts to the content (changes when the view is switched) */
     const flex = Array.isArray(mc.views) && mc.views.some((v) => v && v.size);
     if (unset(explicit.width)) out.width = flex ? "fit-content" : `${Math.ceil(w + pad)}px`;
     if (unset(explicit.height) && (h != null || flex)) out.height = flex ? "auto" : `${Math.ceil(h + pad + header)}px`;
     const r = mc.css && mc.css["border-radius"];
     if (unset(explicit.radius) && r && !/\s/.test(String(r).trim())) out.radius = typeof r === "number" ? `${r}px` : String(r);
     if (unset(explicit.background) && !header && !pad) out.background = "transparent";
-    /* karta má povolené presahovanie (overflow: visible) – popup ju neoreže */
+    /* the card allows overflow (overflow: visible) – the popup does not clip it */
     if (mc.css && String(mc.css.overflow || "").trim() === "visible") out._overflow = true;
     return out;
   }
   function withMagic(c, explicit) {
     if (!c || !c.magic_card || c.card) return c;
     const mc = MC_CARDS.get(c.magic_card) || MC_SAVED.get(c.magic_card);
-    /* page / view = pohľad karty, na ktorom sa popup otvorí */
+    /* page / view = the card view the popup opens on */
     const pg = c.page || c.view;
     return mc ? { ...c, ...magicSize(c, mc, explicit || c), card: { ...mc, _in_popup: true, ...(pg ? { start_view: String(pg) } : {}) } } : c;
   }
   const mcLookup = (n) => (n ? MC_CARDS.get(String(n)) || MC_SAVED.get(String(n)) : null);
   function resolve(raw) {
-    /* vstavaný popup: id = názov Magic Cards karty označenej ako popup (nepotrebuje kartu magic-cards-popup) */
+    /* built-in popup: id = the name of the Magic Cards card marked as a popup (it does not need the magic-cards-popup card) */
     if (raw.id && !raw.card && !raw.dashboard && !raw.url && !raw.magic_card && !registry.has(raw.id) && mcLookup(raw.id)) raw = { ...raw, magic_card: String(raw.id) };
     const base = raw.id && registry.has(raw.id) ? registry.get(raw.id) : {};
     const g = { ...(registry.get(GLOBAL_ID) || {}) };
     for (const k of ["type", "id", "global_defaults", "card", "dashboard", "url", "title", "allowed_users", "allowed_devices", "allow_remote"]) delete g[k];
-    /* nastavenia okna uložené priamo v karte (popup_cfg); popup karta a požiadavka ich prepisujú */
+    /* window settings stored directly in the card (popup_cfg); the popup card and the request override them */
     const mc = mcLookup(raw.magic_card || base.magic_card);
     const pc = mc && mc.popup_cfg && typeof mc.popup_cfg === "object" ? mc.popup_cfg : {};
     return withMagic({ ...DEFAULTS, ...g, ...pc, ...base, ...raw }, { ...g, ...pc, ...base, ...raw });
@@ -1122,7 +1123,7 @@
     const key = raw.id || JSON.stringify(raw).slice(0, 300);
     // tap on the trigger again to dismiss a popup without backdrop: do not re-open instantly
     if (lastOutsideClose.key === key && Date.now() - lastOutsideClose.t < 400) return null;
-    /* rovnaký popup sa dá otvoriť aj nad sebou (napr. z tlačidla v ňom); blokuje sa len dvojklik (do 600 ms) */
+    /* the same popup can also be opened on top of itself (e.g. from a button in it); only a double click is blocked (within 600 ms) */
     if (stack.some((p) => p.key === key && !p.closing && Date.now() - p.t0 < 600)) return null;
     const active = stack.filter((p) => !p.closing);
     if (active.length && !opts._queued) {
@@ -1150,7 +1151,7 @@
 
   window.MagicCardsPopup = {
     version: VERSION, open, close: closeTop, closeAll, registry,
-    /* názvy Magic Cards kariet označených ako popup (živé aj uložené) – zoznam pre akciu „Otvoriť popup“ */
+    /* names of Magic Cards cards marked as a popup (live and saved) – the list for the "Open popup" action */
     names: () => [...new Set([...MC_CARDS.keys(), ...MC_SAVED.keys()])].filter((n) => !String(n).startsWith("__emb:")).sort((a, b) => a.localeCompare(b)),
     scan: () => { lastScan = 0; return scanDashboards(); },
   };
@@ -1158,7 +1159,7 @@
   // fire-dom-event  ->  "ll-custom" event with the whole action config as detail
   window.addEventListener("ll-custom", (ev) => {
     const d = ev.detail;
-    const raw = d && (d.magic_cards_popup ?? d["magic-cards-popup"]); /* oba zápisy: magic_cards_popup aj magic-cards-popup */
+    const raw = d && (d.magic_cards_popup ?? d["magic-cards-popup"]); /* both notations: magic_cards_popup and magic-cards-popup */
     if (raw === undefined) return;
     if (raw === "close" || raw?.action === "close") return closeTop();
     if (raw === "close_all" || raw?.action === "close_all") return closeAll();
@@ -1366,7 +1367,7 @@
       const c = withMagic({ ...DEFAULTS, ...this._config }, this._config);
       const k = this._sk;
       const id = c.id ? esc(c.id) : "";
-      /* Magic Cards karta ešte nie je známa (dashboard s ňou sa nezobrazil) – dohľadá sa v uložených dashboardoch */
+      /* the Magic Cards card is not known yet (the dashboard with it has not been shown) – it is looked up in the saved dashboards */
       if (this._config.magic_card && !c.card && !this._mcLook) { this._mcLook = true; scanDashboards().then(() => this._render()); }
       k.what.innerHTML = this._config.magic_card ? ` &middot; Magic Cards card ${esc(this._config.magic_card)}${c.card ? "" : " (not found)"}` : c.card ? " &middot; card" : c.dashboard ? ` &middot; dashboard ${esc(c.dashboard)}` : c.url ? ` &middot; url ${esc(c.url)}` : "";
       k.info.innerHTML = id
@@ -1776,7 +1777,7 @@
     constructor() {
       super();
       this.attachShadow({ mode: "open" });
-      /* šípky ↑ / ↓ v číselných poliach: o 1, so Shift o 10, s Alt / Ctrl o 0,1 */
+      /* ↑ / ↓ arrows in numeric fields: by 1, with Shift by 10, with Alt / Ctrl by 0.1 */
       this.shadowRoot.addEventListener("keydown", (e) => {
         if (e.defaultPrevented || (e.key !== "ArrowUp" && e.key !== "ArrowDown")) return;
         const t = e.composedPath()[0];
@@ -1793,12 +1794,12 @@
         t.dispatchEvent(new Event("change", { bubbles: true }));
       });
     }
-    /* embedded = editor vložený do editora karty Magic Cards (nastavenia vstavaného popupu, ukladajú sa do popup_cfg karty) */
+    /* embedded = an editor embedded in the Magic Cards card editor (built-in popup settings, stored in the card's popup_cfg) */
     get _emb() { return this.hasAttribute("embedded") || this.embedded === true; }
     get _embKey() { return (this.__embKey = this.__embKey || "__emb:" + Math.random().toString(36).slice(2, 9)); }
     set embeddedCard(cfg) {
       if (cfg) MC_CARDS.set(this._embKey, { ...cfg, popup_cfg: undefined });
-      if (this._stage) { try { this._updatePreview(); } catch (e) { /* náhľad sa dopočíta pri ďalšej zmene */ } }
+      if (this._stage) { try { this._updatePreview(); } catch (e) { /* the preview is computed at the next change */ } }
     }
     disconnectedCallback() { if (this.__embKey) MC_CARDS.delete(this.__embKey); }
     setConfig(config) {
@@ -2198,7 +2199,7 @@
       requestAnimationFrame(() => this._updatePreview());
     }
 
-    /* obsah = Magic Cards karta označená ako popup; uloží sa len jej názov – popup vždy ukáže aktuálnu verziu karty */
+    /* content = a Magic Cards card marked as a popup; only its name is stored – the popup always shows the current version of the card */
     _renderMagicSlot(slot) {
       const draw = () => {
         const names = [...MC_SAVED.keys()].sort((a, b) => a.localeCompare(b));
@@ -2207,7 +2208,7 @@
             <select data-mc><option value="">— pick a card —</option>${names.map((n) => `<option value="${esc(n)}" ${n === cur ? "selected" : ""}>${esc(n)}</option>`).join("")}${cur && !names.includes(cur) ? `<option value="${esc(cur)}" selected>${esc(cur)} (not found)</option>` : ""}</select></label>
           <div class="hint">A list of <b>custom:magic-cards</b> cards that have <b>This card is a popup</b> turned on in their settings. The list contains only saved cards. The window size (and corners) is taken from the card – in the Size section leave both width and height empty. The popup remembers only the name, so it always shows the current version of the card. ${names.length ? "" : "None found yet."} <a href="#" data-mcscan>Refresh the list</a></div>`;
         slot.querySelector("[data-mc]").addEventListener("change", (e) => { e.stopPropagation(); const v = e.target.value; if (v) this._config.magic_card = v; else delete this._config.magic_card;
-          /* ID popupu = názov vybranej karty (dá sa potom prepísať) */
+          /* popup ID = the name of the chosen card (it can be overwritten afterwards) */
           if (v) { this._config.id = v; const sr = this.shadowRoot, ii = sr.querySelector('[data-key="id"]'); if (ii) ii.value = v; const oc = sr.querySelector("[data-openid]"); if (oc) oc.textContent = `magic_cards_popup: { id: ${v} }`; const wn = sr.querySelector(".warn"); if (wn && /Set an ID/.test(wn.textContent)) wn.remove(); }
           this._emit(); this._autoFit && this._autoFit(); this._updatePreview(); });
         slot.querySelector("[data-mcscan]").addEventListener("click", (e) => { e.preventDefault(); lastScan = 0; scanDashboards().then(draw); });

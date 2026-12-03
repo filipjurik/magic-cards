@@ -1,28 +1,29 @@
 /*!
- * magic-cards-template  (v1.8.0) – súčasť balíka Magic Cards
- * Pomocník so šablónami [[[ ]]] – pre ľudí, ktorí nevedia písať JavaScript.
- * Používateľ si klikaním poskladá vetu:
- *      Chcem zistiť  [stav / atribút]  entity  [ … ]
- *      potom         [zaokrúhli / vynásob / pridaj text / preložiť hodnoty / ak … tak …]  …
- *      → výsledok sa hneď ukáže naživo a pripraví sa hotová šablóna  [[[ … ]]]
+ * magic-cards-template  (v1.8.1) – part of the Magic Cards bundle
+ * Helper for [[[ ]]] templates – for people who cannot write JavaScript.
+ * The user builds a sentence by clicking:
+ *      I want to find out  [state / attribute]  of entity  [ … ]
+ *      then                [round / multiply / add text / translate values / if … then …]  …
+ *      → the result is shown live right away and a ready template  [[[ … ]]]  is prepared
  *
- * Skript nemá žiadne závislosti. Dá sa použiť troma spôsobmi:
- *   1) funkcie:    McdTemplateHelper.generate(spec) → text šablóny, McdTemplateHelper.evaluate(spec, hass) → výsledok
- *   2) dialóg:     McdTemplateHelper.open({ hass, spec, cardEntity, onApply(js, spec) })
- *                  s mode:'bool' sa skladá podmienka (platí / neplatí) a s raw:true sa vráti len telo funkcie bez [[[ ]]]
- *   3) element:    <magic-cards-template> (vlastnosti hass, value, cardEntity; udalosť "template-changed")
- *   Element je zároveň zaregistrovaný ako karta  custom:magic-cards-template na vyskúšanie.
+ * The script has no dependencies. It can be used in three ways:
+ *   1) functions:  McdTemplateHelper.generate(spec) → template text, McdTemplateHelper.evaluate(spec, hass) → result
+ *   2) dialog:     McdTemplateHelper.open({ hass, spec, cardEntity, onApply(js, spec) })
+ *                  with mode:'bool' a condition (true / false) is built and with raw:true only the function body without [[[ ]]] is returned
+ *   3) element:    <magic-cards-template> (properties hass, value, cardEntity; event "template-changed")
+ *   The element is also registered as a card  custom:magic-cards-template  for trying out.
+
  */
 (() => {
   'use strict';
-  const VERSION = '1.8.0';
+  const VERSION = '1.8.1';
   if (window.McdTemplateHelper && window.McdTemplateHelper.version === VERSION) return;
 
   /* ───────────────────────── model ───────────────────────── */
   const J = (v) => JSON.stringify(v);
   const NUM = (v) => { const n = parseFloat(String(v).replace(',', '.')); return isNaN(n) ? 0 : n; };
 
-  /* čas: hodnota → zostávajúce sekundy (časová značka = rozdiel od teraz, „1 day, 3:20:00“ / „27:20:00“ = trvanie, číslo = sekundy) */
+  /* time: value → remaining seconds (a timestamp = the difference from now, "1 day, 3:20:00" / "27:20:00" = a duration, a number = seconds) */
   const TM_SRC = String.raw`const tm = (x) => { if (typeof x === 'number') return x; const s = String(x == null ? '' : x).trim(); if (s === '') return null; if (/^-?\d+(\.\d+)?$/.test(s)) return parseFloat(s); const m = s.match(/^(?:(\d+)\s*days?,?\s*)?(\d+):(\d{1,2})(?::(\d{1,2}))?$/); if (m) return (+m[1] || 0) * 86400 + (+m[2]) * 3600 + (+m[3]) * 60 + (+m[4] || 0); const t = Date.parse(s); return isNaN(t) ? null : (t - Date.now()) / 1000; };`;
   const tmFn = new Function(TM_SRC + ' return tm;')();
   const dhmsSec = (o) => NUM(o && o.d) * 86400 + NUM(o && o.h) * 3600 + NUM(o && o.m) * 60 + NUM(o && o.s);
@@ -32,7 +33,7 @@
     return (neg ? '−' : '') + (d ? d + ' d ' : '') + (d || hh ? hh + ' h ' : '') + (d || hh || mm ? mm + ' min ' : '') + ss + ' s';
   };
 
-  /* typy krokov: label = text v zozname, fields = polia vo vete, gen = riadky kódu pre krok */
+  /* step types: label = text in the list, fields = fields in the sentence, gen = code lines for the step */
   const STEPS = {
     round: {
       label: 'round',
@@ -56,7 +57,7 @@
       label: 'add text from an attribute',
       fields: [{ k: 'pos', t: 'sel', def: 'after', opts: [['after', 'after the value'], ['before', 'before the value']] }, { k: 'sep', t: 'txt', def: ' / ', ph: 'e.g.  / ', pre: 'separator' },
         { k: 'attr', t: 'attr', def: '', pre: 'attribute' }, { k: 'entity', t: 'ent', def: '', pre: 'entity' }],
-      /* napr. interpret / názov skladby z dvoch atribútov; prázdna entita = rovnaká entita ako v kroku 1 */
+      /* e.g. artist / track title from two attributes; an empty entity = the same entity as in step 1 */
       gen: (s) => {
         const E = s.entity ? `states[${J(s.entity)}]` : '__ent', sep = J(String(s.sep == null ? '' : s.sep));
         return [`{ const a = ${E}?.attributes?.[${J(s.attr || '')}]; if (a !== undefined && a !== null && a !== '') v = (v === '' || v == null) ? String(a) : ${s.pos === 'before' ? `String(a) + ${sep} + String(v)` : `String(v) + ${sep} + String(a)`}; }`];
@@ -66,7 +67,7 @@
       label: 'add text from the entity state',
       fields: [{ k: 'pos', t: 'sel', def: 'after', opts: [['after', 'after the value'], ['before', 'before the value']] }, { k: 'sep', t: 'txt', def: ' / ', ph: 'e.g.  / ', pre: 'separator' },
         { k: 'entity', t: 'ent', def: '', pre: 'entity state' }],
-      /* stav inej (alebo tej istej) entity; nedostupný / neznámy stav sa vynechá */
+      /* state of another (or the same) entity; an unavailable / unknown state is left out */
       gen: (s) => {
         const E = s.entity ? `states[${J(s.entity)}]` : '__ent', sep = J(String(s.sep == null ? '' : s.sep));
         return [`{ const a = ${E}?.state; if (a !== undefined && a !== null && a !== '' && a !== 'unavailable' && a !== 'unknown') v = (v === '' || v == null) ? String(a) : ${s.pos === 'before' ? `String(a) + ${sep} + String(v)` : `String(v) + ${sep} + String(a)`}; }`];
@@ -84,7 +85,7 @@
       fields: [{ k: 'from', t: 'txt', def: '', ph: 'text to find', pre: 'text' }, { k: 'to', t: 'txt', def: '', ph: 'replace with', pre: 'replace with' }],
       gen: (s) => s.from ? [`v = String(v).split(${J(String(s.from))}).join(${J(String(s.to == null ? '' : s.to))});`] : [],
     },
-    cut: { label: 'shorten text', fields: [{ k: 'n', t: 'num', def: 20, pre: 'to a maximum of', post: 'znakov', min: 1 }], gen: (s) => [`v = String(v).slice(0, ${Math.max(1, Math.round(NUM(s.n)))});`] },
+    cut: { label: 'shorten text', fields: [{ k: 'n', t: 'num', def: 20, pre: 'to a maximum of', post: 'characters', min: 1 }], gen: (s) => [`v = String(v).slice(0, ${Math.max(1, Math.round(NUM(s.n)))});`] },
     map: {
       label: 'translate values',
       fields: [{ k: 'pairs', t: 'pairs', def: [['on', 'On'], ['off', 'Off']] }],
@@ -112,7 +113,7 @@
         { k: 'then', t: 'txt', def: 'yes', ph: 'yes', pre: 'then show' },
         { k: 'else', t: 'txt', def: 'no', ph: 'no', pre: 'otherwise show' },
       ],
-      /* prázdne polia = áno / nie (krok vždy nahradí hodnotu výsledkom porovnania; ak čas nejde určiť, hodnota sa ponechá) */
+      /* empty fields = yes / no (the step always replaces the value with the comparison result; if the time cannot be determined, the value is kept) */
       gen: (s) => {
         const op = ['<', '>', '<=', '>='].includes(s.op) ? s.op : '<', c = `sc ${op} ${dhmsSec(s)}`;
         const T = s.then === '' || s.then == null ? 'yes' : String(s.then), E = s.else === '' || s.else == null ? 'no' : String(s.else);
@@ -146,14 +147,14 @@
   const newStep = (type) => { const d = STEPS[type]; const s = { type }; d.fields.forEach((f) => { if (f.t === 'dhms') { s.d = 0; s.h = 0; s.m = 5; s.s = 0; return; } s[f.k] = Array.isArray(f.def) ? JSON.parse(JSON.stringify(f.def)) : f.def; }); return s; };
   const defaultSpec = () => ({ source: { kind: 'state', entity: '', attr: '' }, fallback: '', steps: [], fallbackAttr: '', test: { op: '==', val: '', val2: '' } });
 
-  /* podmienka (platí / neplatí) – posledný krok v režime 'bool': porovná výslednú hodnotu */
+  /* condition (true / false) – the last step in 'bool' mode: compares the resulting value */
   const TESTS = [['tlt', 'remaining time less than'], ['tgt', 'remaining time greater than'], ['>', 'greater than'], ['<', 'less than'], ['>=', 'greater than or equal'], ['<=', 'less than or equal'], ['between', 'range'], ['==', 'equal'], ['!=', 'not equal'], ['has', 'contains text'], ['in', 'is one of (separate with a comma)']];
   const testCode = (t) => {
     t = t || {};
     const val = t.val == null ? '' : String(t.val), val2 = t.val2 == null ? '' : String(t.val2);
     const low = (x) => String(x).trim().toLowerCase();
     const num = "const n = parseFloat(String(v).replace(',', '.'));";
-    /* „playing || paused“ v jednom poli = hodnota je jedna z nich */
+    /* "playing || paused" in one field = the value is one of them */
     const ors = val.split('||').map(low).filter((x) => x !== '');
     switch (t.op) {
       case 'tlt': case 'tgt': return `{ ${TM_SRC} const sc = tm(v); return sc !== null && sc ${t.op === 'tlt' ? '<' : '>'} ${dhmsSec(t)}; }`;
@@ -165,15 +166,15 @@
       default: return ors.length > 1 ? `return ${J(ors)}.includes(String(v).trim().toLowerCase());` : `return String(v).trim().toLowerCase() === ${J(low(val))};`;
     }
   };
-  /* podmienka s alternatívami: hlavné porovnanie ALEBO ďalšie (test.or = [{ op, val, val2 }, …]) */
+  /* condition with alternatives: the main comparison OR further ones (test.or = [{ op, val, val2 }, …]) */
   const testAll = (t) => {
-    const alts = [t || {}, ...(((t || {}).or) || []).filter((x) => x && String(x.val == null ? '' : x.val).trim() !== '')]; /* prázdne „alebo“ sa ignoruje */
+    const alts = [t || {}, ...(((t || {}).or) || []).filter((x) => x && String(x.val == null ? '' : x.val).trim() !== '')]; /* an empty "or" is ignored */
     if (alts.length < 2) return testCode(t);
-    /* každá ďalšia podmienka sa pripája cez ALEBO (||) alebo A ZÁROVEŇ (&&); „a zároveň“ sa vyhodnocuje skôr (ako v matematike) */
+    /* every further condition is joined by OR (||) or AND (&&); "and" is evaluated first (as in math) */
     return 'return ' + alts.map((x, i) => (i ? (x.join === 'and' ? ' && ' : ' || ') : '') + `(() => { ${testCode(x)} })()`).join('') + ';';
   };
 
-  /* teleso šablóny (bez [[[ ]]]) – prvých `upto` krokov (pre náhľad po krokoch); mode 'bool' = výsledok je true / false */
+  /* template body (without [[[ ]]]) – the first `upto` steps (for the step-by-step preview); mode 'bool' = the result is true / false */
   const body = (spec, upto, mode) => {
     spec = spec || defaultSpec();
     const bool = mode === 'bool';
@@ -181,21 +182,25 @@
     const fb = !bool && spec.fallback !== '' && spec.fallback != null ? J(String(spec.fallback)) : null;
     const fbA = !bool && src.kind === 'attribute' && spec.fallbackAttr !== '' && spec.fallbackAttr != null ? J(String(spec.fallbackAttr)) : null;
     const none = bool ? 'false' : "''";
-    /* prázdna entita = entita karty (`entity`), inak `states["…"]`; `?.` ošetrí chýbajúcu entitu / atribút */
+    /* an empty entity = the card entity (`entity`), otherwise `states["…"]`; `?.` handles a missing entity / attribute */
     const E = eid ? `states[${J(eid)}]` : 'entity';
-    const ex = src.kind === 'attribute' ? `${E}?.attributes?.[${J(src.attr || '')}]` : `${E}?.state`;
+    /* slider: the live value of a slider object of the card (slider.<object id>.value, or slider.value = the slider moved last); optionally followed by a value used until the slider has been moved */
+    const sl = src.kind === 'slider';
+    const SE = src.fbKind && src.fbKind !== 'none' ? (src.fbEnt ? `states[${J(src.fbEnt)}]` : 'entity') : null;
+    const ex = sl ? (src.sid ? `slider[${J(src.sid)}]?.value` : 'slider?.value') + (SE ? ' ?? ' + (src.fbKind === 'attribute' ? `${SE}?.attributes?.[${J(src.fbAttr || '')}]` : `${SE}?.state`) : '')
+      : src.kind === 'attribute' ? `${E}?.attributes?.[${J(src.attr || '')}]` : `${E}?.state`;
     const steps = (spec.steps || []).slice(0, upto == null ? undefined : upto).filter((s) => STEPS[s.type]);
-    /* najjednoduchší prípad: len hodnota → return entity?.state; */
+    /* the simplest case: just the value → return entity?.state; */
     if (!bool && !fb && !fbA && !steps.length) return `return ${ex};`;
     const L = [`let v = ${ex};`];
     if (steps.some((x) => x.type === 'attrtext' || x.type === 'statetext')) L.push(`const __ent = ${E};`);
-    const bad = src.kind === 'attribute' ? "v === undefined || v === null || v === ''" : "v === undefined || v === null || v === '' || v === 'unavailable' || v === 'unknown'";
+    const bad = src.kind === 'attribute' || sl ? "v === undefined || v === null || v === ''" : "v === undefined || v === null || v === '' || v === 'unavailable' || v === 'unknown'";
     if (fbA) {
-      /* samostatný text pre chýbajúci atribút; text pre nedostupnú entitu má prednosť */
+      /* a separate text for a missing attribute; the text for an unavailable entity takes precedence */
       if (fb) L.push(`if (!${E} || ${E}.state === 'unavailable' || ${E}.state === 'unknown') return ${fb};`);
       L.push(`if (${bad}) return ${fbA};`);
-    } else L.push(fb ? `if (${bad}) return ${fb};` : !bool && steps.some((x) => x.type === 'attrtext' || x.type === 'statetext') ? 'if (v === undefined || v === null) v = \'\';' : `if (v === undefined || v === null) return ${none};`); /* pri skladaní z atribútov sa chýbajúca prvá časť len vynechá */
-    /* podmienka (true / false) končiaca krokom „Čas“: krok sám vráti true / false, riadok „Podmienka platí, ak…“ sa nepoužije */
+    } else L.push(fb ? `if (${bad}) return ${fb};` : !bool && steps.some((x) => x.type === 'attrtext' || x.type === 'statetext') ? 'if (v === undefined || v === null) v = \'\';' : `if (v === undefined || v === null) return ${none};`); /* when composing from attributes a missing first part is simply left out */
+    /* a condition (true / false) ending with the "Time" step: the step itself returns true / false, the "Condition holds if…" row is not used */
     const tEnd = bool && steps.length && upto == null && steps[steps.length - 1].type === 'time';
     steps.forEach((s, k) => {
       if (tEnd && k === steps.length - 1) { const op = ['<', '>', '<=', '>='].includes(s.op) ? s.op : '<'; L.push(`{ ${TM_SRC} const sc = tm(v); return sc !== null && sc ${op} ${dhmsSec(s)}; }`); return; }
@@ -209,18 +214,18 @@
     return b.indexOf('\n') < 0 ? '[[[ ' + b + ' ]]]' : '[[[\n' + b.split('\n').map((x) => '  ' + x).join('\n') + '\n]]]';
   };
 
-  /* spustí vygenerovaný kód nad skutočným hass – náhľad je teda rovnaký ako výsledok v karte */
+  /* runs the generated code over the real hass – so the preview is the same as the result in the card */
   const run = (src, hass, cardEntity) => {
     try {
       const st = (hass && hass.states) || {};
       const ent = cardEntity ? st[cardEntity] : undefined;
-      const r = new Function('states', 'entity', 'hass', src)(st, ent, hass || { states: {} });
+      const r = new Function('states', 'entity', 'hass', 'slider', src)(st, ent, hass || { states: {} }, {});
       return { ok: true, value: r == null ? '' : String(r) };
     } catch (e) { return { ok: false, value: 'Error: ' + e.message }; }
   };
   const evaluate = (spec, hass, cardEntity, mode) => run(body(spec, undefined, mode), hass, cardEntity).value;
 
-  /* ───────────────────────── vzhľad ───────────────────────── */
+  /* ───────────────────────── look ───────────────────────── */
   const CSS = `
 :host{display:block;font-family:var(--paper-font-body1_-_font-family,Roboto,sans-serif);color:var(--primary-text-color,#212121)}
 *{box-sizing:border-box}
@@ -267,11 +272,12 @@ textarea{width:100%;min-height:210px;font:12px/1.45 ui-monospace,Consolas,monosp
     ['Power from W to kW', { kind: 'state', steps: ['calc', 'round', 'suffix'], over: [{ op: '/', val: 1000 }, { n: 2, comma: true }, { text: ' kW' }] }],
     ['Timer: less than 5 minutes remaining', { kind: 'attribute', attr: 'finishes_at', steps: ['time'], over: [{ op: '<', d: 0, h: 0, m: 5, s: 0, then: 'Ends', else: 'Running' }] }],
     ['Percent from an attribute (e.g. brightness 0–255 → %)', { kind: 'attribute', attr: 'brightness', steps: ['percent', 'suffix'], over: [{ max: 255 }, { text: ' %' }] }],
+    ['Slider value while dragging (22.5 °C)', { kind: 'slider', steps: ['round', 'suffix'], over: [{ n: 1, comma: true }, { text: ' °C' }] }],
     ['Text by numeric range (low / just right / too much)', { kind: 'state', steps: ['ranges'] }],
     ['Text by value (if > 25 then Hot)', { kind: 'state', steps: ['cond'], over: [{ op: '>', val: '25', then: 'Hot', else: 'OK' }] }],
   ];
 
-  /* povolený rozsah hodnoty podľa entity / atribútu (null = nie je známy) */
+  /* allowed value range by entity / attribute (null = unknown) */
   const baseLimits = (hs, eid, kind, attr) => {
     const st = hs && hs.states && eid ? hs.states[eid] : null; if (!st) return null;
     const a = st.attributes || {}, dom = eid.split('.')[0];
@@ -294,7 +300,7 @@ textarea{width:100%;min-height:210px;font:12px/1.45 ui-monospace,Consolas,monosp
     if (dom === 'sensor' && ['battery', 'humidity', 'moisture'].includes(a.device_class) && a.unit_of_measurement === '%') return L(0, 100, 'the value in % is in the range 0 to 100');
     return null;
   };
-  /* ako krok mení povolený rozsah (null = výsledok už nie je číslo / rozsah sa nedá určiť) */
+  /* how a step changes the allowed range (null = the result is no longer a number / the range cannot be determined) */
   const foldLimit = (lim, st) => {
     if (!lim) return null;
     if (st.type === 'round') return lim;
@@ -306,7 +312,7 @@ textarea{width:100%;min-height:210px;font:12px/1.45 ui-monospace,Consolas,monosp
     }
     return null;
   };
-  /* druh hodnoty (číslo / čas / text) → ponúkajú sa len kroky a podmienky, ktoré sa na ňu dajú použiť; neznáma hodnota = všetko */
+  /* value kind (number / time / text) → only the steps and conditions usable for it are offered; an unknown value = everything */
   const kindOf = (x) => {
     const s = String(x == null ? '' : x).trim();
     if (s === '' || s === 'unavailable' || s === 'unknown' || s === 'null') return 'unknown';
@@ -317,7 +323,7 @@ textarea{width:100%;min-height:210px;font:12px/1.45 ui-monospace,Consolas,monosp
   };
   const STEPS_FOR = { bool: ['map', 'cond', 'prefix', 'suffix', 'casing'], list: ['prefix', 'suffix', 'map', 'cond', 'casing', 'replace', 'cut'], num: ['round', 'calc', 'percent', 'prefix', 'suffix', 'map', 'ranges', 'cond'], text: ['prefix', 'suffix', 'map', 'cond', 'casing', 'replace', 'cut'], time: ['time', 'prefix', 'suffix', 'map', 'cond', 'replace', 'cut'] };
   const TESTS_FOR = { bool: ['==', '!='], list: ['==', '!=', 'has', 'in'], num: ['>', '<', '>=', '<=', 'between', '==', '!=', 'in'], text: ['==', '!=', 'has', 'in'], time: ['tlt', 'tgt'] };
-  /* keď hodnota práve nie je (vypnuté zariadenie, nebeží časovač…), druh sa odhadne podľa domény entity a názvu atribútu */
+  /* when there is currently no value (a switched-off device, a timer not running…), the kind is guessed from the entity domain and the attribute name */
   const AK = {};
   const AKS = (kind, names) => names.split(' ').forEach((n) => { AK[n] = kind; });
   AKS('num', 'volume_level brightness color_temp color_temp_kelvin min_color_temp_kelvin max_color_temp_kelvin current_temperature temperature target_temp_high target_temp_low target_temp_step current_humidity humidity min_temp max_temp min_humidity max_humidity current_position current_tilt_position percentage percentage_step battery_level media_duration media_position media_season media_episode');
@@ -327,13 +333,13 @@ textarea{width:100%;min-height:210px;font:12px/1.45 ui-monospace,Consolas,monosp
   AKS('text', 'media_title media_artist media_album_name media_content_type media_content_id media_series_title source sound_mode repeat app_name entity_picture hvac_action fan_mode preset_mode swing_mode mode status fan_speed color_mode effect direction operation_mode unit_of_measurement device_class state_class friendly_name');
   const DK = { binary_sensor: 'bool', switch: 'bool', light: 'bool', input_boolean: 'bool', fan: 'bool', siren: 'bool', lock: 'text', cover: 'text', timer: 'text', media_player: 'text', climate: 'text', vacuum: 'text', person: 'text', device_tracker: 'text', alarm_control_panel: 'text', input_select: 'text', select: 'text', input_text: 'text', input_number: 'num', number: 'num', counter: 'num', input_datetime: 'time' };
   const STEP_OUT = { round: 'num', calc: 'num', percent: 'num' };
-  /* bežné stavy podľa domény – entita ich nemusí hlásiť práve teraz (napr. časovač v stave idle môže byť aj active / paused) */
+  /* common states by domain – the entity may not report them right now (e.g. a timer in the idle state can also be active / paused) */
   const DS = { timer: ['idle', 'active', 'paused'], light: ['on', 'off'], switch: ['on', 'off'], fan: ['on', 'off'], input_boolean: ['on', 'off'], siren: ['on', 'off'], binary_sensor: ['on', 'off'], humidifier: ['on', 'off'], automation: ['on', 'off'], script: ['on', 'off'], update: ['on', 'off'], remote: ['on', 'off'],
     lock: ['locked', 'unlocked', 'locking', 'unlocking', 'jammed', 'open', 'opening'], cover: ['open', 'closed', 'opening', 'closing'], media_player: ['off', 'on', 'idle', 'playing', 'paused', 'standby', 'buffering'],
     climate: ['off', 'heat', 'cool', 'heat_cool', 'auto', 'dry', 'fan_only'], vacuum: ['cleaning', 'docked', 'idle', 'paused', 'returning', 'error'], person: ['home', 'not_home'], device_tracker: ['home', 'not_home'],
     alarm_control_panel: ['disarmed', 'armed_home', 'armed_away', 'armed_night', 'armed_vacation', 'armed_custom_bypass', 'pending', 'arming', 'disarming', 'triggered'], sun: ['above_horizon', 'below_horizon'],
     water_heater: ['off', 'eco', 'electric', 'performance', 'high_demand', 'heat_pump', 'gas'], lawn_mower: ['mowing', 'docked', 'paused', 'returning', 'error'], valve: ['open', 'closed', 'opening', 'closing'] };
-  /* atribút s „aktuálnou hodnotou“ → atribút entity so zoznamom možností */
+  /* an attribute with a "current value" → an entity attribute with a list of options */
   const LISTS = { fan_mode: 'fan_modes', preset_mode: 'preset_modes', swing_mode: 'swing_modes', source: 'source_list', sound_mode: 'sound_mode_list', effect: 'effect_list', operation_mode: 'operation_list', mode: 'available_modes', fan_speed: 'fan_speed_list', hvac_mode: 'hvac_modes', color_mode: 'supported_color_modes', option: 'options' };
   const AV = { hvac_action: ['off', 'heating', 'cooling', 'drying', 'idle', 'fan', 'defrosting', 'preheating'], repeat: ['off', 'all', 'one'], direction: ['forward', 'reverse'] };
   const hintKind = (src, eid, steps) => {
@@ -346,14 +352,14 @@ textarea{width:100%;min-height:210px;font:12px/1.45 ui-monospace,Consolas,monosp
   const testsFor = (kind, cur) => TESTS.filter(([k]) => (!/^t(lt|gt)$/.test(k) || k === cur || kind === 'time') && (k === cur || !TESTS_FOR[kind] || TESTS_FOR[kind].includes(k)));
   const fmtN = (x) => String(Math.round(x * 100) / 100).replace('.', ',');
 
-  /* vlastný výberový zoznam (natívny datalist po výbere hodnoty ukazuje už len zhody, kým sa pole nevymaže) */
+  /* custom select list (the native datalist shows only matches after a value is selected, until the field is cleared) */
   const combo = (input, items, onpick) => {
     const box = h('div', { class: 'sug', style: 'display:none' });
     let idx = -1, rows = [];
     const hide = () => { box.style.display = 'none'; idx = -1; };
     const mark = () => rows.forEach((r, i) => r.classList.toggle('on', i === idx));
     const show = (filter) => {
-      /* plné vyhľadávanie: viac slov v ľubovoľnom poradí, bez ohľadu na diakritiku a veľkosť písmen, v ID aj v názve */
+      /* full search: several words in any order, regardless of diacritics and letter case, in the ID and in the name */
       const norm = (t) => String(t == null ? '' : t).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
       const toks = norm(filter).split(/[\s_.]+/).filter(Boolean);
       const all = items();
@@ -393,23 +399,23 @@ textarea{width:100%;min-height:210px;font:12px/1.45 ui-monospace,Consolas,monosp
       this._spec = defaultSpec(); this._hass = null; this._ent = ''; this._mode = '';
       this._res = [];
     }
-    /* karta */
+    /* card */
     setConfig(c) { this._cfg = c || {}; if (c && c.entity && !this._ent) this._ent = c.entity; this._render(); }
     getCardSize() { return 8; }
     static getStubConfig() { return {}; }
-    /* vlastnosti */
+    /* properties */
     set hass(v) { const first = !this._hass; this._hass = v; if (first) { this._render(); } else this._refresh(); }
     get hass() { return this._hass; }
     set value(v) { this._spec = Object.assign(defaultSpec(), JSON.parse(JSON.stringify(v || {}))); this._spec.source = Object.assign({ kind: 'state', entity: '', attr: '' }, this._spec.source); this._spec.steps = this._spec.steps || []; this._spec.test = Object.assign({ op: '==', val: '', val2: '' }, this._spec.test); this._render(); }
     get value() { return JSON.parse(JSON.stringify(this._spec)); }
     set cardEntity(v) { const n = v || ''; const ch = n !== this._ent; this._ent = n; if (ch && this._hass) this._render(); else this._refresh(); }
     get cardEntity() { return this._ent; }
-    /* '' = výsledok je text; 'bool' = výsledok je platí / neplatí (podmienky stavov) */
+    /* '' = the result is text; 'bool' = the result is true / false (state conditions) */
     set mode(v) { this._mode = v === 'bool' ? 'bool' : ''; this._render(); }
     get mode() { return this._mode; }
     connectedCallback() {
       if (!this._built) this._render();
-      /* podmienky s časom závisia od hodín – náhľad sa prepočítava každú sekundu */
+      /* conditions with time depend on the clock – the preview is recalculated every second */
       if (!this._tick) this._tick = setInterval(() => { const sp = this._spec; if (this._out && this._out.isConnected && sp && ((sp.steps || []).some((x) => x.type === 'time') || (sp.test && (sp.test.op === 'tlt' || sp.test.op === 'tgt')))) this._refresh(); }, 1000);
     }
     disconnectedCallback() { if (this._tick) { clearInterval(this._tick); this._tick = null; } }
@@ -417,7 +423,7 @@ textarea{width:100%;min-height:210px;font:12px/1.45 ui-monospace,Consolas,monosp
     _changed(structure) { this.dispatchEvent(new CustomEvent('template-changed', { detail: { spec: this.value, js: generate(this._spec, this._mode) }, bubbles: true, composed: true })); if (structure) this._render(); else this._refresh(); }
 
     _entityIds() { return Object.keys((this._hass && this._hass.states) || {}).sort(); }
-    /* druh hodnoty na danom mieste skladačky (podľa skutočnej hodnoty, inak odhad podľa domény / atribútu) */
+    /* value kind at a given place of the building blocks (by the real value, otherwise a guess by domain / attribute) */
     _kindAt(at) {
       const sp = this._spec; if (!sp) return 'unknown';
       let k = 'unknown';
@@ -425,7 +431,7 @@ textarea{width:100%;min-height:210px;font:12px/1.45 ui-monospace,Consolas,monosp
       if (k === 'unknown') k = hintKind(sp.source, sp.source.entity || this._ent, sp.steps.slice(0, at)) || 'unknown';
       return k;
     }
-    /* známe atribúty podľa domény – entita ich nemusí hlásiť stále (napr. vypnutý prehrávač nemá volume_level) */
+    /* known attributes by domain – the entity may not report them all the time (e.g. a switched-off player has no volume_level) */
     _knownAttrs(eid) {
       const K = {
         media_player: ['volume_level', 'is_volume_muted', 'media_title', 'media_artist', 'media_album_name', 'media_duration', 'media_position', 'media_position_updated_at', 'media_content_type', 'media_content_id', 'media_series_title', 'media_season', 'media_episode', 'source', 'source_list', 'sound_mode', 'sound_mode_list', 'shuffle', 'repeat', 'app_name', 'entity_picture', 'group_members'],
@@ -441,7 +447,7 @@ textarea{width:100%;min-height:210px;font:12px/1.45 ui-monospace,Consolas,monosp
       };
       return K[String(eid || '').split('.')[0]] || [];
     }
-    /* všetky hodnoty, ktoré môže zvolený stav / atribút nadobúdať: aktuálna, možnosti entity, bežné stavy domény, hodnoty ostatných entít domény */
+    /* all values the chosen state / attribute can take: the current one, entity options, common domain states, values of other entities of the domain */
     _valueOpts() {
       const src = this._spec.source, eid = src.entity || this._ent, sts = (this._hass && this._hass.states) || {}, st = sts[eid];
       const out = [], seen = new Set(), isAttr = src.kind === 'attribute', dom = String(eid || '').split('.')[0];
@@ -462,7 +468,7 @@ textarea{width:100%;min-height:210px;font:12px/1.45 ui-monospace,Consolas,monosp
       }
       return out;
     }
-    /* pole hodnoty s rozbaľovacou ponukou – len tam, kde sa porovnáva so surovým stavom / atribútom (pred úpravou krokmi) */
+    /* value field with a dropdown – only where it is compared with the raw state / attribute (before the steps are applied) */
     _valCombo(input, onpick, multi) {
       return combo(input, () => this._valueOpts(), (v) => {
         if (multi) { const prev = String(input.dataset.prev || '').trim(); const nv = prev && !prev.split(',').map((x) => x.trim()).includes(v) ? prev + ', ' + v : v; input.value = nv; onpick(nv); } else onpick(v);
@@ -542,9 +548,26 @@ textarea{width:100%;min-height:210px;font:12px/1.45 ui-monospace,Consolas,monosp
       const entIn0 = h('input', { type: 'text', class: 'ent', value: src.entity, placeholder: this._ent ? 'empty = object / card entity (' + this._ent + ')' : 'pick an entity, e.g. sensor.temperature', oninput: (e) => { const v = e.target.value.trim(); src.entity = v && v === this._ent ? '' : v; this._changed(false); } });
       const entIn = combo(entIn0, () => this._entityIds().map((id) => { const st = this._hass.states[id]; return { value: id, label: (st && st.attributes && st.attributes.friendly_name) || '' }; }), (v) => { src.entity = v && v === this._ent ? '' : v; this._changed(src.kind === 'attribute'); });
       const kindSel = h('select', { onchange: (e) => { src.kind = e.target.value; this._changed(true); } },
-        h('option', { value: 'state', selected: src.kind !== 'attribute' }, 'entity state (e.g. 21.5, on, off)'),
-        h('option', { value: 'attribute', selected: src.kind === 'attribute' }, 'entity attribute (e.g. brightness, humidity)'));
-      const row1 = h('div', { class: 'row' }, h('span', { class: 'no' }, '1'), h('span', { class: 'w' }, 'I want to find out'), kindSel, h('span', { class: 'w' }, 'entity'), entIn);
+        h('option', { value: 'state', selected: src.kind !== 'attribute' && src.kind !== 'slider' }, 'entity state (e.g. 21.5, on, off)'),
+        h('option', { value: 'attribute', selected: src.kind === 'attribute' }, 'entity attribute (e.g. brightness, humidity)'),
+        h('option', { value: 'slider', selected: src.kind === 'slider' }, 'slider value (live, changes while dragging)'));
+      const isSl = src.kind === 'slider';
+      const sidIn = h('input', { type: 'text', class: 'ent', value: src.sid || '', placeholder: 'slider object id, e.g. slider_1 (empty = the slider moved last)', oninput: (e) => { src.sid = e.target.value.trim(); this._changed(false); } });
+      const row1 = h('div', { class: 'row' }, h('span', { class: 'no' }, '1'), h('span', { class: 'w' }, 'I want to find out'), kindSel, isSl ? [h('span', { class: 'w' }, 'of the slider object'), sidIn] : [h('span', { class: 'w' }, 'entity'), entIn]);
+      let slRow = null;
+      if (isSl) {
+        const fk = src.fbKind || 'none';
+        const fkSel = h('select', { onchange: (e) => { src.fbKind = e.target.value; this._changed(true); } },
+          h('option', { value: 'none', selected: fk === 'none' }, 'nothing (the fallback text below)'),
+          h('option', { value: 'state', selected: fk === 'state' }, 'the entity state'),
+          h('option', { value: 'attribute', selected: fk === 'attribute' }, 'an entity attribute'));
+        slRow = h('div', { class: 'row' }, h('span', { class: 'w' }, 'Until the slider has been moved, show'), fkSel);
+        if (fk !== 'none') {
+          const fe0 = h('input', { type: 'text', class: 'ent', value: src.fbEnt || '', placeholder: this._ent ? 'empty = object / card entity (' + this._ent + ')' : 'pick an entity, e.g. climate.living_room', oninput: (e) => { const v = e.target.value.trim(); src.fbEnt = v && v === this._ent ? '' : v; this._changed(false); } });
+          slRow.append(h('span', { class: 'w' }, 'of'), combo(fe0, () => this._entityIds().map((id) => { const st = this._hass.states[id]; return { value: id, label: (st && st.attributes && st.attributes.friendly_name) || '' }; }), (v) => { src.fbEnt = v && v === this._ent ? '' : v; this._changed(false); }));
+          if (fk === 'attribute') slRow.append(h('span', { class: 'w' }, 'attribute'), h('input', { type: 'text', value: src.fbAttr || '', placeholder: 'e.g. temperature', oninput: (e) => { src.fbAttr = e.target.value.trim(); this._changed(false); } }));
+        }
+      }
       if (src.kind === 'attribute') {
         const attrIn0 = h('input', { type: 'text', value: src.attr, placeholder: 'attribute name', oninput: (e) => { src.attr = e.target.value.trim(); this._changed(false); } });
         this._attrIn = combo(attrIn0, () => {
@@ -554,7 +577,7 @@ textarea{width:100%;min-height:210px;font:12px/1.45 ui-monospace,Consolas,monosp
           const out = have.map((k) => ({ value: k, label: fmt(st.attributes[k]) }));
           this._knownAttrs(eid2).forEach((k) => { if (!seen.has(k)) { seen.add(k); out.push({ value: k, label: '(the entity does not report it now – state “' + (st ? st.state : '') + '“)' }); } });
           if (this._allAttrs) {
-            /* všetky atribúty zo všetkých entít v Home Assistante – najprv z rovnakej domény, potom ostatné */
+            /* all attributes of all entities in Home Assistant – first from the same domain, then the others */
             const dom = String(eid2 || '').split('.')[0], sts = (this._hass && this._hass.states) || {}, more = new Map();
             Object.keys(sts).forEach((id) => { const same = id.split('.')[0] === dom; Object.keys(sts[id].attributes || {}).forEach((k) => { if (seen.has(k)) return; const m = more.get(k); if (!m) more.set(k, { id, same, n: 1 }); else { m.n++; if (same && !m.same) { m.id = id; m.same = true; } } }); });
             [...more.entries()].sort((a, b) => (b[1].same - a[1].same) || a[0].localeCompare(b[0])).forEach(([k, m]) => out.push({ value: k, label: '(from another entity: ' + m.id + (m.n > 1 ? ' and ' + (m.n - 1) : '') + ')' }));
@@ -594,8 +617,8 @@ textarea{width:100%;min-height:210px;font:12px/1.45 ui-monospace,Consolas,monosp
       if (bool && !tEnd) {
         const t = sp.test;
         const kd = this._kindAt(sp.steps.length);
-        /* hodnota je čas → podmienka je hneď „zostávajúci čas menší / väčší ako“ (porovnanie „rovná sa“ pri čase nemá zmysel) */
-        /* zdroj sa zmenil na hodnotu, ktorá nie je čas (napr. z atribútu finishes_at na stav entity) → časové porovnanie už nedáva zmysel */
+        /* the value is a time → the condition is immediately "remaining time less / greater than" (an "equals" comparison makes no sense for time) */
+        /* the source changed to a value that is not a time (e.g. from the finishes_at attribute to the entity state) → the time comparison no longer makes sense */
         if (kd !== 'time' && kd !== 'unknown' && /^t(lt|gt)$/.test(t.op)) { t.op = '=='; t.val = ''; t.val2 = ''; }
         if (kd === 'time' && !/^t(lt|gt)$/.test(t.op) && (t.op === '==' || !t.op) && !String(t.val || '').trim()) t.op = 'tlt';
         const opSel = h('select', { onchange: (e) => { t.op = e.target.value; this._changed(true); } }, testsFor(kd, t.op).map(([k, l]) => h('option', { value: k, selected: k === t.op }, l)));
@@ -615,7 +638,7 @@ textarea{width:100%;min-height:210px;font:12px/1.45 ui-monospace,Consolas,monosp
           h('button', { title: 'Add another comparison – at least one must hold', onclick: () => addAlt('or') }, '+ or'),
           h('button', { title: 'Add another comparison – this one must hold too', onclick: () => addAlt('and') }, '+ and'));
         testRow = h('div', { class: 'row' }, h('span', { class: 'no' }, String(sp.steps.length + 2)), h('span', { class: 'w' }, isT ? 'The condition holds if' : 'The condition holds if the value is'), opSel, ...(isT ? this._field(t, { t: 'dhms' }, () => this._changed(false)) : [vEl, v2]), orBtn, r, this._tw);
-        /* alternatívy „alebo“ */
+        /* "or" alternatives */
         if (!isT && Array.isArray(t.or) && t.or.length) {
           const alts = t.or.map((a, i) => {
             const aNum = ['>', '<', '>=', '<=', 'between'].includes(a.op);
@@ -642,7 +665,7 @@ textarea{width:100%;min-height:210px;font:12px/1.45 ui-monospace,Consolas,monosp
       const fbAIn = h('input', { type: 'text', style: 'width:200px', value: sp.fallbackAttr || '', placeholder: 'e.g. not working  (empty = as below)', oninput: (e) => { sp.fallbackAttr = e.target.value; this._changed(false); } });
 
       this._fbA = src.kind === 'attribute' ? h('div', { class: 'row' }, h('span', { class: 'w' }, 'If the entity does not report the attribute right now (e.g. in the idle state), show:'), fbAIn) : null;
-      this._fbE = h('div', { class: 'row' }, h('span', { class: 'w' }, 'If the entity does not exist, is unavailable or unknown, show:'), fbIn);
+      this._fbE = h('div', { class: 'row' }, h('span', { class: 'w' }, src.kind === 'slider' ? 'If there is no value yet (the slider has not been moved and nothing is set above), show:' : 'If the entity does not exist, is unavailable or unknown, show:'), fbIn);
       this._out = h('div', { class: 'out' }, h('small', null, 'Result now'), h('div', { class: 'v' }));
       this._code = h('textarea', { readonly: true, spellcheck: 'false' });
       const copyBtn = h('button', { class: 'pri', onclick: async () => { try { await navigator.clipboard.writeText(this._code.value); } catch (e) { this._code.select(); document.execCommand('copy'); } copyBtn.textContent = 'Copied ✓'; setTimeout(() => { copyBtn.textContent = 'Copy the template'; }, 1500); } }, 'Copy the template');
@@ -652,7 +675,7 @@ textarea{width:100%;min-height:210px;font:12px/1.45 ui-monospace,Consolas,monosp
         h('h3', null, bool ? 'Helper: condition (holds / does not hold)' : 'Template helper'),
         h('div', { class: 'hint' }, bool ? 'Build a condition from steps: find out the state or attribute of an entity, optionally adjust it, and at the end say when the condition should count as met. Below it you immediately see whether it holds now, and the finished template. You don’t need to program anything.' : 'Build a sentence from steps. Below it you immediately see the result and the finished template that you paste into a text or another field of the card. You don’t need to program anything.'),
         bool ? null : h('div', { class: 'bar' }, preSel),
-        row1, tip, rows,
+        row1, slRow, tip, rows,
         h('div', { class: 'add' }, addSel),
         bool ? null : this._fbA,
         bool ? testRow : this._fbE,
@@ -666,11 +689,11 @@ textarea{width:100%;min-height:210px;font:12px/1.45 ui-monospace,Consolas,monosp
     }
 
     _limitAt(i) {
-      const src = this._spec.source; let lim = baseLimits(this._hass, src.entity || this._ent, src.kind, src.attr);
+      const src = this._spec.source; if (src.kind === 'slider') return null; let lim = baseLimits(this._hass, src.entity || this._ent, src.kind, src.attr);
       for (let k = 0; k < i && lim; k++) lim = foldLimit(lim, this._spec.steps[k]);
       return lim;
     }
-    /* upozornenia pri rozsahoch a podmienkach: hodnoty mimo povoleného rozsahu entity */
+    /* warnings for ranges and conditions: values outside the allowed range of the entity */
     _stepWarn(st, i) {
       const lim = this._limitAt(i), out = [];
       const chk = (txt, from, to) => {
@@ -691,9 +714,10 @@ textarea{width:100%;min-height:210px;font:12px/1.45 ui-monospace,Consolas,monosp
       }
       return { lim, out };
     }
-    /* vysvetlenie, prečo je výsledok prázdny */
+    /* explanation of why the result is empty */
     _diag() {
       const sp = this._spec, src = sp.source, hs = this._hass;
+      if (src.kind === 'slider') return 'The slider value exists only in the card on the dashboard (while the slider is being dragged and after it) – this preview cannot move a slider, so it is empty here unless a value for “until the slider has been moved” is set.';
       const eid = src.entity || this._ent;
       if (!eid) return 'No entity is selected (and the card has no entity of its own).';
       const st = hs && hs.states && hs.states[eid];
@@ -729,16 +753,16 @@ textarea{width:100%;min-height:210px;font:12px/1.45 ui-monospace,Consolas,monosp
       else dg.textContent = full.ok && full.value === '' ? this._diag() : '';
       this._out.firstChild.textContent = noEnt ? 'Entity “' + sp.source.entity + '” was not found' : (bool ? 'Condition now' : 'Result now');
       this._code.value = generate(sp, this._mode);
-      /* pri atribúte sa ukáže len ten text, ktorý práve platí: entita dostupná, ale atribút nehlási → prvý; entita nedostupná / chýba → druhý */
+      /* for an attribute only the text that currently applies is shown: entity available but the attribute not reported → the first; entity unavailable / missing → the second */
       if (this._fbA && this._fbE) { const m = this._fbMode(); this._fbA.style.display = m === 'ent' ? 'none' : ''; this._fbE.style.display = m === 'attr' ? 'none' : ''; }
-      /* ponuka krokov a podmienok podľa druhu hodnoty v danom mieste */
+      /* offer of steps and conditions by the value kind at the given place */
       (this._sels || []).forEach((z) => {
         const kind = this._kindAt(z.at);
         const cur = z.cur(), sig = kind + '|' + cur;
         if (z.sig === sig) return; z.sig = sig;
         z.el.replaceChildren(...z.list(kind, cur).map(([val, lab]) => h('option', { value: val, selected: val === cur }, lab)));
       });
-      /* náhľad po jednotlivých krokoch */
+      /* preview step by step */
       (this._rw || []).forEach((w) => {
         const st = sp.steps[w.i]; if (!st) return;
         const r = this._stepWarn(st, w.i);
@@ -747,7 +771,7 @@ textarea{width:100%;min-height:210px;font:12px/1.45 ui-monospace,Consolas,monosp
       });
       if (this._tw) { const r = this._stepWarn(Object.assign({ type: 'test' }, sp.test), sp.steps.length); const tt = sp.test && (sp.test.op === 'tlt' || sp.test.op === 'tgt') ? [h('div', { class: 'lim' }, 'Remaining time now: ' + fmtDur(tmFn(run(body(sp, sp.steps.length), hs, this._ent).value)) + ' (compared value: ' + fmtDur(dhmsSec(sp.test)) + ').')] : []; this._tw.replaceChildren(...tt, ...(r.lim ? [h('div', { class: 'lim' }, 'Allowed range of this value: ' + fmtN(r.lim.min) + ' – ' + fmtN(r.lim.max) + ' (' + r.lim.why + ').')] : []), ...r.out.map((m) => h('div', { class: 'bad' }, '⚠ ' + m))); }
       this._res.forEach((el, i) => {
-        const r = run(body(sp, i) /* i = počet krokov pred týmto riadkom */, hs, this._ent);
+        const r = run(body(sp, i) /* i = number of steps before this row */, hs, this._ent);
         el.replaceChildren('→ ', h('b', null, r.value === '' ? '(empty)' : r.value));
       });
     }
@@ -756,9 +780,9 @@ textarea{width:100%;min-height:210px;font:12px/1.45 ui-monospace,Consolas,monosp
   window.customCards = window.customCards || [];
   if (!window.customCards.some((c) => c.type === 'magic-cards-template')) window.customCards.push({ type: 'magic-cards-template', name: 'Magic Cards – templates', description: 'Template helper [[[ ]]] – build a template by clicking' });
 
-  /* ───────────────────────── Jinja pomocník ───────────────────────── */
-  /* Jinja šablóny {{ }} vyhodnocuje Home Assistant (server). Pomocník šablónu poskladá klikaním alebo z príkladov
-   * a náhľad získa priamo z Home Assistanta cez websocket render_template. */
+  /* ───────────────────────── Jinja helper ───────────────────────── */
+  /* Jinja templates {{ }} are evaluated by Home Assistant (the server). The helper builds the template by clicking or from examples
+   * and gets the preview directly from Home Assistant through the websocket render_template. */
   const JQ = (s) => "'" + String(s == null ? '' : s).replace(/\\/g, '\\\\').replace(/'/g, "\\'") + "'";
   const JN = (v) => { const n = parseFloat(String(v).replace(',', '.')); return isNaN(n) ? 0 : n; };
   const JISNUM = (v) => /^\s*-?\d+([.,]\d+)?\s*$/.test(String(v == null ? '' : v));
@@ -795,7 +819,7 @@ textarea{width:100%;min-height:210px;font:12px/1.45 ui-monospace,Consolas,monosp
     fallback: { label: 'if unavailable, show', fields: [{ k: 'text', t: 'text', def: '—' }], gen: (s) => `v if v not in [None, '', 'unknown', 'unavailable', 'none'] else ${JQ(s.text)}` },
     case: { label: 'letter case', fields: [{ k: 'f', t: 'sel', def: 'capitalize', opts: [['upper', 'UPPER'], ['lower', 'lower'], ['capitalize', 'First uppercase'], ['title', 'Every Word Uppercase']] }], gen: (s) => `v | string | ${s.f || 'capitalize'}` },
     replace: { label: 'replace text', fields: [{ k: 'a', t: 'text', def: '_', pre: 'replace' }, { k: 'b', t: 'text', def: ' ', pre: 'with' }], gen: (s) => `v | string | replace(${JQ(s.a)}, ${JQ(s.b)})` },
-    trunc: { label: 'shorten text', fields: [{ k: 'n', t: 'num', def: 20, pre: 'to', post: 'znakov' }], gen: (s) => `v | string | truncate(${Math.max(1, Math.round(JN(s.n)))}, true, '…', 0)` },
+    trunc: { label: 'shorten text', fields: [{ k: 'n', t: 'num', def: 20, pre: 'to', post: 'characters' }], gen: (s) => `v | string | truncate(${Math.max(1, Math.round(JN(s.n)))}, true, '…', 0)` },
     dtfmt: { label: 'format date / time', fields: [{ k: 'f', t: 'sel', def: '%H:%M', opts: [['%H:%M', '14:05'], ['%H:%M:%S', '14:05:09'], ['%d.%m.%Y', '24.12.2026'], ['%d.%m.%Y %H:%M', '24.12.2026 14:05'], ['%d.%m.', '24.12.'], ['%A', 'weekday (in English)']] }],
       gen: (s) => `as_timestamp(v, 0) | timestamp_custom(${JQ(s.f || '%H:%M')})` },
     ago: { label: 'how much time has passed since', fields: [{ k: 'u', t: 'sel', def: 'min', opts: JUNITS, pre: 'v' }], gen: (s) => `((as_timestamp(now()) - as_timestamp(v, 0)) / ${JDIV[s.u] || 60}) | round(0) | int` },
@@ -828,7 +852,7 @@ textarea{width:100%;min-height:210px;font:12px/1.45 ui-monospace,Consolas,monosp
     return [`{% set v = ${src} %}`, ...st.map((x) => `{% set v = ${JSTEPS[x.type].gen(x, sp.source)} %}`), `{{ ${fin('v')} }}`].join('\n');
   }
 
-  /* hotové príklady; $E = entita zo skladačky (ak sedí doména), inak príkladová entita */
+  /* ready examples; $E = the entity from the building blocks (if the domain fits), otherwise the example entity */
   const JEX = [
     ['Basics', [
       ['Entity state', 'sensor.temperature', "{{ states('$E') }}"],
@@ -846,8 +870,8 @@ textarea{width:100%;min-height:210px;font:12px/1.45 ui-monospace,Consolas,monosp
       ['Number of lights on', '', "{{ states.light | selectattr('state', 'eq', 'on') | list | count }}"],
       ['Names of lights that are on', '', "{{ states.light | selectattr('state', 'eq', 'on') | map(attribute='name') | join(', ') or 'All off' }}"],
       ['Open windows and doors', '', "{{ states.binary_sensor\n   | selectattr('attributes.device_class', 'defined')\n   | selectattr('attributes.device_class', 'in', ['window', 'door'])\n   | selectattr('state', 'eq', 'on')\n   | map(attribute='name') | join(', ') or 'All closed' }}"],
-      ['Average of several sensors', '', "{% set s = ['sensor.teplota_obyvacka', 'sensor.teplota_spalna'] %}\n{{ (s | map('states') | map('float', 0) | sum / s | count) | round(1) }} °C"],
-      ['Highest value from sensors', '', "{{ ['sensor.teplota_obyvacka', 'sensor.teplota_spalna'] | map('states') | map('float', 0) | max }}"],
+      ['Average of several sensors', '', "{% set s = ['sensor.temperature_living_room', 'sensor.temperature_bedroom'] %}\n{{ (s | map('states') | map('float', 0) | sum / s | count) | round(1) }} °C"],
+      ['Highest value from sensors', '', "{{ ['sensor.temperature_living_room', 'sensor.temperature_bedroom'] | map('states') | map('float', 0) | max }}"],
       ['Batteries below 20 %', '', "{% set ns = namespace(l=[]) %}\n{% for s in states.sensor if s.attributes.device_class == 'battery' and s.state | is_number and s.state | float < 20 %}\n  {% set ns.l = ns.l + [s.name ~ ' (' ~ s.state ~ ' %)'] %}\n{% endfor %}\n{{ ns.l | join(', ') or 'All batteries are fine' }}"],
       ['Lights on in a room', '', "{{ area_entities('Living room') | select('match', 'light\\\\.') | select('is_state', 'on') | list | count }}"],
       ['Group members that are on', 'group.lights', "{{ expand('$E') | selectattr('state', 'eq', 'on') | list | count }}"],
@@ -858,7 +882,7 @@ textarea{width:100%;min-height:210px;font:12px/1.45 ui-monospace,Consolas,monosp
       ['Weekday and date', '', "{% set days = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'] %}\n{{ days[now().weekday()] }} {{ now().strftime('%d.%m.%Y') }}"],
       ['Month name', '', "{% set m = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'] %}\n{{ now().day }}. {{ m[now().month - 1] }} {{ now().year }}"],
       ['Greeting by time', '', "{% set h = now().hour %}\n{{ 'Good morning' if h < 10 else 'Good day' if h < 18 else 'Good evening' }}"],
-      ['How many minutes ago the state changed', 'binary_sensor.dvere', "{% set m = ((now() - states.$E.last_changed).total_seconds() / 60) | int %}\npred {{ m }} min"],
+      ['How many minutes ago the state changed', 'binary_sensor.door', "{% set m = ((now() - states.$E.last_changed).total_seconds() / 60) | int %}\npred {{ m }} min"],
       ['Remaining timer time (mm:ss)', 'timer.pracka', "{% set f = state_attr('$E', 'finishes_at') %}\n{% set z = ((as_datetime(f) - now()).total_seconds() | int) if f else 0 %}\n{{ '%02d:%02d' % (z // 60, z % 60) }}"],
       ['Sunrise and sunset', 'sun.sun', "Sunrise {{ as_timestamp(state_attr('$E', 'next_rising')) | timestamp_custom('%H:%M') }}, sunset {{ as_timestamp(state_attr('$E', 'next_setting')) | timestamp_custom('%H:%M') }}"],
       ['Days until a date', '', "{{ (strptime('24.12.' ~ now().year, '%d.%m.%Y').date() - now().date()).days }} days until Christmas"],
@@ -871,14 +895,14 @@ textarea{width:100%;min-height:210px;font:12px/1.45 ui-monospace,Consolas,monosp
       ['Is night (sun below the horizon)', '', "{{ is_state('sun.sun', 'below_horizon') }}"],
       ['Between 22:00 and 6:00', '', "{{ now() >= today_at('22:00') or now() < today_at('06:00') }}"],
       ['Is weekend', '', "{{ now().weekday() >= 5 }}"],
-      ['The state lasts more than 10 minutes', 'binary_sensor.dvere', "{{ is_state('$E', 'on') and (now() - states.$E.last_changed).total_seconds() > 600 }}"]]],
+      ['The state lasts more than 10 minutes', 'binary_sensor.door', "{{ is_state('$E', 'on') and (now() - states.$E.last_changed).total_seconds() > 600 }}"]]],
     ['Icons and colors', [
       ['Icon by state', 'light.obyvacka', "{{ 'mdi:lightbulb-on' if is_state('$E', 'on') else 'mdi:lightbulb-outline' }}"],
       ['Battery icon by %', 'sensor.bateria', "{% set b = states('$E') | int(0) %}\n{{ 'mdi:battery-alert' if b < 15 else 'mdi:battery-' ~ ((b / 10) | round(0, 'floor') | int * 10) if b < 100 else 'mdi:battery' }}"],
       ['Color by temperature', 'sensor.temperature', "{% set t = states('$E') | float(0) %}\n{{ 'red' if t > 25 else 'orange' if t > 22 else 'dodgerblue' }}"],
       ['Light color (rgb)', 'light.obyvacka', "{% set c = state_attr('$E', 'rgb_color') %}\n{{ 'rgb(%d, %d, %d)' % (c[0], c[1], c[2]) if c else 'gray' }}"]]]
   ];
-  /* ťahák funkcií – klik vloží text na miesto kurzora */
+  /* function cheat sheet – a click inserts the text at the cursor position */
   const JREF = [
     ["states('…')", "states('sensor.x')", 'entity state (always text)'], ["state_attr('…', '…')", "state_attr('light.x', 'brightness')", 'entity attribute'],
     ["is_state('…', '…')", "is_state('light.x', 'on')", 'true if the entity has the given state'], ["is_state_attr()", "is_state_attr('climate.x', 'hvac_action', 'heating')", 'true if the attribute has the given value'],
@@ -971,7 +995,7 @@ details{margin:8px 0}summary{cursor:pointer;font-size:14px;font-weight:500;paddi
           [['==', 'equals'], ['!=', 'does not equal'], ['>', 'is greater than'], ['<', 'is less than'], ['>=', 'is at least'], ['<=', 'is at most'], ['in', 'contains text']].map(([a, b]) => h('option', { value: a, selected: t.op === a }, b))),
           h('input', { type: 'text', value: t.val, oninput: (e) => { t.val = e.target.value; this._gen(); } }));
       }
-      /* príklady */
+      /* examples */
       const ex = h('div', { class: 'exl' }, JEX.map(([cat, list]) => [h('div', { class: 'cat' }, cat), list.map(([lab, de, tpl]) => h('div', { class: 'it', title: tpl, onclick: () => this._insertEx(de, tpl) }, h('span', null, lab), h('code', null, tpl.split('\n').pop())))]));
       const chips = h('div', { class: 'chips' }, JREF.map(([lab, ins, tip]) => h('button', { title: tip + '\n' + ins, onclick: () => this._insert(ins) }, lab)));
       this._ta = h('textarea', { spellcheck: 'false', oninput: () => { this._manual = true; this._tpl = this._ta.value; this._warnUpd(); this._save(); this._liveSoon(); } });
@@ -1041,9 +1065,9 @@ details{margin:8px 0}summary{cursor:pointer;font-size:14px;font-weight:500;paddi
   if (!customElements.get('magic-cards-jinja')) customElements.define('magic-cards-jinja', JinjaHelperEl);
   if (!window.customCards.some((c) => c.type === 'magic-cards-jinja')) window.customCards.push({ type: 'magic-cards-jinja', name: 'Magic Cards – Jinja', description: 'Jinja {{ }} template helper – builder, examples and a preview from Home Assistant' });
 
-  /* ───────────────────────── dialóg ───────────────────────── */
-  /* dialóg: natívny <dialog>.showModal() – leží vo „vrchnej vrstve“ prehliadača, takže je nad dialógom editora Home Assistanta.
-   * opts.parent = element, do ktorého sa dialóg vloží (musí byť vo vnútri editora, inak by ho modálny dialóg HA zablokoval). */
+  /* ───────────────────────── dialog ───────────────────────── */
+  /* dialog: native <dialog>.showModal() – lies in the browser "top layer", so it is above the Home Assistant editor dialog.
+   * opts.parent = the element the dialog is inserted into (it must be inside the editor, otherwise the HA modal dialog would block it). */
   const open = (opts) => {
     opts = opts || {};
     const parent = opts.parent || document.body;
@@ -1051,10 +1075,10 @@ details{margin:8px 0}summary{cursor:pointer;font-size:14px;font-weight:500;paddi
     dlg.className = 'th-dlg';
     dlg.setAttribute('style', 'padding:0;border:0;margin:auto;max-width:min(760px,96vw);width:100%;max-height:92vh;overflow:auto;border-radius:14px;background:var(--card-background-color,#fff);color:var(--primary-text-color,#212121);box-shadow:0 10px 40px rgba(0,0,0,.4);font-family:var(--paper-font-body1_-_font-family,Roboto,sans-serif)');
     const el = document.createElement('magic-cards-template');
-    /* ak karta odovzdala entitu a skladačka nemá vlastnú, entita sa vypíše priamo do poľa „entity“ (dá sa prepísať alebo vymazať) */
+    /* if the card passed an entity and the building blocks have none of their own, the entity is written directly into the "entity" field (it can be overwritten or cleared) */
     let spec0 = opts.spec;
-    if (spec0 && spec0.source && /^\s*\[\[\[/.test(spec0.source.entity || '')) { spec0 = JSON.parse(JSON.stringify(spec0)); spec0.source.entity = ''; } /* stará chyba: šablóna namiesto entity */
-    /* dynamická entita (mení sa podľa výberu) sa do poľa nevpisuje – šablóna použije „entity“, teda práve vybranú */
+    if (spec0 && spec0.source && /^\s*\[\[\[/.test(spec0.source.entity || '')) { spec0 = JSON.parse(JSON.stringify(spec0)); spec0.source.entity = ''; } /* an old bug: a template instead of an entity */
+    /* a dynamic entity (changes by selection) is not written into the field – the template uses "entity", i.e. the currently selected one */
     if (opts.cardEntity && !opts.dynEnt && !/^\s*\[\[\[/.test(opts.cardEntity) && !(spec0 && spec0.source && spec0.source.entity)) {
       spec0 = JSON.parse(JSON.stringify(spec0 || defaultSpec()));
       spec0.source = Object.assign({ kind: 'state', entity: '', attr: '' }, spec0.source, { entity: opts.cardEntity });
@@ -1066,11 +1090,11 @@ details{margin:8px 0}summary{cursor:pointer;font-size:14px;font-weight:500;paddi
     const bar = h('div', { style: 'display:flex;gap:8px;justify-content:flex-end;padding:8px 12px 12px;position:sticky;bottom:0;background:var(--card-background-color,#fff)' },
       h('button', { style: bs + 'border:1px solid var(--divider-color,#ccc);background:transparent;color:var(--primary-text-color,#212121)', onclick: () => { close(); if (opts.onCancel) opts.onCancel(); } }, 'Cancel'),
       h('button', { style: bs + 'border:0;background:var(--primary-color,#03a9f4);color:#fff', onclick: () => { const spec = el.value; close(); if (opts.onApply) opts.onApply(opts.raw ? body(spec, undefined, opts.mode) : generate(spec, opts.mode), spec); } }, opts.applyLabel || 'Use the template'));
-    /* Esc a klik mimo dialógu ho zavrie; Esc nesmie zavrieť aj nadradený dialóg editora */
+    /* Esc and a click outside the dialog close it; Esc must not also close the parent editor dialog */
     dlg.addEventListener('cancel', (e) => { e.stopPropagation(); close(); });
     dlg.addEventListener('keydown', (e) => e.stopPropagation());
     dlg.addEventListener('mousedown', (e) => { if (e.target === dlg) close(); });
-    /* záložky JavaScript / Jinja; Jinja je len pomocník (karta ju zatiaľ nepoužíva) – výsledok sa kopíruje */
+    /* JavaScript / Jinja tabs; Jinja is only a helper (the card does not use it yet) – the result is copied */
     let jel = null, tab = 'js';
     const apply = bar.lastElementChild, cancel = bar.firstElementChild;
     const copyB = h('button', { style: bs + 'border:0;background:var(--primary-color,#03a9f4);color:#fff;display:none', onclick: () => { if (jel) jel.copy().then((ok) => { copyB.textContent = ok ? 'Copied ✓' : 'Select the text and press Ctrl+C'; setTimeout(() => { copyB.textContent = 'Copy the template'; }, 1600); }); } }, 'Copy the template');
