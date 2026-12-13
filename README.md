@@ -6,21 +6,31 @@
 
 **Magic Cards** is a visual (WYSIWYG) card designer for Home Assistant. You build a card from objects – rectangles, texts, icons, images, sliders, gauges, graphs, switches, keypads and more – place them freely on a canvas, style them, and bind them to your entities. No YAML and no JavaScript are needed, although both are available when you want them.
 
-It is a standalone card: it does not depend on `custom:button-card` or any other card.
-
 ## Screenshots
 
-The editor with a gauge on a photo background, designed in the dark theme (left: the editor, right: the card on the dashboard):
+The editor in full screen – the canvas with the design on the left, the live preview and the layer list on the right:
 
-![Magic Cards editor in the dark theme](docs/images/editor-dark-theme.png)
+![Magic Cards editor](docs/images/editor.webp)
 
-Objects on the canvas – a gauge and switches with a custom look:
+The canvas – objects inside a Tabs object, a ticker and a shape over a photo background:
 
-![Objects on the canvas](docs/images/editor-canvas.png)
+![Objects on the canvas](docs/images/editor-canvas.webp)
 
-The layer list and the settings of the selected object:
+The layer list – tabs, groups and objects with show / hide, lock, copy and order buttons:
 
-![Layer list and object settings](docs/images/editor-settings.png)
+![Layer list](docs/images/editor-layers.png)
+
+The settings of the selected object, split into collapsible blocks:
+
+![Object settings](docs/images/editor-settings.png)
+
+A locked tab – the content is blurred and a keypad asks for the PIN:
+
+![Locked tab with a keypad](docs/images/tab-lock.webp)
+
+The template library – your own cards and objects, ready to use again:
+
+![Template library](docs/images/card-library.png)
 
 ## Features
 

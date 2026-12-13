@@ -31,6 +31,8 @@ A **Tabs** object is a Group with the layout *Tabs* (**+ Object → Tabs**). Eve
 
 Select a tab → **Lock this tab**. The tab can still be opened, but its content is covered and a keypad appears on top until the right PIN is entered.
 
+![A locked tab with the built-in keypad](images/tab-lock.webp)
+
 - **PIN** – own for this tab, or the PIN of the card lock.
 - **Keypad** – built-in (its look is set in Card tab → Card lock → Built-in keypad design) or your own objects with the *PIN keypad* role.
 - **Blur / darken** – the tab content only (the card background stays sharp) or the whole area; normal, blurred, darkened or both, with blur, brightness and tint.

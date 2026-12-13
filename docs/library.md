@@ -2,6 +2,8 @@
 
 The **Library** button opens a window with the tabs **My templates**, **Import** and **Export**. A template is a plain `.json` file – you can send it on, keep it as a backup or move it to another Home Assistant.
 
+![My templates in the template library](images/card-library.png)
+
 ## Export
 
 1. In the design select one or more objects (Shift / Ctrl + click adds more) and press **Export**, or on the **Export** tab pick **Whole card** (all views, states, settings, popup).
