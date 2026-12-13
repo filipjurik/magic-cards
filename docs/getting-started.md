@@ -9,7 +9,9 @@ A Magic Cards card is a canvas with **objects** on it. Every object has a positi
 The card editor has these parts:
 
 - **Card** – settings of the whole card (entity, size, background, corners, shadow, border, overflow, states, actions, lock, keypad).
-- **Design** – the canvas with the objects. Add objects with the **+ …** buttons (**+ Rectangle**, **+ Text**, **+ Icon** …), move them by dragging and resize them with the handles.
+- **Design** – the canvas with the objects. Add objects with the **+ Object** button (a menu of all object kinds), move them by dragging and resize them with the handles.
+- **SVG editor** and **Assets Library** – in the left column (see [Shapes and the SVG editor](shapes-and-svg.md) and [Assets Library](assets-library.md)).
+- **Full screen** – two steps: *Half full screen* and *Full screen*; Esc goes one step back.
 - **Library** – export and import templates, My templates (see [Template library](library.md)).
 - **Help** – the built-in help.
 - **Preview** – the card as it will look on the dashboard.
@@ -21,9 +23,9 @@ The settings of the selected object are shown next to the canvas, split into col
 1. Edit a dashboard → **Add card** → **Magic Cards**.
 2. Open the **Card** tab and choose the **Card entity** (for example a light). Objects without their own entity inherit it.
 3. Open **Design**.
-4. Click **+ Rectangle**. Drag it, resize it, and in its settings give it a background colour and rounded corners.
-5. Click **+ Text**. Type `{value}` or a [template](templates.md) into the text field and place the text over the rectangle.
-6. Click **+ Icon**, pick an `mdi:` icon and set its tap action to **Toggle**.
+4. Click **+ Object → Rectangle**. Drag it, resize it, and in its settings give it a background colour and rounded corners.
+5. Click **+ Object → Text**. Type `{value}` or a [template](templates.md) into the text field and place the text over the rectangle.
+6. Click **+ Object → Icon**, pick an `mdi:` icon and set its tap action to **Toggle**.
 7. Use **States** to change the colour when the entity is `on` (see [States and themes](states-and-themes.md)).
 8. Click **Save**.
 

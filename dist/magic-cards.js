@@ -1,5 +1,5 @@
 /*!
- * magic-cards  (v2.9.134) – part of the Magic Cards bundle
+ * magic-cards  (v2026.12.193) – part of the Magic Cards bundle
  * WYSIWYG card designer for Home Assistant – standalone, no dependency on custom:button-card.
  *   custom:magic-cards  – the card; drawn by its own renderer <mcd2-card>
  *   visual editor             – canvas (drag / resize), object tree,
@@ -17,7 +17,7 @@
   let base = '';
   try { const cs = document.currentScript; if (cs && cs.src) base = cs.src; } catch (e) { /* */ }
   if (!base) { try { const m = /([a-z][a-z0-9+.-]*:\/\/[^\s)'"]*magic-cards[^\s)'":]*\.js)/.exec(new Error().stack || ''); if (m) base = m[1]; } catch (e) { /* */ } }
-  if (!base) { try { const r = performance.getEntriesByType('resource').map((x) => x.name).find((n) => /magic-cards[^/]*\.js/.test(n) && !/magic-cards-(template|grid|action|popup|help|library)/.test(n)); if (r) base = r; } catch (e) { /* */ } }
+  if (!base) { try { const r = performance.getEntriesByType('resource').map((x) => x.name).find((n) => /magic-cards[^/]*\.js/.test(n) && !/magic-cards-(template|grid|action|popup|help|library|assets|svg)/.test(n)); if (r) base = r; } catch (e) { /* */ } }
   base = base ? base.replace(/[?#].*$/, '').replace(/[^/]*$/, '') : '/local/community/magic-cards/';
   let pr = null;
   window.__mcdThLoad = () => {
@@ -39,7 +39,7 @@
   let base = '';
   try { const cs = document.currentScript; if (cs && cs.src) base = cs.src; } catch (e) { /* */ }
   if (!base) { try { const m = /([a-z][a-z0-9+.-]*:\/\/[^\s)'"]*magic-cards[^\s)'":]*\.js)/.exec(new Error().stack || ''); if (m) base = m[1]; } catch (e) { /* */ } }
-  if (!base) { try { const r = performance.getEntriesByType('resource').map((x) => x.name).find((n) => /magic-cards[^/]*\.js/.test(n) && !/magic-cards-(template|grid|action|popup|help|library)/.test(n)); if (r) base = r; } catch (e) { /* */ } }
+  if (!base) { try { const r = performance.getEntriesByType('resource').map((x) => x.name).find((n) => /magic-cards[^/]*\.js/.test(n) && !/magic-cards-(template|grid|action|popup|help|library|assets|svg)/.test(n)); if (r) base = r; } catch (e) { /* */ } }
   base = base ? base.replace(/[?#].*$/, '').replace(/[^/]*$/, '') : '/local/community/magic-cards/';
   let pr = null;
   window.__mcdHelpLoad = () => {
@@ -61,7 +61,7 @@
   let base = '';
   try { const cs = document.currentScript; if (cs && cs.src) base = cs.src; } catch (e) { /* */ }
   if (!base) { try { const m = /([a-z][a-z0-9+.-]*:\/\/[^\s)'"]*magic-cards[^\s)'":]*\.js)/.exec(new Error().stack || ''); if (m) base = m[1]; } catch (e) { /* */ } }
-  if (!base) { try { const r = performance.getEntriesByType('resource').map((x) => x.name).find((n) => /magic-cards[^/]*\.js/.test(n) && !/magic-cards-(template|grid|action|popup|help|library)/.test(n)); if (r) base = r; } catch (e) { /* */ } }
+  if (!base) { try { const r = performance.getEntriesByType('resource').map((x) => x.name).find((n) => /magic-cards[^/]*\.js/.test(n) && !/magic-cards-(template|grid|action|popup|help|library|assets|svg)/.test(n)); if (r) base = r; } catch (e) { /* */ } }
   base = base ? base.replace(/[?#].*$/, '').replace(/[^/]*$/, '') : '/local/community/magic-cards/';
   let pr = null;
   window.__mcdLibLoad = () => {
@@ -77,6 +77,51 @@
     return pr;
   };
 })();
+/* SVG editor (magic-cards-svg.js) – loaded only when it is opened */
+(() => {
+  if (window.__mcdSvgLoad) return;
+  let base = '';
+  try { const cs = document.currentScript; if (cs && cs.src) base = cs.src; } catch (e) { /* */ }
+  if (!base) { try { const m = /([a-z][a-z0-9+.-]*:\/\/[^\s)'"]*magic-cards[^\s)'":]*\.js)/.exec(new Error().stack || ''); if (m) base = m[1]; } catch (e) { /* */ } }
+  if (!base) { try { const r = performance.getEntriesByType('resource').map((x) => x.name).find((n) => /magic-cards[^/]*\.js/.test(n) && !/magic-cards-(template|grid|action|popup|help|library|assets|svg)/.test(n)); if (r) base = r; } catch (e) { /* */ } }
+  base = base ? base.replace(/[?#].*$/, '').replace(/[^/]*$/, '') : '/local/community/magic-cards/';
+  let ps = null;
+  window.__mcdSvgLoad = () => {
+    if (window.MagicCardsSvg) return Promise.resolve(true);
+    if (ps) return ps;
+    ps = new Promise((res) => {
+      const sc = document.createElement('script');
+      sc.src = base + 'magic-cards-svg.js?t=' + Date.now();
+      sc.onload = () => res(!!window.MagicCardsSvg);
+      sc.onerror = () => { ps = null; console.warn('[magic-cards] failed to load ' + sc.src); res(false); };
+      document.head.append(sc);
+    });
+    return ps;
+  };
+})();
+
+/* library of images and icons on the server (magic-cards-assets.js) – loaded only when it is opened in the editor */
+(() => {
+  if (window.__mcdAssetsLoad) return;
+  let base = '';
+  try { const cs = document.currentScript; if (cs && cs.src) base = cs.src; } catch (e) { /* */ }
+  if (!base) { try { const m = /([a-z][a-z0-9+.-]*:\/\/[^\s)'"]*magic-cards[^\s)'":]*\.js)/.exec(new Error().stack || ''); if (m) base = m[1]; } catch (e) { /* */ } }
+  if (!base) { try { const r = performance.getEntriesByType('resource').map((x) => x.name).find((n) => /magic-cards[^/]*\.js/.test(n) && !/magic-cards-(template|grid|action|popup|help|library|assets|svg)/.test(n)); if (r) base = r; } catch (e) { /* */ } }
+  base = base ? base.replace(/[?#].*$/, '').replace(/[^/]*$/, '') : '/local/community/magic-cards/';
+  let pr = null;
+  window.__mcdAssetsLoad = () => {
+    if (window.MagicCardsAssets) return Promise.resolve(true);
+    if (pr) return pr;
+    pr = new Promise((res) => {
+      const sc = document.createElement('script');
+      sc.src = base + 'magic-cards-assets.js?t=' + Date.now();
+      sc.onload = () => res(!!window.MagicCardsAssets);
+      sc.onerror = () => { pr = null; console.warn('[magic-cards] failed to load ' + sc.src); res(false); };
+      document.head.append(sc);
+    });
+    return pr;
+  };
+})();
 /* popup (magic-cards-popup.js) is part of the bundle: loaded right at startup so that magic_cards_popup: actions work on every dashboard.
    If it is also registered as a separate resource, it is not loaded twice. */
 (() => {
@@ -84,7 +129,7 @@
   let base = '';
   try { const cs = document.currentScript; if (cs && cs.src) base = cs.src; } catch (e) { /* */ }
   if (!base) { try { const m = /([a-z][a-z0-9+.-]*:\/\/[^\s)'"]*magic-cards[^\s)'":]*\.js)/.exec(new Error().stack || ''); if (m) base = m[1]; } catch (e) { /* */ } }
-  if (!base) { try { const r = performance.getEntriesByType('resource').map((x) => x.name).find((n) => /magic-cards[^/]*\.js/.test(n) && !/magic-cards-(template|grid|action|popup|help|library)/.test(n)); if (r) base = r; } catch (e) { /* */ } }
+  if (!base) { try { const r = performance.getEntriesByType('resource').map((x) => x.name).find((n) => /magic-cards[^/]*\.js/.test(n) && !/magic-cards-(template|grid|action|popup|help|library|assets|svg)/.test(n)); if (r) base = r; } catch (e) { /* */ } }
   base = base ? base.replace(/[?#].*$/, '').replace(/[^/]*$/, '') : '/local/community/magic-cards/';
   const go = () => {
     if (window.__magicCardsPopupLoaded || customElements.get('magic-cards-popup')) return;
@@ -104,7 +149,7 @@
   let base = '';
   try { const cs = document.currentScript; if (cs && cs.src) base = cs.src; } catch (e) { /* */ }
   if (!base) { try { const m = /([a-z][a-z0-9+.-]*:\/\/[^\s)'"]*magic-cards[^\s)'":]*\.js)/.exec(new Error().stack || ''); if (m) base = m[1]; } catch (e) { /* */ } }
-  if (!base) { try { const r = performance.getEntriesByType('resource').map((x) => x.name).find((n) => /magic-cards[^/]*\.js/.test(n) && !/magic-cards-(template|grid|action|popup|help|library)/.test(n)); if (r) base = r; } catch (e) { /* */ } }
+  if (!base) { try { const r = performance.getEntriesByType('resource').map((x) => x.name).find((n) => /magic-cards[^/]*\.js/.test(n) && !/magic-cards-(template|grid|action|popup|help|library|assets|svg)/.test(n)); if (r) base = r; } catch (e) { /* */ } }
   base = base ? base.replace(/[?#].*$/, '').replace(/[^/]*$/, '') : '/local/community/magic-cards/';
   let pa = null;
   window.__mcdAhLoad = () => {
@@ -128,7 +173,7 @@
   let base = '';
   try { const cs = document.currentScript; if (cs && cs.src) base = cs.src; } catch (e) { /* */ }
   if (!base) { try { const m = /([a-z][a-z0-9+.-]*:\/\/[^\s)'"]*magic-cards[^\s)'":]*\.js)/.exec(new Error().stack || ''); if (m) base = m[1]; } catch (e) { /* */ } }
-  if (!base) { try { const r = performance.getEntriesByType('resource').map((x) => x.name).find((n) => /magic-cards[^/]*\.js/.test(n) && !/magic-cards-(template|grid|action|popup|help|library)/.test(n)); if (r) base = r; } catch (e) { /* */ } }
+  if (!base) { try { const r = performance.getEntriesByType('resource').map((x) => x.name).find((n) => /magic-cards[^/]*\.js/.test(n) && !/magic-cards-(template|grid|action|popup|help|library|assets|svg)/.test(n)); if (r) base = r; } catch (e) { /* */ } }
   base = base ? base.replace(/[?#].*$/, '').replace(/[^/]*$/, '') : '/local/community/magic-cards/';
   let pg = null;
   window.__mcdGdLoad = () => {
@@ -170,6 +215,14 @@
   const num = (v, d = 0) => { const n = parseFloat(v); return isNaN(n) ? d : n; };
   /* card dimensions: a number = px, a relative value (100 %, 50vh, calc(…)) is kept as is */
   const isRelDim = (v) => /^\s*(-?\d+(\.\d+)?\s*(%|vh|vw|rem|em)|calc\(.*\))\s*$/i.test(String(v == null ? '' : v));
+    /* data that the "Open popup" action sends to the popup (overrides its settings): view, position, offset, closing time */
+  const popupReq = (a) => {
+    const r = { id: String(a.popup) };
+    if (a.page) r.page = String(a.page);
+    if (a.position) r.position = String(a.position);
+    ['offset_x', 'offset_y', 'auto_close'].forEach((k) => { const x = parseFloat(String(a[k] == null ? '' : a[k]).replace(',', '.')); if (!isNaN(x)) r[k] = x; });
+    return r;
+  };
   const dimCss = (v, d) => (isRelDim(v) ? String(v).trim().replace(/\s+(?=%)/, '') : num(v, d) + 'px');
   const dimIn = (v) => { v = String(v).trim(); return isRelDim(v) ? v.replace(/\s+(?=%)/, '') : num(v); };
   /* help for object functions: [code, meaning] */
@@ -323,9 +376,24 @@
     blink: { label: 'Blink', dur: 1.2, ease: 'ease-in-out', kf: '0%,100%{opacity:1}50%{opacity:.15}' },
     float: { label: 'Float', dur: 3.5, ease: 'ease-in-out', kf: '0%,100%{transform:translateY(0) rotate(-3deg)}50%{transform:translateY(-14%) rotate(3deg)}' },
   };
+  /* background animation of a state (solid colors only): the color of the state ↔ the second color; the keyframes are put into the extra_styles of the card that contains the object */
+  const BGA = {
+    breathe: { label: 'Breathing', dur: 3, ease: 'ease-in-out', kf: '0%,100%{background-color:var(--mcd-bg1)}50%{background-color:var(--mcd-bg2)}' },
+    pulse: { label: 'Pulse (heartbeat)', dur: 1.3, ease: 'ease-in-out', kf: '0%,50%,100%{background-color:var(--mcd-bg1)}12%{background-color:var(--mcd-bg2)}25%{background-color:var(--mcd-bg1)}37%{background-color:var(--mcd-bg2)}' },
+    blink: { label: 'Blink', dur: 1.2, ease: 'linear', kf: '0%,49%{background-color:var(--mcd-bg1)}50%,100%{background-color:var(--mcd-bg2)}' },
+  };
+  const bgaSolid = (v) => !!String(v || '').trim() && !/gradient\(|url\(/i.test(String(v));
+  const bgaKf = (list) => ((list || []).some((c) => c && Array.isArray(c.ostates) && c.ostates.some((x) => x && x.bga && BGA[x.bga.type])) ? Object.keys(BGA).map((k) => `@keyframes mcdbga-${k}{${BGA[k].kf}}`).join('') : '');
+  const bgaCss = (o, x) => {
+    const b = x && x.bga, A = b && BGA[b.type]; if (!A || !bgaSolid(b.c2)) return null;
+    const oc = o.css || {}, sc = x.css || {}, c1 = sc.background || sc['background-color'] || oc.background || oc['background-color'] || '';
+    if (!bgaSolid(c1)) return null;
+    const d = +b.dur > 0 ? +b.dur : A.dur;
+    return { '--mcd-bg1': c1, '--mcd-bg2': String(b.c2), animation: `mcdbga-${b.type} ${d}s ${A.ease} infinite` };
+  };
   const ANIM_OFF = ['off', 'unavailable', 'unknown', 'closed', 'idle', 'paused', 'standby', 'locked', 'not_home', 'away', 'disarmed'];
-  const KIND_LABEL = { box: 'Rectangle', circle: 'Circle', text: 'Text', icon: 'Icon', image: 'Image', card: 'Card', slider: 'Slider', buttons: 'Buttons', group: 'Group', select: 'Select', lyrics: 'Lyrics', graph: 'Graph', gauge: 'Gauge', camera: 'Camera', pager: 'View switcher', switch: 'Switch', keypad: 'Keypad' };
-  const KIND_ICON = { switch: 'mdi:toggle-switch-outline', pager: 'mdi:dots-horizontal-circle-outline', gauge: 'mdi:gauge', camera: 'mdi:cctv', graph: 'mdi:chart-areaspline', lyrics: 'mdi:text-box-music-outline', box: 'mdi:rectangle-outline', circle: 'mdi:circle-outline', text: 'mdi:format-text', icon: 'mdi:star-outline', image: 'mdi:image-outline', card: 'mdi:card-text-outline', slider: 'mdi:tune-variant', buttons: 'mdi:gesture-tap-button', group: 'mdi:group', select: 'mdi:form-dropdown', keypad: 'mdi:dialpad' };
+  const KIND_LABEL = { box: 'Rectangle', circle: 'Circle', text: 'Text', icon: 'Icon', image: 'Image', card: 'Card', slider: 'Slider', buttons: 'Buttons', group: 'Group', select: 'Select', lyrics: 'Lyrics', media: 'Media browser', graph: 'Graph', gauge: 'Gauge', camera: 'Camera', vacuum: 'Vacuum map', ticker: 'Ticker', pager: 'View switcher', switch: 'Switch', keypad: 'Keypad', resolution: 'Check resolution', shape: 'Shape' };
+  const KIND_ICON = { resolution: 'mdi:monitor-screenshot', switch: 'mdi:toggle-switch-outline', pager: 'mdi:dots-horizontal-circle-outline', gauge: 'mdi:gauge', camera: 'mdi:cctv', vacuum: 'mdi:robot-vacuum', ticker: 'mdi:text-long', graph: 'mdi:chart-areaspline', lyrics: 'mdi:text-box-music-outline', media: 'mdi:folder-music', box: 'mdi:rectangle-outline', circle: 'mdi:circle-outline', text: 'mdi:format-text', icon: 'mdi:star-outline', image: 'mdi:image-outline', card: 'mdi:card-text-outline', slider: 'mdi:tune-variant', buttons: 'mdi:gesture-tap-button', group: 'mdi:group', select: 'mdi:form-dropdown', keypad: 'mdi:dialpad', shape: 'mdi:vector-curve' };
   /* setting groups of the Keypad object (one group = one block in the editor) */
   const KPG = {
     kpact: ['action', 'alarmAct', 'armAct', 'service', 'data', 'target', 'length', 'maxLen', 'clearAfter', 'vibrate', 'shuffle'],
@@ -338,13 +406,15 @@
   /* ═════════════ keypad and card lock – shared helper functions ═════════════ */
   /* unknown slider ids resolve to an empty object, so slider.<id>.value is undefined (not a TypeError) before the slider has been touched */
   const SL_NONE = { value: undefined, num: undefined, min: undefined, max: undefined, dragging: false, id: '' };
+  const SE_NONE = { value: undefined, label: undefined, id: '' }, SE_EMPTY = { value: undefined, label: undefined, id: '' };
+  const seSafe = (S) => new Proxy(S, { get: (t, k) => (k in t || typeof k === 'symbol' ? t[k] : SE_NONE) });
   const slSafe = (S) => new Proxy(S, { get: (t, k) => (k in t || typeof k === 'symbol' ? t[k] : SL_NONE) });
   const SL_EMPTY = { value: undefined, num: undefined, min: undefined, max: undefined, dragging: false, id: '' };
   const KP_EMPTY = { value: '', length: 0, dots: '', fb: '', locked: false, state: '' };
   /* the topmost magic-cards card that contains the element (through shadow roots) */
   function kpRoot(el) {
     let n = el, r = null;
-    for (let i = 0; n && i < 40; i++) { const rt = n.getRootNode && n.getRootNode(), hst = rt && rt.host; if (!hst) break; if (hst.localName === 'magic-cards') r = hst; n = hst; }
+    for (let i = 0; n && i < 40; i++) { if (n._mcRoot && n._mcRoot !== n) { r = n._mcRoot; n = r; continue; } const rt = n.getRootNode && n.getRootNode(), hst = rt && rt.host; if (!hst) break; if (hst.localName === 'magic-cards') r = hst; n = hst; } /* _mcRoot: a freshly built card that is not yet in the page already knows its magic-cards (otherwise templates read empty values for a moment) */
     return r;
   }
   /* PIN entered in a popup (lock.popup): the keypad in the popup finds the locked card by the popup name and verifies the code */
@@ -397,6 +467,28 @@
     return { bad, p };
   }
 
+  /* "Entity by selection" points at a Select object by its ID. When that ID no longer exists (the Select was renamed before IDs were carried over) and the card has exactly one
+     Select without an entity, the reference is moved to it – otherwise the choice in the Select would never change the entity */
+  function healDynSel(cfg) {
+    try {
+      if (!JSON.stringify(cfg.objects || []).includes('/*dyn:')) return;
+      const ids = []; const collect = (l) => (l || []).forEach((o) => { if (!o) return; if (o.kind === 'select' && !o.entity) ids.push(o.id); collect(o.children); });
+      collect(cfg.objects); (cfg.views || []).forEach((v) => collect(v && v.objects));
+      if (ids.length !== 1) return;
+      const nid = ids[0];
+      const fix = (v) => {
+        if (typeof v === 'string') {
+          if (v.indexOf('/*dyn:') < 0) return v;
+          const m = /"kind":"sel","src":"[^"]*","oid":"([^"]*)"/.exec(v); if (!m || m[1] === nid || ids.includes(m[1])) return v;
+          return v.split('"oid":' + JSON.stringify(m[1])).join('"oid":' + JSON.stringify(nid)).split('{})[' + JSON.stringify(m[1]) + ']').join('{})[' + JSON.stringify(nid) + ']');
+        }
+        if (Array.isArray(v)) { for (let i = 0; i < v.length; i++) v[i] = fix(v[i]); return v; }
+        if (v && typeof v === 'object') { Object.keys(v).forEach((k) => { v[k] = fix(v[k]); }); return v; }
+        return v;
+      };
+      fix(cfg.objects); (cfg.views || []).forEach((vw) => { if (vw && vw.objects) fix(vw.objects); });
+    } catch (e) { /* best effort */ }
+  }
   function normalize(c) {
     const cfg = Object.assign({ type: 'custom:magic-cards' }, c || {});
     cfg.css = isObj(cfg.css) ? cfg.css : {};
@@ -451,6 +543,7 @@
         if (cfg.views.length < 2) delete cfg.views;
       }
     }
+    healDynSel(cfg);
     return cfg;
   }
 
@@ -554,7 +647,7 @@
     return best;
   }
   /* the configuration with the layout applied (a copy; c itself stays untouched) */
-  const LAY_SHARED = ['id', 'kind', 'name', 'entity', 'tap_action', 'hold_action', 'double_tap_action', 'lockrole', 'view', 'locked', 'hidden', 'popup', 'children'];
+  const LAY_SHARED = ['id', 'kind', 'name', 'tab', 'entity', 'tap_action', 'hold_action', 'double_tap_action', 'lockrole', 'view', 'locked', 'hidden', 'popup', 'children'];
   const layStrip = (o) => { const r = {}; Object.keys(o).forEach((k) => { if (!LAY_SHARED.includes(k)) r[k] = o[k]; }); return r; };
   function layApply(c, L) {
     if (!c || !isObj(L)) return c;
@@ -617,7 +710,7 @@
 
   /* "freezing" the other theme when the base is edited: the look of existing objects and of the card in the other theme stays, the structure is shared
    * (new / deleted / reordered objects and views) and the content keys (entity, actions, name…) */
-  const TH_SHARED_OBJ = ['id', 'kind', 'name', 'entity', 'tap_action', 'hold_action', 'double_tap_action', 'lockrole', 'view', 'locked', 'hidden', 'abs', 'popup'];
+  const TH_SHARED_OBJ = ['id', 'kind', 'name', 'tab', 'entity', 'tap_action', 'hold_action', 'double_tap_action', 'lockrole', 'view', 'locked', 'hidden', 'abs', 'popup'];
   const TH_KEEP_CARD = ['css', 'objects', 'views', 'theme_base', 'themes'];
   function thFreeze(oldM, newM, oldO) {
     const syncList = (nl, ol, oldl) => {
@@ -721,13 +814,22 @@
       o.switch = { thumbShadow: '0px 1px 4px 0px rgba(0, 0, 0, 0.4)' };
       Object.assign(o.css, { width: '64px', height: '34px' });
     }
+    if (kind === 'resolution') Object.assign(o.css, { width: '280px', height: '135px' }); /* a framed readout of the screen resolution – nothing to edit */
     if (kind === 'keypad') { /* numeric keypad with a display – passes the code to a service (e.g. Alarmo), an entity or an event */
       o.keypad = { placeholder: 'Enter PIN' };
       Object.assign(o.css, { width: '240px', height: '340px' });
     }
+    if (kind === 'ticker') { /* a line of texts with icons: Crawl (endless loop), Roll (one by one) or Activity (log of changes) */
+      o.ticker = { mode: 'crawl', items: [newTick(1, 'mdi:information-outline', 'First message'), newTick(2, 'mdi:weather-partly-cloudy', 'Second message')] };
+      Object.assign(o.css, { width: '360px', height: '36px', background: 'rgba(0, 0, 0, 0.55)', 'border-radius': '18px' });
+    }
     if (kind === 'camera') { /* camera image (camera.*), image.* or a URL with refresh */
       o.camera = {};
       Object.assign(o.css, { width: '320px', height: '180px', background: 'rgba(0, 0, 0, 1)', 'border-radius': '12px' });
+    }
+    if (kind === 'vacuum') { /* the robot, its path and the walls from the map data of a robot vacuum, over any picture – display only */
+      o.vac = {};
+      Object.assign(o.css, { width: '360px', height: '300px', background: 'rgba(30, 30, 46, 1)', 'border-radius': '12px' });
     }
     if (kind === 'graph') { /* history graph of a numeric entity – display only, cannot be clicked */
       o.graph = {};
@@ -737,19 +839,23 @@
       o.lyrics = {};
       Object.assign(o.css, { width: '280px', height: '160px', background: 'rgba(0, 0, 0, 0.35)', 'border-radius': '12px', color: 'rgba(255, 255, 255, 1)', 'font-size': '16px', 'font-weight': '600', 'text-align': 'center' });
     }
-    if (kind === 'group') { o.group = { dir: 'row', gap: '8px', align: 'center' }; delete o.css.width; delete o.css.height; } /* without dimensions = adapts to the content */
+    if (kind === 'media') { /* list of playlists / albums / tracks from Music Assistant and browse_media of a media_player; play / add to queue */
+      o.media = {};
+      Object.assign(o.css, { width: '320px', height: '300px', background: 'rgba(0, 0, 0, 0.35)', 'border-radius': '12px', color: 'rgba(255, 255, 255, 1)', 'font-size': '14px' });
+    }
+    if (kind === 'group') { o.group = { dir: 'row', gap: '8px', align: 'center' }; delete o.css.width; delete o.css.height; /* without dimensions = adapts to the content */
+      if (preset === 'tabs') { o.name = 'Tabs ' + n; o.group = { dir: 'tabs', gap: '8px' }; Object.assign(o.css, { width: '320px', height: '200px' }); } }
     if (kind === 'image') { o.src = ''; o.fit = 'cover'; Object.assign(o.css, { width: '100px', height: '100px' }); }
+    if (kind === 'shape') Object.assign(o.css, { width: '120px', height: '120px', color: 'rgba(66, 165, 245, 1)' }); /* a free shape drawn in the SVG editor (o.shp = { d, vw, vh }); the look is the color, gradient, stroke and shadow */
     return o;
   }
 
   function stubConfig(hass) {
-    const ids = Object.keys((hass && hass.states) || {});
-    const ent = ids.find((i) => i.startsWith('light.')) || ids[0];
     const cfg = {
-      type: 'custom:magic-cards', width: 300, height: 140,
+      type: 'custom:magic-cards', width: '100%', height: '100%',
       css: { background: 'rgba(30, 30, 46, 1)', 'border-radius': '20px' },
       objects: [
-        { id: 'box_1', name: 'Panel', kind: 'box', css: { left: '10px', top: '10px', width: '280px', height: '120px',
+        { id: 'box_1', name: 'Panel', kind: 'box', css: { left: '10px', top: '10px', right: '10px', bottom: '10px',
           background: 'linear-gradient(135deg, rgba(255, 193, 7, 1), rgba(255, 152, 0, 1), rgba(255, 112, 67, 1))', 'border-radius': '16px', 'box-shadow': '0px 6px 16px 0px rgba(0,0,0,0.35)' } },
         { id: 'icon_2', name: 'Icon', kind: 'icon', icon: 'mdi:lightbulb', css: { left: '28px', top: '30px', width: '56px', height: '56px',
           color: 'rgba(30, 30, 46, 1)', display: 'flex', 'align-items': 'center', 'justify-content': 'center' } },
@@ -757,7 +863,6 @@
           color: 'rgba(30, 30, 46, 1)', 'font-size': '22px', 'font-weight': '700', display: 'flex', 'align-items': 'center', 'justify-content': 'flex-start' } },
       ],
     };
-    if (ent) cfg.entity = ent;
     return cfg;
   }
 
@@ -771,11 +876,13 @@
   const gridOn = (cfg) => !!(cfg && isObj(cfg.grid) && Array.isArray(cfg.grid.areas) && !cfg.grid.off && cfg.grid.areas.some((r) => String(r).trim()));
   /* an embedded display-only card (graphs) lets clicks through to the card below it by default */
   const cardPass = (o) => o.passClick !== undefined ? !!o.passClick : /^custom:(mini-graph-card|apexcharts-card|mini-graph|history-graph|statistics-graph|sparkline)/.test(String((o.card && o.card.type) || ''));
-  const inheritsAct = (o) => !ACTION_KEYS.some((k) => o[k] && o[k].action) && o.ripple !== 'on';
-  const needsCard = (o) => o.kind === 'group' || o.kind !== 'card' && o.kind !== 'slider' && o.kind !== 'buttons' && o.kind !== 'select' && o.kind !== 'lyrics' && o.kind !== 'graph' && o.kind !== 'gauge' && o.kind !== 'camera' && o.kind !== 'pager' && o.kind !== 'switch' && o.kind !== 'keypad' && !!((o.children && o.children.length) || o.entity || hasAction(o) || o.ripple === 'on');
+  /* actions set in an object state (Tap / Double-tap / Hold in the "States" section) */
+  const stHasAct = (o) => Array.isArray(o.ostates) && o.ostates.some((x) => x && String(x.state || '').trim() !== '' && ACTION_KEYS.some((k) => x[k] && x[k].action));
+  const inheritsAct = (o) => !ACTION_KEYS.some((k) => o[k] && o[k].action) && o.ripple !== 'on' && !stHasAct(o);
+  const needsCard = (o) => o.kind === 'group' || o.kind !== 'card' && o.kind !== 'slider' && o.kind !== 'buttons' && o.kind !== 'select' && o.kind !== 'lyrics' && o.kind !== 'media' && o.kind !== 'graph' && o.kind !== 'gauge' && o.kind !== 'camera' && o.kind !== 'vacuum' && o.kind !== 'ticker' && o.kind !== 'pager' && o.kind !== 'switch' && o.kind !== 'keypad' && o.kind !== 'resolution' && !!((o.children && o.children.length) || o.entity || hasAction(o) || stHasAct(o) || o.ripple === 'on');
 
   /* ═════════════ select (custom:mcd2-select) ═════════════ */
-  const SEL_LEN = ['size', 'radius', 'itemH', 'itemPad', 'maxH', 'width'], SEL_STR = ['bg', 'color', 'family', 'weight', 'border', 'shadow', 'hover', 'selBg', 'selColor'];
+  const SEL_LEN = ['size', 'radius', 'itemH', 'itemPad', 'maxH', 'width'], SEL_STR = ['bg', 'color', 'family', 'weight', 'border', 'shadow', 'hover', 'selBg', 'selColor', 'align'];
   /* values of Select objects without an entity ("Select on this card") – remembered in the browser and can determine the entity of other objects */
   const SEL_STORE = (() => {
     if (window.__mcdSel) return window.__mcdSel;
@@ -783,15 +890,139 @@
     window.__mcdSel = m; return m;
   })();
   const selSet = (sid, v) => { SEL_STORE[sid] = v; try { localStorage.setItem('mcdsel:' + sid, v); } catch (e) { /* */ } window.dispatchEvent(new CustomEvent('mcd-sel-change', { detail: { sid, value: v } })); };
-  /* list of options of the Select object: [[value, name], …] */
-  const selPairs = (o) => {
-    const S = (o && o.select) || {}, lv = (ln) => { const m = /^([^=|]+?)\s*[=|]\s*(.+)$/.exec(ln); return m && !/:\/\//.test(m[1]) ? [m[1].trim(), m[2].trim()] : null; };
+
+  /* ═════════════ tabs: a group with the layout "Tabs" – the objects inside are pages, one is visible at a time ═════════════ */
+  const TAB_STORE = window.__mcdTab = window.__mcdTab || {}; /* group id → { id: page id, t: time of the last change } */
+  const TAB_REG = window.__mcdTabs = window.__mcdTabs || new Set(); /* the connected cards that have tabs */
+  const TAB_UNLOCK = window.__mcdTabUnlock = window.__mcdTabUnlock || {}; /* unlocked tab locks (until reload): 'group id/tab id' → { relock, secs, t } */
+  const TAB_FAIL = window.__mcdTabFail = window.__mcdTabFail || {}; /* wrong PIN counters of the tab locks */
+  const tabLoad = (oid) => { let v = TAB_STORE[oid]; if (!v) { let id = ''; try { id = localStorage.getItem('mcdtab:' + oid) || ''; } catch (e) { /* */ } v = TAB_STORE[oid] = { id, t: 0 }; } return v; };
+  /* the visible page: the entity (when set and it matches a tab) → the last choice (remembered in this browser) → the default → the first */
+  const tabCur = (T, hass) => {
+    const ids = T.ids || []; if (!ids.length) return '';
+    const st = tabLoad(T.oid);
+    if (T.entity && hass && hass.states && hass.states[T.entity] && Date.now() - st.t > 2500) {
+      const sv = String(hass.states[T.entity].state).toLowerCase();
+      const i = ids.findIndex((x, k) => String((T.values || [])[k] || (T.names || [])[k] || '').toLowerCase() === sv);
+      if (i >= 0) return ids[i];
+    }
+    return ids.includes(st.id) ? st.id : (T.def && ids.includes(T.def) ? T.def : ids[0]);
+  };
+  /* the active tab of every Tabs object for templates: window.__mcdTabCur[<group id>] = { id, name, value } (and ['__last'] = the one changed last) */
+  const tabPub = (T, id) => {
+    const k = (T.ids || []).indexOf(id); if (k < 0) return;
+    const m = window.__mcdTabCur = window.__mcdTabCur || {}, v = { id, name: String((T.names || [])[k] || ''), value: String((T.values || [])[k] || '') }, o = m[T.oid];
+    m[T.oid] = v; m.__last = v;
+    if (!o || o.id !== id) window.dispatchEvent(new CustomEvent('mcd-tab-pub', { detail: { oid: T.oid } }));
+  };
+  const tabSet = (T, id, hass, persist) => {
+    const st = tabLoad(T.oid); st.id = id; st.t = persist === false ? Date.now() + 36e5 : Date.now(); st.quiet = persist === false; /* the editor reveal switches without animation (frames are measured right away) */
+    if (persist !== false && !T.entity) { try { localStorage.setItem('mcdtab:' + T.oid, id); } catch (e) { /* */ } }
+    if (persist !== false && T.entity && hass) {
+      const k = (T.ids || []).indexOf(id), opt = (T.values || [])[k] || (T.names || [])[k], dom = String(T.entity).split('.')[0];
+      if (opt) { try { hass.callService(dom === 'select' ? 'select' : 'input_select', 'select_option', { option: opt }, { entity_id: T.entity }); } catch (e) { /* */ } }
+    }
+    tabPub(T, id);
+    window.dispatchEvent(new CustomEvent('mcd-tab-change', { detail: { oid: T.oid, id } }));
+  };
+  /* the "Switch tab" action: the Tabs object from the target field, otherwise the nearest one above the element, otherwise the first on the card */
+  const tabAct = (el, a) => {
+    let host = null;
+    if (a.target) { for (const c of TAB_REG) if (c.isConnected && c._c && c._c.mc_tabs && c._c.mc_tabs.oid === a.target) { host = c; break; } }
+    else {
+      let n = el, g = 0;
+      while (n && !host && g++ < 40) { if (n._c && n._c.mc_tabs) host = n; else { const r = n.getRootNode && n.getRootNode(); n = r && r.host; } }
+      if (!host) for (const c of TAB_REG) if (c.isConnected) { host = c; break; }
+    }
+    if (host) host._tabGo(a.tab || 'next', a.wrap !== false);
+  };
+  /* The "Show Camera live in…" action: the tapped camera is shown live in a Camera object marked as a live target (usually in a hidden tab).
+     The tabs around the target are switched to show it; a click anywhere (or Escape) stops the live view and returns to the original tabs. */
+  const LIVE = window.__mcdLive = window.__mcdLive || { cur: null };
+  const deepFindEl = (root, pred) => {
+    if (!root) return null;
+    for (const n of root.querySelectorAll('*')) { if (pred(n)) return n; if (n.shadowRoot) { const r = deepFindEl(n.shadowRoot, pred); if (r) return r; } }
+    return null;
+  };
+  /* the duration of the transition between two tabs (the same rules as in _tabAnim) */
+  const tabMs = (T, from, to) => {
+    const fi = T.ids.indexOf(from), ti0 = T.ids.indexOf(to), ti = T.leaves && T.leaves[fi] ? fi : ti0;
+    const A = (T.anims && T.anims[ti]) || T.anim || 'slide'; if (A === 'none') return 0;
+    const SIM = ['flipy', 'flipx'].includes(A), mt = T.mss && T.mss[ti];
+    return mt != null && mt !== '' ? Number(mt) : (T.ms !== undefined && !(T.anims && T.anims[ti]) ? Number(T.ms) : (SIM ? 500 : 300));
+  };
+  const liveStop = () => {
+    const L = LIVE.cur; if (!L) return; LIVE.cur = null;
+    try { document.removeEventListener('click', L.onClick, true); document.removeEventListener('keydown', L.onKey, true); ['pointerdown', 'pointermove', 'pointerup', 'pointercancel'].forEach((t) => document.removeEventListener(t, L.onPtr, true)); } catch (e) { /* */ }
+    clearTimeout(L.arm);
+    /* the live picture keeps playing until the tab transition has finished (otherwise the target would go black at the start of the animation) */
+    let wait = 0; L.tabs.forEach((t) => { if (t.id !== t.prev) wait = Math.max(wait, tabMs(t.T, t.id, t.prev)); });
+    const tg = L.target; setTimeout(() => { try { if (!(LIVE.cur && LIVE.cur.target === tg)) tg._liveRestore(); } catch (e) { /* */ } }, wait > 0 ? wait + 200 : 0);
+    L.tabs.slice().reverse().forEach((t) => { try { tabSet(t.T, t.prev, L.hass); if (!t.T.entity) localStorage.setItem('mcdtab:' + t.T.oid, t.prev); } catch (e) { /* */ } });
+  };
+  const liveAct = (el, a, hass) => {
+    liveStop();
+    const id = String(a && a.camera || ''); if (!id) return;
+    const src = deepFindEl(el.shadowRoot, (n) => n.localName === 'mcd2-camera' && n._c);
+    let top = el; { let g = 0; while (top && g++ < 40) { const r = top.getRootNode && top.getRootNode(); if (r && r.host) top = r.host; else break; } }
+    const target = deepFindEl(top && top.shadowRoot, (n) => n.localName === 'mcd2-camera' && n._c && n._c.liveTarget && n._c.oid === id);
+    if (!src || !target || typeof target._liveShow !== 'function') return;
+    /* the tabs around the target: each one shows the page that contains it (the previous page is remembered for the way back) */
+    const tabs = []; { let node = target, g = 0; while (node && g++ < 40) { const r = node.getRootNode && node.getRootNode(), host = r && r.host; if (!host) break; if (host._c && host._c.mc_tabs && host._f) { const T = host._c.mc_tabs, pid = Object.keys(host._f).find((k) => host._f[k].d && host._f[k].d.contains(node)); if (pid && T.ids.includes(pid)) tabs.push({ T, id: pid, prev: tabCur(T, hass) }); } node = host; } }
+    target._liveShow(src._c);
+    tabs.forEach((t) => { if (t.id !== t.prev) { tabSet(t.T, t.id, hass); if (!t.T.entity) { try { localStorage.setItem('mcdtab:' + t.T.oid, t.prev); } catch (e) { /* */ } } } });
+    const L = LIVE.cur = { target, tabs, hass };
+    /* a click or tap anywhere ends it (the click is swallowed); armed a moment later so the tap that opened it does not close it.
+       A drag (moving the zoomed picture, a pinch with two fingers) only swallows the click and keeps the live view. */
+    L.pts = new Map(); L.moved = false;
+    L.onPtr = (e) => {
+      if (e.type === 'pointerdown') { if (!L.pts.size) L.moved = false; L.pts.set(e.pointerId, { x: e.clientX, y: e.clientY }); if (L.pts.size > 1) L.moved = true; return; }
+      const p = L.pts.get(e.pointerId); if (!p) return;
+      if (Math.hypot(e.clientX - p.x, e.clientY - p.y) > 8) L.moved = true;
+      if (e.type !== 'pointermove') L.pts.delete(e.pointerId);
+    };
+    const zoomMoved = (e) => (e.composedPath ? e.composedPath() : []).some((n) => n && n.localName === 'mcd2-camera' && n._zMoved);
+    L.onClick = (e) => { e.stopPropagation(); e.preventDefault(); if (L.moved || zoomMoved(e)) { L.moved = false; return; } liveStop(); };
+    L.onKey = (e) => { if (e.key === 'Escape') { e.stopPropagation(); liveStop(); } };
+    L.arm = setTimeout(() => { if (LIVE.cur !== L) return; document.addEventListener('click', L.onClick, true); document.addEventListener('keydown', L.onKey, true); ['pointerdown', 'pointermove', 'pointerup', 'pointercancel'].forEach((t) => document.addEventListener(t, L.onPtr, true)); }, 450);
+  };
+  /* Automatic options of a Select object ("Automatically from Home Assistant"): entities picked by domain / area / label / device class.
+     A = { by: 'domain'|'area'|'label'|'class', value: 'a, b', hide: false = show unavailable, active: true = only on / playing…, sort: 'name'|'id'|'', label: 'name'|'id', def: 'first'|'none', empty: text, exclude: 'entity_id, name, domain.prefix_*, …' } */
+  const SEL_AUTO_DEF = { by: 'domain', value: 'media_player', sort: 'name', label: 'name', def: 'first' };
+  const SEL_ACTIVE = new Set(['on', 'playing', 'buffering', 'open', 'opening', 'home', 'heat', 'cool', 'heat_cool', 'auto', 'unlocked', 'active', 'detected', 'charging', 'running']);
+  const selAutoList = (A, hs) => {
+    const st = (hs && hs.states) || {}, vals = String((A && A.value) || '').split(',').map((x) => x.trim().toLowerCase()).filter(Boolean);
+    if (!vals.length) return [];
+    const by = A.by || 'domain', ents = (hs && hs.entities) || {}, devs = (hs && hs.devices) || {}, areas = (hs && hs.areas) || {}, labs = (hs && hs.labels) || {};
+    const slug = (x) => String(x || '').toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '');
+    const areaOf = (id) => { const e = ents[id]; if (!e) return ''; return e.area_id || (e.device_id && devs[e.device_id] ? devs[e.device_id].area_id : '') || ''; };
+    const hit = (id) => {
+      if (by === 'domain') return vals.includes(id.split('.')[0].toLowerCase());
+      if (by === 'class') return vals.includes(String((st[id].attributes || {}).device_class || '').toLowerCase());
+      if (by === 'area') { const a = areaOf(id); if (!a) return false; const an = areas[a] && areas[a].name ? areas[a].name : ''; return vals.includes(a.toLowerCase()) || (!!an && (vals.includes(an.toLowerCase()) || vals.includes(slug(an)))); }
+      if (by === 'label') { const e = ents[id], l = (e && Array.isArray(e.labels)) ? e.labels : []; return l.some((x) => { const n = labs[x] && labs[x].name ? labs[x].name : ''; return vals.includes(String(x).toLowerCase()) || (!!n && (vals.includes(n.toLowerCase()) || vals.includes(slug(n)))); }); }
+      return false;
+    };
+    let ids = Object.keys(st).filter((id) => hit(id));
+    if (A.hide !== false) ids = ids.filter((id) => st[id].state !== 'unavailable');
+    if (A.active) ids = ids.filter((id) => SEL_ACTIVE.has(String(st[id].state)));
+    /* excluded entities: entity ID, entity name or a pattern with * (e.g. media_player.tv_*), comma separated */
+    const ex = String(A.exclude || '').split(',').map((x) => x.trim().toLowerCase()).filter(Boolean).map((x) => (x.includes('*') ? new RegExp('^' + x.replace(/[.+?^${}()|[\]\\]/g, '\\$&').replace(/\*/g, '.*') + '$') : x));
+    if (ex.length) ids = ids.filter((id) => { const n = String((st[id].attributes || {}).friendly_name || '').toLowerCase(); return !ex.some((x) => (typeof x === 'string' ? x === id || x === n : x.test(id) || (n && x.test(n)))); });
+    const nm = (id) => (A.label === 'id' ? id : String((st[id].attributes || {}).friendly_name || id));
+    if (A.sort === 'id') ids.sort(); else if (A.sort !== '') ids.sort((a, b) => nm(a).localeCompare(nm(b), undefined, { sensitivity: 'base' }) || (a < b ? -1 : 1));
+    return ids.map((id) => [id, nm(id)]);
+  };
+  /* list of options of the Select object: [[value, name], …]; hs = hass (needed for the automatic list) */
+  const selPairs = (o, hs) => {
+    const S = (o && o.select) || {}; if (S.auto) return selAutoList(S.auto, hs);
+    const lv = (ln) => { const m = /^([^=|]+?)\s*[=|]\s*(.+)$/.exec(ln); return m && !/:\/\//.test(m[1]) ? [m[1].trim(), m[2].trim()] : null; };
     return String(S.options || '').split('\n').map((x) => x.trim()).filter(Boolean).map((ln) => { const p = lv(ln); return p ? [p[1], p[0]] : [ln, ln]; });
   };
   function selectCard(o, ent, cfg) {
     const S = o.select || {}, c = { type: 'custom:mcd2-select' };
     /* the inherited card entity is used only if it is an input_select / select / climate (HVAC mode); the card may have e.g. a media_player */
-    const e = o.entity || (ent && /^(input_select|select|climate)\./.test(dynEval(ent)) ? ent : ''); if (e) c.entity = e; else c.sid = o.id; /* without an entity: the selection is remembered in the browser */
+    const e = S.auto ? '' : o.entity || (ent && /^(input_select|select|climate)\./.test(dynEval(ent)) ? ent : ''); if (e) c.entity = e; else c.sid = o.id; if (o.id) c.oid = o.id; /* the value is published to templates as select.<id>.value; without an entity: the selection is remembered in the browser */
     if (S.dir && S.dir !== 'down') c.dir = S.dir;
     ['gap', 'pad', 'arrowSize'].forEach((k) => { if (S[k] !== undefined && S[k] !== '') c[k] = bareLen(S[k]); });
     ['ph', 'align', 'icon', 'arrowColor'].forEach((k) => { if (S[k] !== undefined && String(S[k]).trim() !== '') c[k] = String(S[k]); });
@@ -801,11 +1032,14 @@
     /* option row: "value" or "Name=value" (also "Name|value"); the name is shown, the value is sent to the service; the value may contain further "=" (URL) */
     const lv = (ln) => { const m = /^([^=|]+?)\s*[=|]\s*(.+)$/.exec(ln); return m && !/:\/\//.test(m[1]) ? [m[1].trim(), m[2].trim()] : null; };
     const opts = [], names = {};
-    String(S.options || '').split('\n').map((x) => x.trim()).filter(Boolean).forEach((ln) => { const p = lv(ln); if (p && p[0] && p[1]) { opts.push(p[1]); names[p[1]] = p[0]; } else opts.push(ln); });
+    String(S.auto ? '' : (S.options || '')).split('\n').map((x) => x.trim()).filter(Boolean).forEach((ln) => { const p = lv(ln); if (p && p[0] && p[1]) { opts.push(p[1]); names[p[1]] = p[0]; } else opts.push(ln); });
     /* bare names only (no "Name=value"): values are taken from the entity by order, the entered rows are only display names; if the entity has no options, they are used as values */
     if (opts.length) { if (Object.keys(names).length) c.options = opts; else c.labels = opts; }
-    String(S.names || '').split('\n').forEach((ln) => { const i = ln.indexOf('='); if (i > 0 && ln.slice(i + 1).trim() !== '') names[ln.slice(0, i).trim()] = ln.slice(i + 1).trim(); });
+    String(S.auto ? '' : (S.names || '')).split('\n').forEach((ln) => { const i = ln.indexOf('='); if (i > 0 && ln.slice(i + 1).trim() !== '') names[ln.slice(0, i).trim()] = ln.slice(i + 1).trim(); });
     if (Object.keys(names).length) c.names = names;
+    /* automatic options: the element builds the list from hass (the object then works as "Select on this card": c.sid, no entity) */
+    if (!S.auto && S.def === 'first') c.def = 'first'; /* manual list without an entity: the first option is selected until the user picks another */
+    if (S.auto) { const A = S.auto; c.auto = { by: A.by || 'domain', value: String(A.value || ''), hide: A.hide !== false, active: !!A.active, sort: A.sort === undefined ? 'name' : A.sort, label: A.label === 'id' ? 'id' : 'name', def: A.def === 'none' ? 'none' : 'first', empty: String(A.empty || ''), exclude: String(A.exclude || '') }; }
     const L = {}, SL = S.list || {};
     SEL_LEN.forEach((k) => { if (SL[k] !== undefined && SL[k] !== '') L[k] = bareLen(SL[k]); });
     SEL_STR.forEach((k) => { if (SL[k] !== undefined && String(SL[k]).trim() !== '') L[k] = String(SL[k]); });
@@ -823,7 +1057,7 @@
     const G = o.gauge || {}, c = { type: 'custom:mcd2-gauge' };
     const e = o.entity || ent; if (e) c.entity = e;
     const num = (v) => { const x = parseFloat(String(v == null ? '' : v).replace(',', '.')); return isNaN(x) ? undefined : x; };
-    ['min', 'max', 'start', 'end', 'width', 'needleW', 'needleLen', 'hub', 'vSize', 'vDy', 'gap', 'rad', 'needleDur', 'needleAmp', 'needleRun', 'needleLoop', 'needleBack', 'needleEase', 'needleBackEase'].forEach((k) => { const x = num(G[k]); if (x !== undefined) c[k] = x; });
+    ['min', 'max', 'start', 'end', 'width', 'needleW', 'needleLen', 'hub', 'vSize', 'vDy', 'gap', 'dia', 'needleDur', 'needleAmp', 'needleRun', 'needleLoop', 'needleBack', 'needleEase', 'needleBackEase'].forEach((k) => { const x = num(G[k]); if (x !== undefined) c[k] = x; });
     if (G.needleAnim === 'shake' || G.needleAnim === 'sweep') { c.needleAnim = G.needleAnim; ['needleEase', 'needleBackEase'].forEach((k) => { if (NEEDLE_EASE.some((x) => x[0] === G[k])) c[k] = G[k]; }); }
     if (Array.isArray(G.texts)) {
       const L = G.texts.filter((it) => it && typeof it === 'object').map((it) => { const r = {}; TX_STR.forEach((k) => { if (it[k] !== undefined && it[k] !== null && it[k] !== '') r[k] = String(it[k]); }); TX_NUM.forEach((k) => { const x = parseFloat(it[k]); if (!isNaN(x) && x) r[k] = x; }); return r; }).filter((r) => Object.keys(r).length);
@@ -918,10 +1152,19 @@ c.stWhen = sts.map((x) => String(x.state == null ? '' : x.state));
   function cameraCard(o, ent) {
     const C = o.camera || {}, c = { type: 'custom:mcd2-camera' };
     const e = o.entity || ent; if (e) c.entity = e;
+    if (o.camBase || o.id) c.oid = o.camBase || o.id; /* object ID: the live target is found by it */
+    if (C.liveTarget) c.liveTarget = true;
     ['url', 'fit', 'pos'].forEach((k) => { if (C[k] !== undefined && String(C[k]).trim() !== '') c[k] = String(C[k]); });
+    /* snapshot from go2rtc: a frame of the main stream instead of the small snapshot of Home Assistant */
+    if (C.source === 'go2rtc' && (!C.live || C.toggle) && String(C.go2rtc || '').trim() && String(C.stream || '').trim()) c.url = String(C.go2rtc).trim().replace(/\/+$/, '') + '/api/frame.jpeg?src=' + encodeURIComponent(String(C.stream).trim());
     const r = parseFloat(String(C.refresh == null ? '' : C.refresh).replace(',', '.')); if (!isNaN(r)) c.refresh = r;
     if (C.live) c.live = true;
+    if (C.toggle) { c.toggle = true; if (C.togglePos) c.togglePos = String(C.togglePos); }
     if (C.noIdle) c.noIdle = true;
+    if (C.zoom) { c.zoom = true; const zm = parseFloat(String(C.zoomMax == null ? '' : C.zoomMax).replace(',', '.')); if (zm > 1) c.zoomMax = zm; }
+    if (C.noLoad) c.noLoad = true;
+    if (String(C.loadText || '').trim()) c.loadText = String(C.loadText).trim();
+    { const bl = parseFloat(String(C.blur == null ? '' : C.blur).replace(',', '.')); if (bl > 0) c.blur = bl; }
     return c;
   }
 
@@ -938,6 +1181,17 @@ c.stWhen = sts.map((x) => String(x.state == null ? '' : x.state));
     return c;
   }
 
+  /* ═════════════ vacuum map (custom:mcd2-vacuum) ═════════════ */
+  function vacCard(o, ent) {
+    const V = o.vac || {}, c = { type: 'custom:mcd2-vacuum' };
+    const e = o.entity || ent; if (e) c.entity = e;
+    ['image', 'fit', 'pos', 'wallColor', 'floorColor', 'roomColor', 'activeColor', 'pathColor', 'robotIcon', 'robotColor', 'chargerIcon', 'chargerColor'].forEach((k) => { if (V[k] !== undefined && String(V[k]).trim() !== '') c[k] = String(V[k]).trim(); });
+    ['pathW', 'robotSize', 'chargerSize', 'robotRot', 'wallOp'].forEach((k) => { const x = parseFloat(String(V[k] == null ? '' : V[k]).replace(',', '.')); if (!isNaN(x)) c[k] = x; });
+    ['walls', 'floor', 'rooms', 'path', 'robot', 'charger'].forEach((k) => { if (V[k] !== undefined) c[k] = !!V[k]; });
+    if (isObj(V.al) && (Array.isArray(V.al.m) || +V.al.s > 0)) c.al = clone(V.al);
+    return c;
+  }
+
   /* ═════════════ text piesne (custom:mcd2-lyrics) ═════════════ */
   function lyricsCard(o, ent) {
     const S = o.lyrics || {}, c = { type: 'custom:mcd2-lyrics' };
@@ -950,11 +1204,136 @@ c.stWhen = sts.map((x) => String(x.state == null ? '' : x.state));
     return c;
   }
 
+  /* ═════════════ media browser (custom:mcd2-media) ═════════════ */
+  function mediaCard(o, ent) {
+    const S = o.media || {}, c = { type: 'custom:mcd2-media' };
+    const e = o.entity || ent; if (e) c.entity = e;
+    ['rowH', 'thumb', 'thumbR', 'gap', 'pad', 'tile', 'smallW', 'searchW'].forEach((k) => { if (S[k] !== undefined && S[k] !== '') c[k] = bareLen(S[k]); });
+    if (o.id) c.oid = o.id; /* the view chosen with the view button is remembered per object */
+    if (S.view === 'small' || S.view === 'large') c.view = S.view;
+    if (S.viewBtn === false) c.viewBtn = false;
+    ['tabs', 'start', 'entry', 'order', 'tap', 'btns', 'acc', 'rbg', 'hov', 'tbg', 'ph', 'ld', 'empty'].forEach((k) => { if (S[k] !== undefined && String(S[k]).trim() !== '') c[k] = String(S[k]).trim(); });
+    if (S.limit !== undefined && parseInt(S.limit, 10) > 0) c.limit = parseInt(S.limit, 10);
+    if (S.sub !== undefined && String(S.sub).trim() !== '' && !isNaN(parseFloat(S.sub))) c.sub = parseFloat(S.sub);
+    if (S.search === false) c.search = false;
+    if (S.tabsOff) c.tabsOff = true;
+    if (S.noThumb) c.noThumb = true;
+    return c;
+  }
+
+  /* ═════════════ ticker: Crawl / Roll / Activity (custom:mcd2-ticker) ═════════════ */
+  const TK_CSS = ['color', 'font-size', 'font-family', 'font-weight', 'font-style', 'letter-spacing', 'text-transform', 'text-decoration'];
+  function newTick(n, icon, text) {
+    return { id: 'i' + n, icon: icon || 'mdi:information-outline', text: text || 'Text ' + n, icon_color: 'rgba(255, 255, 255, 0.9)', css: { color: 'rgba(255, 255, 255, 0.95)', 'font-size': '14px' } };
+  }
+  /* "show only when …": a condition of an item as a template (the result '1' = shown); without an entity the item is always shown */
+  function tkCond(b, e) {
+    const q = b.cond; if (!q || !q.op) return '';
+    if (q.op === 'combo') { /* a combination of several entities: all / any of the conditions hold */
+      const cs = (Array.isArray(q.conds) ? q.conds : []).filter((x) => x && String(x.e || '').trim()).map((x) => `c(states[${JSON.stringify(String(x.e).trim())}]?.state, ${JSON.stringify(x.op || 'eq')}, ${JSON.stringify(x.v == null ? '' : String(x.v))})`); if (!cs.length) return '';
+      return deepTpl("[[[ const c = (v, op, a) => { v = String(v ?? '').trim().toLowerCase(); const L = String(a ?? '').split(',').map((x) => x.trim().toLowerCase()), n = parseFloat(v.replace(',', '.')), m = parseFloat(L[0].replace(',', '.')); if (op === 'ne') return !L.includes(v); if (op === 'gt') return n > m; if (op === 'lt') return n < m; return L.includes(v); }; return (" + cs.join(q.join === 'or' ? ' || ' : ' && ') + ") ? '1' : ''; ]]]");
+    }
+    const ent = String(q.entity || b.entity || e || '').trim(); if (!ent) return '';
+    const js = `const s = states[${JSON.stringify(ent)}]; if (!s) return ''; let v = ${q.attr ? `s.attributes[${JSON.stringify(String(q.attr))}]` : 's.state'}; v = v == null ? '' : String(v); const t = ${JSON.stringify(String(q.val == null ? '' : q.val))}, a = parseFloat(v), b = parseFloat(t), l = v.toLowerCase(), u = t.toLowerCase(); let ok = false; switch (${JSON.stringify(q.op)}) { case 'eq': ok = l === u; break; case 'ne': ok = l !== u; break; case 'has': ok = l.indexOf(u) >= 0; break; case 'gt': ok = a > b; break; case 'lt': ok = a < b; break; case 'empty': ok = v === ''; break; case 'notempty': ok = v !== ''; break; case 'avail': ok = v !== '' && l !== 'unavailable' && l !== 'unknown'; break; case 'unavail': ok = l === 'unavailable' || l === 'unknown'; break; } return ok ? '1' : '';`;
+    return deepTpl('[[[ ' + js + ' ]]]');
+  }
+  function tickerCard(o, ent) {
+    const B = o.ticker || {}, e = o.entity || ent, c = { type: 'custom:mcd2-ticker' };
+    if (e) c.entity = e;
+    c.oid = o.id; /* the log / movement is kept per object (button-card creates the element again when a text changes) */
+    c.mode = ['crawl', 'roll', 'activity'].includes(B.mode) ? B.mode : 'crawl';
+    const num = (k, d) => { const x = parseFloat(String(B[k] == null ? '' : B[k]).replace(',', '.')); return isNaN(x) ? d : x; };
+    c.speed = num('speed', 60); c.hold = num('hold', 3); c.trans = num('trans', 0.5); c.max = Math.max(1, Math.round(num('max', 10)));
+    if (B.gap) c.gap = bareLen(B.gap);
+    if (B.dir === 'rtl') c.dir = 'rtl';
+    if (B.pause) c.pause = true;
+    if (B.fade) c.fade = num('fade', 24);
+    if (['roll', 'crawl', 'list'].includes(B.display)) c.display = B.display;
+    if (B.time) {
+      c.time = true;
+      const T = B.tmSt || {}; if (['left', 'above', 'below'].includes(T.pos)) c.tmPos = T.pos; if (['start', 'end'].includes(T.align)) c.tmAl = T.align;
+      const tcss = T.css || {}, tst = cssList(Object.assign({}, ...TK_CSS.map((k) => ({ [k]: tcss[k] })))); if (tst) c.tmStyle = tst; if (T.gap) c.tmGap = bareLen(T.gap);
+    }
+    if (B.seed === false) c.seed = false;
+    if (B.newLast) c.newLast = true;
+    if (B.justify) c.justify = B.justify;
+    if (B.pad) c.pad = bareLen(B.pad);
+    if (String(B.empty || '').trim()) c.empty = String(B.empty);
+    c.items = (Array.isArray(B.items) ? B.items : []).map((b) => {
+      const x = {}, css = b.css || {};
+      if (b.icon) x.icon = b.icon;
+      if (b.text) x.name = /^\s*\[\[\[/.test(String(b.text)) ? deepTpl(String(b.text)) : b.text;
+      if (b.entity) x.entity = b.entity;
+      const sh = tkCond(b, e); if (sh) x.show = sh;
+      if (b.hideEmpty && b.text) x.he = true;
+      { const mc = parseFloat(String(b.minChg == null ? '' : b.minChg).replace(',', '.')); if (mc > 0) x.minChg = mc; }
+      if (b.trend) {
+        const T = b.trendSt || {}, D = { up: ['mdi:arrow-up', '#4caf50'], down: ['mdi:arrow-down', '#f44336'], same: ['', ''] };
+        x.tr = { sz: T.size || '' }; ['up', 'down', 'same'].forEach((d) => { const ic = T[d + 'Icon'] === undefined ? D[d][0] : T[d + 'Icon']; if (ic) x.tr[d] = { i: ic, c: T[d + 'Color'] || D[d][1] }; });
+        const th = parseFloat(String(T.thr == null ? '' : T.thr).replace(',', '.')); x.tr.thr = th > 0 ? th : (x.minChg || 0);
+      }
+      if (b.icon_color) x.icon_color = b.icon_color;
+      if (b.icon_size) x.icon_size = bareLen(b.icon_size);
+      ACTION_KEYS.forEach((k) => { if (b[k] && b[k].action) x[k] = withTarget(b[k], b.entity || e); });
+      const st = cssList(Object.assign({}, ...TK_CSS.map((k) => ({ [k]: css[k] })))); if (st) x.style = st;
+      return x;
+    });
+    return c;
+  }
   /* ═════════════ button row (custom:mcd2-buttons) ═════════════ */
   const BT_TXT = ['font-size', 'font-family', 'font-weight', 'font-style', 'letter-spacing', 'text-transform', 'text-decoration'];
   const BT_KEYS = ['margin-top', 'margin-right', 'margin-bottom', 'margin-left', 'background', 'border', 'border-radius', 'border-width', 'border-style', 'border-color', 'box-shadow', 'width', 'height'];
+  /* object state of a button row: B = the base settings with the changes of the state; the buttons are matched by id (a state stores only what it changes in a button, null = cancelled) */
+  function btMerge(base, ov) {
+    const r = Object.assign({}, base);
+    Object.keys(ov || {}).forEach((k) => {
+      if (k === 'items') return;
+      if (ov[k] === null) delete r[k]; else r[k] = ov[k];
+    });
+    if (Array.isArray(ov && ov.items)) {
+      r.items = (Array.isArray(base.items) ? base.items : []).map((b) => {
+        const p = ov.items.find((x) => x && x.id === b.id); if (!p) return b;
+        const n = Object.assign({}, b);
+        Object.keys(p).forEach((k) => {
+          if (k === 'id') return;
+          if (k === 'css' && isObj(p.css)) { n.css = Object.assign({}, b.css); Object.keys(p.css).forEach((q) => { if (p.css[q] === null) delete n.css[q]; else n.css[q] = p.css[q]; }); } else if (p[k] === null) delete n[k]; else n[k] = p[k];
+        });
+        return n;
+      });
+    }
+    return r;
+  }
+  /* the full list of buttons (as edited in a state) → only the changes against the base buttons, matched by id */
+  function btPartial(baseItems, items) {
+    const out = [];
+    (items || []).forEach((it) => {
+      const bi = (baseItems || []).find((x) => x.id === it.id) || {}, p = {};
+      new Set([...Object.keys(bi), ...Object.keys(it)]).forEach((k) => {
+        if (k === 'id') return;
+        if (k === 'css') {
+          const cp = {}; new Set([...Object.keys(bi.css || {}), ...Object.keys(it.css || {})]).forEach((q) => { const a = (it.css || {})[q], b = (bi.css || {})[q]; if (JSON.stringify(a) !== JSON.stringify(b)) cp[q] = a === undefined ? null : a; });
+          if (Object.keys(cp).length) p.css = cp; return;
+        }
+        if (JSON.stringify(it[k]) !== JSON.stringify(bi[k])) p[k] = it[k] === undefined ? null : it[k];
+      });
+      if (Object.keys(p).length) out.push(Object.assign({ id: it.id }, p));
+    });
+    return out;
+  }
   function buttonsCard(o, ent) {
-    const B = o.buttons || {}, items = Array.isArray(B.items) ? B.items : [];
+    const c = buttonsCfg(o, ent, o.buttons || {});
+    const sts = objStates(o).filter((x) => x.buttons && Object.keys(x.buttons).length);
+    if (sts.length) {
+      c.states = sts.map((x) => slDiff(c, buttonsCfg(o, ent, btMerge(o.buttons || {}, x.buttons))));
+      /* like the switch: simple conditions (on, off…) are decided directly in the element, the template is only for @hover / templates */
+      const cx = (ostEid && ostEid !== c.entity) || sts.some((x) => { const t = String(x.state == null ? '' : x.state).trim(); return !t || t === '@hover' || t.slice(0, 3) === '[[['; });
+      if (cx) c.stActive = deepTpl(`[[[ ${ostHead(ostEid)}${stateJs(sts.map((x) => ({ state: x.state })))}const ix = []; S.forEach((x, i) => { if (m(x.state)) ix.push(i); }); return ix.join(','); ]]]`);
+      c.stWhen = sts.map((x) => String(x.state == null ? '' : x.state));
+    }
+    return c;
+  }
+  function buttonsCfg(o, ent, B) {
+    const items = Array.isArray(B.items) ? B.items : [];
     const c = { type: 'custom:mcd2-buttons' };
     const e = o.entity || ent; if (e) c.entity = e;
     if (B.vertical) c.vertical = true;
@@ -967,7 +1346,7 @@ c.stWhen = sts.map((x) => String(x.state == null ? '' : x.state));
     c.buttons = items.map((b) => {
       const x = {}, css = b.css || {};
       if (b.icon) x.icon = b.icon;
-      if (b.text) x.name = b.text;
+      if (b.text) x.name = /^\s*\[\[\[/.test(String(b.text)) ? deepTpl(String(b.text)) : b.text; /* a template [[[ … ]]] is evaluated by the parent card (the button shows its result) */
       if (b.entity) x.entity = b.entity;
       if (b.pass) x.pass = true;
       ACTION_KEYS.forEach((k) => { if (b[k] && b[k].action) x[k] = withTarget(b[k], b.entity || e); });
@@ -1141,14 +1520,17 @@ c.stWhen = sts.map((x) => String(x.state == null ? '' : x.state));
       ARC_NUM.forEach((k) => { const x = parseFloat(s[k]); if (!isNaN(x)) c[k] = x; });
       if (s.arcCap === 'butt') c.arcCap = 'butt';
       if (s.progCap === 'butt' || s.progCap === 'round') c.progCap = s.progCap;
-      if (s.thumbPos === 'center' || s.thumbPos === 'start') c.thumbPos = s.thumbPos;
+      if (s.cd) c.thumbPos = 'start'; /* countdown: the thumb is always at the start of the rounding */
+      else if (s.thumbPos === 'center' || s.thumbPos === 'start') c.thumbPos = s.thumbPos;
       if (s.centerValue) c.centerValue = true;
     } else if (s.vertical) c.vertical = true;
     if (s.unit !== undefined && s.unit !== null) c.unit = String(s.unit);
     if (Array.isArray(s.texts)) {
+      /* a template in the text is evaluated by the parent card (with ITS entity) – it is bound to the entity of the slider (own or inherited from the group), so "entity" means the slider's entity */
+      const se = ostEntity(o, ent), bindEnt = (t) => { const m = /^\s*\[\[\[([\s\S]*)\]\]\]\s*$/.exec(t); if (!m || !se) return t; let b = m[1].trim(); if (!/\breturn\b/.test(b)) b = 'return (' + b + ');'; return '[[[ var entity = states[' + JSON.stringify(se) + ']; ' + b + ' ]]]'; };
       const L = s.texts.filter((it) => it && typeof it === 'object').map((it) => {
         const r = {};
-        TX_STR.forEach((k) => { if (it[k] !== undefined && it[k] !== null && it[k] !== '') r[k] = String(it[k]); });
+        TX_STR.forEach((k) => { if (it[k] !== undefined && it[k] !== null && it[k] !== '') r[k] = k === 'text' ? bindEnt(String(it[k])) : String(it[k]); });
         TX_NUM.forEach((k) => { const x = parseFloat(it[k]); if (!isNaN(x) && x) r[k] = x; });
         return r;
       }).filter((r) => Object.keys(r).length);
@@ -1183,11 +1565,13 @@ c.stWhen = sts.map((x) => String(x.state == null ? '' : x.state));
       if (!list.length) return base;
       return deepTpl(`[[[ ${ostHead(ostEid)}${stateJs(list)}return c.${k} || ${jsLit(base || '')}; ]]]`);
     };
+    /* ends of a straight slider: rounded (pill) / square, independently for the track and the fill; empty = by "Rounding" */
+    const CAPR = { round: '999px', butt: '0px' }, RT = !c.shape || c.shape !== 'arc' ? (CAPR[s.capTrack] !== undefined ? CAPR[s.capTrack] : R) : R, RP = !c.shape || c.shape !== 'arc' ? CAPR[s.capProg] : undefined;
     const sty = {
-      card: cssList({ width: '100%', height: '100%', background: 'none', 'box-shadow': 'none', border: 'none', 'border-radius': R }),
-      container: cssList({ 'border-radius': R }),
-      track: cssList({ background: ct ? '' : tpl('track', s.track), 'border-radius': R }),
-      progress: cssList({ background: ct ? '' : tpl('progress', s.progress) }),
+      card: cssList({ width: '100%', height: '100%', background: 'none', 'box-shadow': 'none', border: 'none', 'border-radius': RT }),
+      container: cssList({ 'border-radius': RT }),
+      track: cssList({ background: ct ? '' : tpl('track', s.track), 'border-radius': RT }),
+      progress: cssList({ background: ct ? '' : tpl('progress', s.progress), 'border-radius': RP }),
       thumb: cssList({ background: tpl('thumb', s.thumb) }),
     };
     if (s.shadow !== undefined && String(s.shadow).trim() !== '') c.shadow = String(s.shadow).trim(); /* shadow following the actual slider shape (drop-shadow), not the object rectangle */
@@ -1285,8 +1669,9 @@ c.stWhen = sts.map((x) => String(x.state == null ? '' : x.state));
   /* templates in the configuration of a nested card are evaluated by button-card already at the parent (with its entity) – so we wrap them so that the nested card evaluates them */
   let nestDepth = 0;
   const wrapTpl = (t) => `[[[ return ${encTpl(JSON.stringify(t))}; ]]]`;
-  const unwrapTpl = (t) => { const m = /^\s*\[\[\[ return ("(?:[^"\\]|\\.)*"); \]\]\]\s*$/.exec(String(t || '')); if (!m) return t; try { return JSON.parse(m[1]); } catch (e) { return t; } };
-  const deepTpl = (t) => (nestDepth > 0 ? wrapTpl(t) : t);
+  const unwrapTpl1 = (t) => { const m = /^\s*\[\[\[ return ("(?:[^"\\]|\\.)*"); \]\]\]\s*$/.exec(String(t || '')); if (!m) return t; try { return JSON.parse(m[1]); } catch (e) { return t; } };
+  const unwrapTpl = (t) => { for (let i = 0; i < 8; i++) { const u = unwrapTpl1(t); if (u === t) break; t = u; } return t; };
+  const deepTpl = (t) => { for (let i = 0; i < nestDepth; i++) t = wrapTpl(t); return t; }; /* one layer per nesting level: every parent card evaluates the nested configuration once (a group in a group / a page of Tabs needs two or more) */
   function iconStatesContent(o, size) {
     const list = iconStates(o);
     const used = {}; [o.anim, ...list.map((x) => x.anim)].forEach((k) => { if (ANIMS[k]) used[k] = ANIMS[k]; });
@@ -1307,7 +1692,7 @@ c.stWhen = sts.map((x) => String(x.state == null ? '' : x.state));
 
   /* ───── custom states of the other objects (rectangle, text, image, embedded card) ─────
      state = { state, css:{…changed properties…}, text, src, fit, textRot } – only the difference from the base is stored */
-  const OST_KINDS = ['box', 'circle', 'text', 'image', 'card', 'icon', 'buttons', 'slider', 'group', 'select', 'lyrics', 'graph', 'gauge', 'camera', 'switch', 'keypad'];
+  const OST_KINDS = ['box', 'circle', 'text', 'image', 'card', 'icon', 'buttons', 'slider', 'group', 'select', 'lyrics', 'graph', 'gauge', 'camera', 'ticker', 'switch', 'keypad', 'shape'];
   const OST_LEG = { bg: 'background', color: 'color', opacity: 'opacity', shadow: 'box-shadow', tshadow: 'text-shadow' };
   const OST_CONTENT = ['text', 'src', 'fit', 'textRot', 'icon', 'icon_size', 'icon_shadow', 'icon_stroke', 'anim', 'anim_dur', 'anim_when'];
   const ostSet = (x, k) => x[k] !== undefined && String(x[k]).trim() !== '';
@@ -1331,7 +1716,7 @@ c.stWhen = sts.map((x) => String(x.state == null ? '' : x.state));
 
   /* image: the height is derived from the width by the real aspect ratio (unless a manual height is on) */
   function imgAutoH(o) {
-    if (o.kind !== 'image' || o.manualH || !(o.ratio > 0)) return false;
+    if (o.kind !== 'image' || o.manualH || !(o.ratio > 0) || (o.css && o.css['aspect-ratio'])) return false;
     const w = parseFloat(o.css.width);
     if (!/^\s*[\d.]+(px)?\s*$/.test(String(o.css.width || '')) || !(w > 0)) return false;
     const nh = Math.max(1, Math.round(w * o.ratio)) + 'px';
@@ -1356,10 +1741,9 @@ c.stWhen = sts.map((x) => String(x.state == null ? '' : x.state));
     return `[[[ ${ostHead(ostEid)}${stateJs(list)}let ix = -1; S.forEach((x, i) => { if (m(x.state)) ix = i; }); const V = [${vs.map(code).join(', ')}]; return ix >= 0 ? V[ix] : ${code(b0)}; ]]]`;
   }
 
-  function contentHtmlBase(o) {
-    if (o.kind === 'icon') {
-      const size = (o.icon_size && bareLen(o.icon_size)) || Math.min(num(o.css.width, 24), num(o.css.height, 24)) + 'px';
-      /* icon shadow: list "[inset] x y blur color"; the outer one is drawn with the drop-shadow filter (follows the icon shape, not the box), the inner (inset) with an SVG filter */
+  /* drop-shadow / inner shadow (SVG filter) and the outer border of the content of an icon or a shape: returns the filter CSS and the SVG definitions */
+  function fxCss(o) {
+      /* shadow: list "[inset] x y blur color"; the outer one is drawn with the drop-shadow filter (follows the icon shape, not the box), the inner (inset) with an SVG filter */
       const shl = splitTop(String(o.icon_shadow || '').replace(/["<>;{}]/g, '').trim()).map((x) => x.trim()).filter(Boolean);
       const ISH = /^(inset\s+)?(-?[\d.]+)(?:px)?\s+(-?[\d.]+)(?:px)?\s+([\d.]+)(?:px)?\s+(?:(-?[\d.]+)(?:px)?\s+)?(.+)$/i;
       const fl = [], defs = [];
@@ -1389,6 +1773,13 @@ c.stWhen = sts.map((x) => String(x.state == null ? '' : x.state));
         } }
       const shd = fl.length ? ';filter:' + fl.join(' ') : '';
       const sdefs = defs.length ? `<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>${defs.join('')}</defs></svg>` : '';
+    return { shd, sdefs };
+  }
+
+  function contentHtmlBase(o) {
+    if (o.kind === 'icon') {
+      const size = (o.icon_size && bareLen(o.icon_size)) || Math.min(num(o.css.width, 24), num(o.css.height, 24)) + 'px';
+      const { shd, sdefs } = fxCss(o);
       const base = (extra) => `${sdefs}<ha-icon icon="${o.icon || 'mdi:help'}" style="--mdc-icon-size:${size};display:flex${shd}${extra || ''}"></ha-icon>`;
       const A = ANIMS[o.anim];
       if (!A) return base('');
@@ -1398,14 +1789,57 @@ c.stWhen = sts.map((x) => String(x.state == null ? '' : x.state));
       if (o.anim_when === 'active') return deepTpl(`[[[ const off = ${JSON.stringify(ANIM_OFF)}; return (entity && !off.includes(String(entity.state))) ? ${JSON.stringify(withAnim)} : ${JSON.stringify(base(''))}; ]]]`);
       return withAnim;
     }
+    if (o.kind === 'shape') {
+      const S = isObj(o.shp) ? o.shp : {};
+      if (!S.d) return IN_EDITOR ? '<div style="width:100%;height:100%;box-sizing:border-box;border:1px dashed rgba(255,255,255,.6);display:flex;align-items:center;justify-content:center;font:11px sans-serif;color:rgba(255,255,255,.75);text-shadow:0 0 3px rgba(0,0,0,.6)">Shape</div>' : '';
+      const { shd, sdefs } = fxCss(o), vw = +S.vw > 0 ? +S.vw : 100, vh = +S.vh > 0 ? +S.vh : 100, cl = (v) => String(v == null ? '' : v).replace(/["'<>;{}\\]/g, '').trim();
+      let fill = 'currentColor', defs = '';
+      const g = isObj(S.grad) ? S.grad : null;
+      if (g && cl(g.c1) && cl(g.c2)) {
+        let hs = 0; const key = (o.id || '') + '|' + cl(g.c1) + cl(g.c2) + cl(g.c3) + cl(g.a); for (let k = 0; k < key.length; k++) hs = (hs * 31 + key.charCodeAt(k)) | 0;
+        const gid = 'mcdg' + (hs >>> 0).toString(36), cs = [cl(g.c1), cl(g.c3), cl(g.c2)].filter(Boolean), ang = isNaN(parseFloat(g.a)) ? 90 : parseFloat(g.a);
+        defs = `<defs><linearGradient id="${gid}" x1="0" y1="0" x2="1" y2="0" gradientTransform="rotate(${ang} .5 .5)">${cs.map((c, i) => `<stop offset="${cs.length > 1 ? Math.round(i / (cs.length - 1) * 100) : 0}%" stop-color="${c}"/>`).join('')}</linearGradient></defs>`;
+        fill = `url(#${gid})`;
+      }
+      const sk = cl(S.sc), sw = parseFloat(S.sw) > 0 ? parseFloat(S.sw) : 0;
+      const stroke = sk && sw ? ` stroke="${sk}" stroke-width="${sw}" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke"` : '';
+      const base = (extra) => `${sdefs}<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${vw} ${vh}" preserveAspectRatio="${S.keep ? 'xMidYMid meet' : 'none'}" style="display:block;width:100%;height:100%;overflow:visible${shd}${extra || ''}">${defs}<path d="${String(S.d).replace(/["<>]/g, '')}" fill="${fill}" fill-rule="${S.eo === false ? 'nonzero' : 'evenodd'}"${stroke}/></svg>`;
+      const A = ANIMS[o.anim];
+      if (!A) return base('');
+      const dur = o.anim_dur !== undefined && o.anim_dur !== '' && +o.anim_dur > 0 ? +o.anim_dur : A.dur;
+      const withAnim = `<style>@keyframes bcd-${o.anim}{${A.kf}}</style>` + base(`;animation:bcd-${o.anim} ${dur}s ${A.ease} infinite;transform-origin:${A.origin || 'center'}`);
+      if (o.anim_when === 'active') return deepTpl(`[[[ const off = ${JSON.stringify(ANIM_OFF)}; return (entity && !off.includes(String(entity.state))) ? ${JSON.stringify(withAnim)} : ${JSON.stringify(base(''))}; ]]]`);
+      return withAnim;
+    }
     if (o.kind === 'image') {
-      const im = `width:100%;height:100%;object-fit:${o.fit || 'cover'};display:block`;
-      /* the URL may also be a template [[[ … ]]] (e.g. the entity_picture attribute of a player): the address is returned and the <img> is built from it */
+      const zm = parseFloat(o.zoom), bx = parseFloat(o.ix), by = parseFloat(o.iy), hasXY = !isNaN(bx) || !isNaN(by);
+      const px_ = isNaN(bx) ? 50 : bx, py_ = isNaN(by) ? 50 : by, iop = o.iopacity != null && o.iopacity !== '' ? Math.min(100, Math.max(0, parseFloat(o.iopacity))) : 100;
+      /* size / offset like the card background image: the image is placed by its own point (x %, y %) onto the same point of the object */
+      const geo = zm > 0 ? `position:absolute;width:${zm}%;height:auto;left:${px_}%;top:${py_}%;transform:translate(-${px_}%,-${py_}%)` : `width:100%;height:100%;object-fit:${o.fit || 'cover'};object-position:${hasXY ? px_ + '% ' + py_ + '%' : (o.pos || 'center')}`;
+      /* Filters section: color filters (hue, saturation, brightness, contrast, invert, sepia) and recoloring (mask = a shape filled with one color; shadow = a silhouette made by drop-shadow, keeps SVG animations) */
+      const fnum = (k) => (o[k] != null && o[k] !== '' && !isNaN(+o[k]) ? +o[k] : null);
+      const fl = []; if (+o.blur > 0) fl.push(`blur(${+o.blur}px)`);
+      const fh = fnum('fhue'), fs = fnum('fsat'), fb = fnum('fbri'), fc = fnum('fcon'), fi = fnum('finv'), fz = fnum('fsep');
+      if (fh) fl.push(`hue-rotate(${fh}deg)`); if (fs != null && fs !== 100) fl.push(`saturate(${fs}%)`); if (fb != null && fb !== 100) fl.push(`brightness(${fb}%)`);
+      if (fc != null && fc !== 100) fl.push(`contrast(${fc}%)`); if (fi) fl.push(`invert(${fi}%)`); if (fz) fl.push(`sepia(${fz}%)`);
+      const rc = o.frc === 'mask' || o.frc === 'shadow' ? o.frc : '', col = String(o.frcc || '').replace(/["';<>{}\\]/g, '').trim() || 'currentColor';
+      const opS = iop < 100 ? ';opacity:' + iop / 100 : '';
+      let html;
+      if (rc === 'mask') {
+        const msz = zm > 0 ? `${zm}% auto` : ({ cover: 'cover', contain: 'contain', fill: '100% 100%', none: 'auto' }[o.fit || 'cover'] || 'cover'), mpos = (zm > 0 || hasXY) ? `${px_}% ${py_}%` : String(o.pos || 'center').replace(/[^a-z0-9% .-]/gi, '');
+        html = (U) => `<div style="width:100%;height:100%;background:${col};-webkit-mask:url(&quot;${U}&quot;) ${mpos}/${msz} no-repeat;mask:url(&quot;${U}&quot;) ${mpos}/${msz} no-repeat${opS}${fl.length ? ';filter:' + fl.join(' ') : ''}"></div>`;
+      } else {
+        const g2 = rc === 'shadow' ? (zm > 0 ? geo.replace(`left:${px_}%`, `left:calc(${px_}% - 1000px)`) : `position:relative;left:-1000px;${geo}`) : geo;
+        const f2 = rc === 'shadow' ? fl.concat([`drop-shadow(1000px 0 0 ${col})`]) : fl;
+        const im = `${g2};display:block${opS}${f2.length ? ';filter:' + f2.join(' ') : ''}`;
+        html = (U) => `<img src="${U}" style="${im}">`;
+      }
+      /* the URL may also be a template [[[ … ]]] (e.g. the entity_picture attribute of a player): the address is returned and the element is built from it */
       if (/^\s*\[\[\[/.test(o.src || '')) {
         const inner = String(o.src).replace(/^\s*\[\[\[/, '').replace(/\]\]\]\s*$/, '');
-        return deepTpl(`[[[ const __u = (() => { ${inner} })(); return __u ? '<img src="' + __u + '" style="${im}">' : ''; ]]]`);
+        return deepTpl(`[[[ const __u = (() => { ${inner} })(); return __u ? '${html("' + __u + '")}' : ''; ]]]`);
       }
-      return o.src ? `<img src="${o.src}" style="${im}">` : '';
+      return o.src ? html(rc === 'mask' ? String(o.src).replace(/"/g, '%22').replace(/'/g, '%27') : o.src) : '';
     }
     const t = o.text == null ? '' : String(o.text);
     /* template in the text of a nested object: the parent card would evaluate it with its own entity – it is passed on unevaluated (deepTpl) */
@@ -1538,7 +1972,18 @@ c.stWhen = sts.map((x) => String(x.state == null ? '' : x.state));
     { const sg = sid && c.states && c.states[sid] && c.states[sid].grid;
       if (isObj(sg)) { if (sg.off) c.grid = Object.assign({}, c.grid || {}, { off: true }); else if (Array.isArray(sg.areas)) { const ng = Object.assign({}, c.grid || {}, clone(sg)); delete ng.off; c.grid = ng; } } }
     { const so = sid && c.states && c.states[sid]; if (so) ['ripple', 'ripple_color', 'bg_image'].forEach((k) => { if (so[k] !== undefined) c[k] = clone(so[k]); }); }
-    walk(c.objects, (o) => { if (sid) apply(o, o.states && o.states[sid]); delete o.states; });
+    /* an object in a card state can override any of its settings (the same shape as an entity state of the object): the sections of the kind are merged key by key, null removes a key, the embedded card / mask are replaced */
+    const REPL = ['card', 'mask', 'thSpec', 'anim'];
+    const applyAll = (o, ov) => {
+      apply(o, ov); if (!ov) return;
+      Object.keys(ov).forEach((k) => {
+        if (k === 'css' || k === 'id' || k === 'kind' || k === 'children' || k === 'states' || k === 'state' || CONTENT_KEYS.includes(k)) return;
+        const v = ov[k]; if (v === undefined || (isObj(v) && !Object.keys(v).length)) return;
+        if (v === null) { delete o[k]; return; }
+        if (isObj(v) && !REPL.includes(k) && isObj(o[k])) { const m = Object.assign({}, o[k]); Object.keys(v).forEach((kk) => { if (v[kk] === null) delete m[kk]; else m[kk] = clone(v[kk]); }); o[k] = m; } else o[k] = clone(v);
+      });
+    };
+    walk(c.objects, (o) => { if (sid) applyAll(o, o.states && o.states[sid]); delete o.states; });
     delete c.states; delete c.state_defs; delete c.__preview;
     return c;
   }
@@ -1586,6 +2031,10 @@ c.stWhen = sts.map((x) => String(x.state == null ? '' : x.state));
       if (d === undefined) return { pending: true };
       if (d) { const S = sz(q.icon_size, Math.min(P.w, P.h)); return { svg: `<path transform="translate(${f(ox + (P.w - S) / 2)} ${f(oy + (P.h - S) / 2)}) scale(${f(S / 24)})" d="${d}"/>` }; }
     }
+    if (q.kind === 'shape' && isObj(q.shp) && q.shp.d) { /* the shape itself (stretched into the box of the object) */
+      const vw = +q.shp.vw > 0 ? +q.shp.vw : 100, vh = +q.shp.vh > 0 ? +q.shp.vh : 100;
+      return { svg: `<path fill-rule="${q.shp.eo === false ? 'nonzero' : 'evenodd'}" transform="translate(${f(ox)} ${f(oy)}) scale(${f(P.w / vw)} ${f(P.h / vh)})" d="${String(q.shp.d).replace(/["<>]/g, '')}"/>` };
+    }
     if (q.kind === 'text' && q.text != null && String(q.text).trim() !== '' && !/\[\[\[/.test(String(q.text))) {
       let t = String(q.text).replace(/<br\s*\/?>/gi, '\n').replace(/<[^>]*>/g, '').replace(/&/g, '&amp;').replace(/</g, '&lt;');
       if (/uppercase/i.test(cs['text-transform'] || '')) t = t.toUpperCase();
@@ -1608,6 +2057,18 @@ c.stWhen = sts.map((x) => String(x.state == null ? '' : x.state));
     const stop = lca; const T = maskPos(cfg, tid, par, by, stop); let M = maskPos(cfg, mid, par, by, stop);
     if (!M && by[mid] && by[mid].kind === 'group') M = { x: 0, y: 0, w: 0, h: 0 }; /* the shape of a group is made of the objects in it, its own box is not used */
     return T && M ? { T, M, par, by, stop } : null;
+  }
+  /* why a mask is not applied – a specific hint for the editor */
+  function maskWhy(o, cfg) {
+    const by = {}, par = {}; walk(cfg.objects, (q, l, i, p) => { by[q.id] = q; par[q.id] = p; });
+    const m = by[o.mask && o.mask.use]; if (!m) return 'the mask object was not found';
+    if (m === o) return 'an object cannot be its own mask';
+    if (!(m.mask && m.mask.is)) return `“${m.name || m.id}” is not marked as a mask (open it and turn on “Use this object as a mask”)`;
+    const sz = (q) => pxv((q.css || {}).width) != null && pxv((q.css || {}).height) != null;
+    if (!sz(o)) return `this object has no width and height in px (now width: ${(o.css || {}).width || 'auto'}, height: ${(o.css || {}).height || 'auto'})`;
+    if (m.kind !== 'group' && !sz(m)) return `the mask “${m.name || m.id}” has no width and height in px`;
+    const lay = (q) => { for (let c = q, n = 0; c && n < 30; n++) { const p = par[c.id]; if (p === undefined) return false; if (!p && gridOn(cfg) && !c.abs) return `“${c.name || c.id}” is placed by the card grid (set its layout to “Absolute position”)`; if (p && !(p.kind === 'group' && (p.group || {}).dir === 'free')) return `“${c.name || c.id}” is inside the group “${p.name || p.id}” which is not in the “Absolute position” layout`; const cs = c.css || {}; if ((cs.left !== undefined && cs.left !== '' && pxv(cs.left) == null) || (cs.top !== undefined && cs.top !== '' && pxv(cs.top) == null)) return `“${c.name || c.id}” has a left/top position that is not in px`; c = p; } return false; };
+    return lay(o) || lay(m) || 'the object and the mask do not share a common layout';
   }
   function maskCss(o, cfg) {
     if (!o.mask || !o.mask.use || !cfg) return null;
@@ -1674,10 +2135,13 @@ c.stWhen = sts.map((x) => String(x.state == null ? '' : x.state));
   function buildFields(objs, ent, cfg, grid, inh, flow) {
     const cf = {}, st = {}, sst = {}, scf = {};
     objs = expandCardStates(objs);
+    /* an object whose ID is not an area of the grid does not take part in the grid (otherwise the browser adds an extra row / column for it) – it is placed by X / Y */
+    const gNames = grid && cfg && isObj(cfg.grid) && Array.isArray(cfg.grid.areas) ? new Set(cfg.grid.areas.join(' ').split(/\s+/)) : null;
     (objs || []).forEach((o, i) => {
       if (o.hidden) return;
-      const inGrid = grid && !o.abs;
+      const inGrid = grid && !o.abs && !(gNames && !gNames.has(o.id) && !gNames.has(o.hovId));
       const css = Object.assign(inGrid || flow ? {} : { position: 'absolute' }, o.css || {});
+      let pePend = null;
       if (inGrid) { delete css.left; delete css.top; if (!css['align-self'] && !(cfg && cfg.grid && cfg.grid.alignItems)) css['align-self'] = 'stretch'; }
       else if (grid) { delete css['align-self']; delete css['justify-self']; }
       else if (flow) { ['left', 'top', 'right', 'bottom'].forEach((k) => delete css[k]); } /* object in a group: the order and position are determined by the group layout */
@@ -1688,8 +2152,11 @@ c.stWhen = sts.map((x) => String(x.state == null ? '' : x.state));
       if (/gradient\(/i.test(String(css.background || css['background-image'] || '')) && !css['background-origin']) css['background-origin'] = 'border-box';
       /* image: radius and border – the content is clipped by the inner radius of the border (otherwise a gap appears between the border and the image) */
       if (o.kind === 'image') css.overflow = 'hidden';
+      if (o.kind === 'shape' && css.overflow === undefined) css.overflow = 'visible'; /* shadows and the stroke may reach outside the box */
       /* the Text object is plain text – without the object's background, border and shadow (even if an old configuration had them) */
       if (o.kind === 'text') Object.keys(css).forEach((k) => { if (/^(background|border|box-shadow|mix-blend-mode)/.test(k)) delete css[k]; });
+      /* long text wraps onto the next line by default (set “wrapping” to nowrap for a single line) */
+      if (o.kind === 'text' && (css['white-space'] == null || css['white-space'] === '')) { css['white-space'] = 'normal'; if (css['overflow-wrap'] == null && css['word-break'] == null) css['overflow-wrap'] = 'anywhere'; }
       /* mask: an object marked as a mask is not displayed (only faintly in the editor), another object can use it for cutting out / clipping */
       if (o.mask && o.mask.is) { if (IN_EDITOR) { css.opacity = '0.3'; css.outline = '1px dashed #42a5f5'; } else css.visibility = 'hidden'; css['pointer-events'] = 'none'; }
       { const mk = maskCss(o, cfg); if (mk) Object.assign(css, mk); }
@@ -1705,25 +2172,37 @@ c.stWhen = sts.map((x) => String(x.state == null ? '' : x.state));
           const mk = x0.mask.use === '-' ? { '-webkit-mask-image': 'none', 'mask-image': 'none' } : maskCss({ id: o.id, mask: x0.mask }, cfg);
           if (mk) x = Object.assign({}, x0, { css: Object.assign({}, x0.css || {}, mk) });
         }
+        if (x && x.bga) { const bc = bgaCss(o, x); if (bc) x = Object.assign({}, x, { css: Object.assign({}, x.css || {}, bc) }); }
+        if (x && x.showOnly && String(x.state || '').trim() !== '') { /* "Show the object only in this state": the base is invisible, this state restores the normal opacity */
+          const op = (o.css || {}).opacity; const y0 = Object.assign({}, x, { css: Object.assign({}, x.css || {}) });
+          if (y0.css.opacity === undefined || y0.css.opacity === '') y0.css.opacity = op === undefined || op === '' ? '1' : String(op);
+          delete y0.css.visibility; return y0;
+        }
         if (!x || !x.css || x.css.visibility !== 'hidden') return x;
         const y = Object.assign({}, x, { css: Object.assign({}, x.css) });
         delete y.css.visibility; if (y.css.opacity === undefined || y.css.opacity === '') y.css.opacity = '0'; y.css['pointer-events'] = 'none';
         return y;
       });
+      const soMode = objStates(o).some((x) => x && x.showOnly);
+      if (soMode) css.opacity = '0'; /* hidden unless a "show only in this state" state matches */
       if (ostL.length) {
         const props = new Set(); ostL.forEach((x) => Object.keys(x.css || {}).forEach((k) => props.add(k)));
         const only = ostL.filter((x) => x.css && Object.keys(x.css).length);
         props.forEach((pr) => {
           if (nested && /^(padding|align-items|justify-content|display)$/.test(pr)) return;
           const bv = css[pr] !== undefined ? css[pr] : (o.css || {})[pr];
-          css[pr] = `[[[ ${ostHead(ostEid)}${stateJs(only)}return (c.css && c.css[${JSON.stringify(pr)}] !== undefined) ? c.css[${JSON.stringify(pr)}] : ${jsLit(bv === undefined ? '' : bv)}; ]]]`;
+          const mkT = (bv2) => `[[[ ${ostHead(ostEid)}${stateJs(only)}return (c.css && c.css[${JSON.stringify(pr)}] !== undefined) ? c.css[${JSON.stringify(pr)}] : ${jsLit(bv2 === undefined ? '' : bv2)}; ]]]`;
+          /* pointer-events without an own value: its default (auto / none by the kind of the object) is chosen below – an empty base would inherit "none" from the transparent parent group and the object (a button with an action) would stop reacting to clicks */
+          if (pr === 'pointer-events' && bv === undefined) { pePend = mkT; return; }
+          css[pr] = mkT(bv);
         });
       }
       if (o.kind === 'card') {
         cf[o.id] = { card: clone(isObj(o.card) ? o.card : { type: 'markdown', content: '' }) };
         /* the Card object is only a holder for a foreign card – the wrapper has no background, border, shadow or rounding */
         Object.keys(css).forEach((k) => { if (/^(background|border|box-shadow|mix-blend-mode|padding|overflow|color|font|text|letter|line-height)/.test(k)) delete css[k]; });
-        if (css['pointer-events'] === undefined && cardPass(o)) css['pointer-events'] = 'none';
+        /* 'auto' explicitly: inside a Group / Tabs the parent is transparent to the mouse (none) and the embedded card would inherit it (no clicks) */
+        if (css['pointer-events'] === undefined) css['pointer-events'] = cardPass(o) ? 'none' : 'auto';
       } else if (o.kind === 'slider') {
         Object.keys(css).forEach((k) => { if (/^(background|border|box-shadow|mix-blend-mode)/.test(k)) delete css[k]; });
         const cdAct = !!(o.slider && o.slider.cd && hasAction(o));
@@ -1735,15 +2214,25 @@ c.stWhen = sts.map((x) => String(x.state == null ? '' : x.state));
           cf[o.id] = { card: buildInner(inner, ent, undefined, cfg, inh) };
         } else {
           cf[o.id] = { card: sliderCard(o, ent) };
-          if (css['pointer-events'] === undefined && (o.passClick || (o.slider && o.slider.cd))) css['pointer-events'] = 'none';
+          if (css['pointer-events'] === undefined) css['pointer-events'] = (o.passClick || (o.slider && o.slider.cd)) ? 'none' : 'auto'; /* 'auto' explicitly: inside a Group / Tabs the parent is transparent to the mouse (none) and the slider would inherit it */
         }
       } else if (o.kind === 'camera' && hasAction(o)) {
         /* camera with an action: a wrapper with a card (carries the action) in which the camera is on the bottom layer without mouse events */
-        const cam = { id: o.id + '_cam', name: o.name, kind: 'camera', entity: o.entity, camera: o.camera, ostates: o.ostates, children: [], css: { left: '0px', top: '0px', width: '100%', height: '100%', 'pointer-events': 'none' } };
+        const cam = { id: o.id + '_cam', camBase: o.id, name: o.name, kind: 'camera', entity: o.entity, camera: o.camera, ostates: o.ostates, children: [], css: { left: '0px', top: '0px', width: '100%', height: '100%', 'pointer-events': 'none' } };
         const inner = Object.assign({}, o, { kind: 'box', camera: undefined, states: undefined, istates: undefined, ostates: undefined, passClick: undefined, children: [cam] });
         if (css['pointer-events'] === undefined) css['pointer-events'] = 'auto';
         if (css.overflow === undefined) css.overflow = 'hidden';
         cf[o.id] = { card: buildInner(inner, ent, undefined, cfg, inh) };
+      } else if (o.kind === 'ticker') {
+        cf[o.id] = { card: tickerCard(o, ent) };
+        if (css['pointer-events'] === undefined) css['pointer-events'] = ((o.ticker || {}).items || []).some((b) => ACTION_KEYS.some((k) => b[k] && b[k].action && b[k].action !== 'none')) || (o.ticker || {}).pause ? 'auto' : 'none';
+        if (css.overflow === undefined) css.overflow = 'hidden';
+        ['padding'].forEach((k) => { delete css[k]; });
+      } else if (o.kind === 'vacuum') {
+        cf[o.id] = { card: vacCard(o, ent) };
+        if (css['pointer-events'] === undefined) css['pointer-events'] = 'none'; /* display only */
+        if (css.overflow === undefined) css.overflow = 'hidden';
+        ['padding'].forEach((k) => { delete css[k]; });
       } else if (o.kind === 'gauge' || o.kind === 'camera') {
         cf[o.id] = { card: o.kind === 'gauge' ? gaugeCard(o, ent) : cameraCard(o, ent) };
         if (css['pointer-events'] === undefined) css['pointer-events'] = 'none'; /* display only */
@@ -1755,6 +2244,10 @@ c.stWhen = sts.map((x) => String(x.state == null ? '' : x.state));
         if (css['pointer-events'] === undefined && !(o.graph && (o.graph.hover || (o.graph.anim && o.graph.animTap)))) css['pointer-events'] = 'none';
         if (css.overflow === undefined) css.overflow = 'hidden';
         ['padding'].forEach((k) => { delete css[k]; });
+      } else if (o.kind === 'media') {
+        cf[o.id] = { card: mediaCard(o, ent) };
+        if (css['pointer-events'] === undefined) css['pointer-events'] = 'none'; /* the list itself takes the clicks (.box { pointer-events:auto }) */
+        ['padding'].forEach((k) => { delete css[k]; });
       } else if (o.kind === 'lyrics') {
         cf[o.id] = { card: lyricsCard(o, ent) };
         if (css['pointer-events'] === undefined) css['pointer-events'] = 'none'; /* scrolling is taken only by the text itself in "Manual scroll" mode */
@@ -1762,6 +2255,9 @@ c.stWhen = sts.map((x) => String(x.state == null ? '' : x.state));
       } else if (o.kind === 'switch') {
         cf[o.id] = { card: switchCard(o, ent) };
         ['padding'].forEach((k) => { delete css[k]; });
+      } else if (o.kind === 'resolution') {
+        cf[o.id] = { card: { type: 'custom:mcd2-resolution' } };
+        css['pointer-events'] = 'none'; delete css.padding;
       } else if (o.kind === 'keypad') {
         cf[o.id] = { card: keypadCard(o, ent) };
         ['padding'].forEach((k) => { delete css[k]; });
@@ -1799,6 +2295,8 @@ c.stWhen = sts.map((x) => String(x.state == null ? '' : x.state));
         const c = contentHtml(o);
         cf[o.id] = c === '' ? '<span></span>' : c;
       }
+      if (pePend) { css['pointer-events'] = pePend(css['pointer-events']); pePend = null; }
+      if (soMode) { ostEid = ostEntity(o, ent); ostOid = o.hovId || o.id; css['pointer-events'] = `[[[ ${ostHead(ostEid)}${stateJs(objStates(o).filter((x) => x.showOnly).map((x) => ({ state: x.state, showOnly: true })))}return c.showOnly ? ${jsLit(css['pointer-events'] === undefined || String(css['pointer-events']).startsWith('[[[') ? 'auto' : css['pointer-events'])} : 'none'; ]]]`; } /* the object is not clickable while it is hidden */
       st[o.id] = cssList(css);
       stDefs(cfg).forEach((s) => {
         const ov = o.states && o.states[s.id]; if (!ov) return;
@@ -1829,13 +2327,41 @@ c.stWhen = sts.map((x) => String(x.state == null ? '' : x.state));
   };
 
   /* group: children are arranged side by side / one below another (flex), the group size adapts to the content unless it has a width / height or "Fill" */
-  const groupFlex = (o, pad) => { const g = o.group || {}; if (g.dir === 'free') return { display: 'block', padding: pad || '0', 'box-sizing': 'border-box' }; return { display: 'flex', 'flex-direction': g.dir === 'column' ? 'column' : 'row', 'flex-wrap': g.wrap ? 'wrap' : 'nowrap',
+  const groupFlex = (o, pad) => { const g = o.group || {}; if (g.dir === 'tabs') return { display: 'grid', 'align-items': 'stretch', 'justify-items': 'stretch', gap: '0', padding: pad || '0', 'box-sizing': 'border-box' }; if (g.dir === 'free' || (g.dir === 'grid' && !gridOn({ grid: g.grid }))) return { display: 'block', padding: pad || '0', 'box-sizing': 'border-box' }; if (g.dir === 'grid') return Object.assign(gridCss(g.grid), { padding: pad || '0', 'box-sizing': 'border-box' }); return { display: 'flex', 'flex-direction': g.dir === 'column' ? 'column' : 'row', 'flex-wrap': g.wrap ? 'wrap' : 'nowrap',
     gap: g.gap != null && g.gap !== '' ? bareLen(g.gap) : '8px', 'align-items': g.align || 'center', 'justify-content': g.justify || 'flex-start', padding: pad || '0', 'box-sizing': 'border-box' }; };
   const hostCssGroup = (o) => {
     const c = o.css || {}, g = o.group || {}, fx = !g.fill && !!c.width, fy = !g.fill && !!c.height, b = borderW(o);
     if (g.fill || (fx && fy)) return hostCss(o);
     return ':host{display:block !important;max-width:none !important;flex:none !important;width:' + (fx ? '100%' : 'max-content') + ' !important;height:' + (fy ? '100%' : 'auto') + ' !important' + (b ? `;margin:-${b}px !important` : '') + '}';
   };
+  /* tabs: the pages are the objects inside the group (their tab name / icon / value are in o.tab) */
+  function tabsCfg(o, cfg) {
+    const g = o.group || {}, K = (o.children || []).filter((c) => c && !c.hidden).reverse(); /* the order of the tabs = the order in the layers list (the top one first) */
+    const T = { oid: o.id, ids: K.map((c) => c.id), names: K.map((c) => String((c.tab && c.tab.name) || c.name || c.id)), icons: K.map((c) => String((c.tab && c.tab.icon) || '')), values: K.map((c) => String((c.tab && c.tab.value) || '')), hides: K.map((c) => !!(c.tab && c.tab.hide)), anims: K.map((c) => String((c.tab && c.tab.anim) || '')), invs: K.map((c) => !!(c.tab && c.tab.inv)), leaves: K.map((c) => !!(c.tab && c.tab.leave)), mss: K.map((c) => (c.tab && c.tab.ms !== undefined && c.tab.ms !== '' ? c.tab.ms : undefined)) };
+    if (g.entity) T.entity = String(g.entity);
+    if (g.def && T.ids.includes(g.def)) T.def = g.def;
+    if (!IN_EDITOR && g.retTab && T.ids.includes(g.retTab) && +g.retSec > 0) { T.retTab = g.retTab; T.retSec = +g.retSec; } /* after the last click the strip returns to this tab */
+    if (g.anim) T.anim = g.anim;
+    if (g.ms !== undefined && g.ms !== '' && !isNaN(+g.ms)) T.ms = +g.ms;
+    const B = {}; Object.keys(g.bar || {}).forEach((k) => { const v = g.bar[k]; if (v !== undefined && v !== '' && v !== null) B[k] = v; });
+    if (Object.keys(B).length) T.bar = B;
+    /* “Lock this tab”: a tab with a PIN – shown blurred / dark (or normal) with a keypad on top until the PIN is entered (not in the designer) */
+    if (!IN_EDITOR) {
+      const cl = cfg && cfg.lock && cfg.lock.on && cfg.lock.hash ? cfg.lock : null;
+      const locks = K.map((c) => {
+        const L = c.tab && c.tab.lock; if (!L || !L.on) return null;
+        const own = L.pin !== 'card', hash = own ? L.hash : (cl && cl.hash), salt = own ? L.salt : (cl && cl.salt);
+        if (!hash) return null;
+        const r = { hash: String(hash), salt: String(salt || ''), kb: L.kb === 'pin' ? 'pin' : 'builtin', view: ['none', 'blur', 'dim', 'blurdim'].includes(L.view) ? L.view : 'blur', relock: ['leave', 'time', 'never'].includes(L.relock) ? L.relock : 'leave' };
+        r.apply = L.apply === 'all' ? 'all' : 'content'; r.vpos = ['top', 'middle', 'bottom'].includes(L.vpos) ? L.vpos : 'top'; r.hpos = ['left', 'center', 'right'].includes(L.hpos) ? L.hpos : 'center';
+        ['blur', 'bright', 'tint', 'length', 'tries', 'pause', 'secs', 'ox', 'oy'].forEach((k) => { if (L[k] !== undefined && L[k] !== '') r[k] = L[k]; });
+        if (cfg && cfg.lock && isObj(cfg.lock.kp)) r.kp = cfg.lock.kp; /* the design of the built-in keypad is set once, in the Card lock section */
+        return r;
+      });
+      if (locks.some(Boolean)) T.locks = locks;
+    }
+    return T;
+  }
   function buildInner(o, ent, pad, cfg, inh) {
     const e = o.entity || ent;
     /* actions: own, otherwise inherited from the parent object / card (while the object has no entity of its own) */
@@ -1846,7 +2372,11 @@ c.stWhen = sts.map((x) => String(x.state == null ? '' : x.state));
     });
     const eff = {};
     ACTION_KEYS.forEach((k) => { if (act[k] && act[k].action !== 'none') eff[k] = act[k]; });
-    nestDepth++; const kids = buildFields(o.children, e, cfg, undefined, eff, o.kind === 'group' && (o.group || {}).dir !== 'free'); nestDepth--;
+    /* a page of Tabs always fills the whole page area (its width / height are ignored, otherwise a page would collapse or float in the area) */
+    const pages = o.kind === 'group' && (o.group || {}).dir === 'tabs' ? (o.children || []).map((c) => (c && c.css ? Object.assign({}, c, { css: Object.assign({}, c.css, { width: '100%', height: '100%' }) }) : c)) : o.children;
+    const GG = o.kind === 'group' && (o.group || {}).dir === 'grid' && gridOn({ grid: o.group.grid }); /* a Grid group: its objects sit in the areas of the group grid */
+    const gfree = o.kind === 'group' && ((o.group || {}).dir === 'free' || (o.group || {}).dir === 'grid' && !GG);
+    nestDepth++; const kids = buildFields(pages, e, GG ? Object.assign({}, cfg, { grid: o.group.grid }) : cfg, GG ? true : undefined, eff, o.kind === 'group' && !gfree && !GG); nestDepth--;
     const defs = stDefs(cfg);
     const cf = {}, st = {};
     ostEid = e || ''; nestDepth++; const c = contentHtml(o); nestDepth--;
@@ -1859,18 +2389,22 @@ c.stWhen = sts.map((x) => String(x.state == null ? '' : x.state));
     }
     Object.assign(cf, kids.cf); Object.assign(st, kids.st);
     const isGrp = o.kind === 'group';
-    const card = { type: 'custom:button-card', extra_styles: isGrp ? hostCssGroup(o) : hostCss(o) };
+    const card = { type: 'custom:button-card', extra_styles: (isGrp ? hostCssGroup(o) : hostCss(o)) + (bgaKf(pages) ? '\n' + bgaKf(pages) : '') };
     if (e) card.entity = e;
+    if (isGrp && (o.group || {}).dir === 'tabs') card.mc_tabs = tabsCfg(o, cfg);
     Object.assign(card, { show_name: false, show_icon: false, show_state: false, show_label: false });
     ACTION_KEYS.forEach((k) => {
       if (act[k] && !(inheritsAct(o) && inh && inh[k])) card[k] = act[k];
       else if (k === 'tap_action') card[k] = { action: 'none' };
     });
+    /* actions of the object states: the active state's actions (the first state from the top that sets the action wins) replace the base ones – evaluated by the parent, applied in setConfig */
+    const actSt = objStates(o).filter((x) => ACTION_KEYS.some((k) => x[k] && x[k].action)).map((x) => { const y = { state: x.state }; ACTION_KEYS.forEach((k) => { if (x[k] && x[k].action) y[k] = withTarget(x[k], e); }); return y; });
+    if (actSt.length) { ostEid = ostEntity(o, ent); ostOid = o.hovId || o.id; card.mc_oact = `[[[ ${ostHead(ostEid)}${stateJs(actSt)}const r = {}; ['tap_action', 'hold_action', 'double_tap_action'].forEach((k) => { if (c[k] && c[k].action) r[k] = c[k]; }); return Object.keys(r).length ? r : null; ]]]`; }
     applyRipple(card, o);
     card.styles = {
       card: cssList(Object.assign({ width: '100%', height: '100%', padding: '0', margin: '0', border: 'none', 'border-radius': 'inherit', background: 'none',
         'box-shadow': 'none', position: 'relative', overflow: 'visible', color: 'inherit', font: 'inherit', 'text-align': 'inherit',
-        cursor: Object.keys(eff).length ? 'pointer' : 'default' }, rippleVars(o))),
+        cursor: (Object.keys(eff).length || actSt.length) ? 'pointer' : 'default' }, rippleVars(o))),
       grid: cssList(isGrp ? groupFlex(o, pad) : { display: 'block' }),
       custom_fields: st,
     };
@@ -1949,6 +2483,7 @@ c.stWhen = sts.map((x) => String(x.state == null ? '' : x.state));
   }
 
   /* ═════════════ dynamic entity: the entity field can be a template [[[ … ]]] returning an entity ID (e.g. from an input_select) ═════════════ */
+  const SEEK_ANCHOR = new Map(); /* seek bar of a media player: the position anchor survives rebuilding of the card */
   const DYN_RE = /^\s*\[\[\[([\s\S]*)\]\]\]\s*$/;
   const isDynKey = (k) => k === 'entity' || k === 'entity_id';
   function dynEval(str, hass) {
@@ -1979,6 +2514,14 @@ c.stWhen = sts.map((x) => String(x.state == null ? '' : x.state));
     return ev(d);
   }
   const dynSig = (cfg, hass) => dynList(cfg).map((t) => dynEval(t, hass)).join('|');
+  /* box-shadow split into the inset part and the rest (the commas inside rgba() do not split) */
+  const shadowSplit = (v) => {
+    const parts = []; let d = 0, cur = '';
+    String(v || '').split('').forEach((ch) => { if (ch === '(') d++; else if (ch === ')') d--; if (ch === ',' && d === 0) { parts.push(cur.trim()); cur = ''; } else cur += ch; });
+    if (cur.trim()) parts.push(cur.trim());
+    const isIn = (x) => /(^|\s)inset(\s|$)/i.test(x);
+    return { inset: parts.filter(isIn), rest: parts.filter((x) => !isIn(x)) };
+  };
   /* card background image: adjusts rootCss (background-*) and returns a separate layer if needed (transparency / blur) */
   function bgBuild(cfg, rootCss) {
     let bgLayer = null;
@@ -1994,8 +2537,10 @@ c.stWhen = sts.map((x) => String(x.state == null ? '' : x.state));
       if (op < 100 || bl > 0) {
         /* transparency and blur are possible only on a separate layer below the objects (the gradient stays on the card background) */
         const e = Math.ceil(bl * 2), css = `position:absolute;inset:${e ? '-' + e + 'px' : '0'};background-repeat:${rp};background-size:${sz};background-position:${pos};` + (op < 100 ? `opacity:${op / 100};` : '') + (bl > 0 ? `filter:blur(${bl}px);` : '');
-        const html = isT ? `[[[ const __u = (() => { ${inner} })(); return __u ? '<div style="${css}background-image:url(\\'' + __u + '\\')"></div>' : ''; ]]]`
-          : `<div style="${css}background-image:url('${src.replace(/'/g, '%27').replace(/"/g, '%22')}')"></div>`;
+        /* an inset shadow of the card would be hidden below this layer, so it is drawn on top of the image (variable --mcd-inset is set on the card) */
+        const ovl = '<div style="position:absolute;inset:0;border-radius:inherit;box-shadow:var(--mcd-inset,none);pointer-events:none"></div>';
+        const html = isT ? `[[[ const __u = (() => { ${inner} })(); return __u ? '<div style="${css}background-image:url(\\'' + __u + '\\')"></div>${ovl}' : ''; ]]]`
+          : `<div style="${css}background-image:url('${src.replace(/'/g, '%27').replace(/"/g, '%22')}')"></div>${ovl}`;
         bgLayer = { html, css: [{ position: 'absolute' }, { inset: '0' }, { 'z-index': '0' }, { overflow: 'hidden' }, { 'border-radius': rootCss['border-radius'] || 'inherit' }, { 'pointer-events': 'none' }] };
       } else {
         if (isT) rootCss['background-image'] = `[[[ const __u = (() => { ${inner} })(); return __u ? 'url("' + __u + '")' + ${JSON.stringify(grad ? ', ' + grad : '')} : ${JSON.stringify(grad || 'none')}; ]]]`;
@@ -2007,9 +2552,39 @@ c.stWhen = sts.map((x) => String(x.state == null ? '' : x.state));
     }
     return bgLayer;
   }
+  /* an object that changes more than css / texts in a card state (kind sections, mask, animation…): the changes become entity-like object states whose condition is "this card state is the active one" – the object states are then drawn as everywhere else */
+  function cardStatesToOst(cfg) {
+    const defs = Array.isArray(cfg.state_defs) ? cfg.state_defs : [];
+    if (!defs.length || !Array.isArray(cfg.objects)) return cfg;
+    const LIGHT = new Set(['css'].concat(CONTENT_KEYS, ['thSpec']));
+    const heavy = (o) => o.states && isObj(o.states) && OST_KINDS.includes(o.kind) && defs.some((d) => o.states[d.id] && Object.keys(o.states[d.id]).some((k) => !LIGHT.has(k) && !(isObj(o.states[d.id][k]) && !Object.keys(o.states[d.id][k]).length)));
+    let any = false; walk(cfg.objects, (o) => { if (heavy(o)) any = true; });
+    if (!any) return cfg;
+    const P = defs.map((d) => {
+      const e = condEntry(d, cfg, false);
+      if (e.operator === 'default') return 'true';
+      if (e.operator === 'hover') return 'false';
+      let b = String(e.value || '').replace(/^\[\[\[\s*/, '').replace(/\s*\]\]\]$/, '').trim(); if (!/\breturn\b/.test(b)) b = 'return (' + b + ');';
+      return '(function(){ ' + b + ' })()';
+    });
+    const nonDef = defs.map((d) => !(d.cond && d.cond.kind === 'default'));
+    const act = defs.map((d, i) => {
+      const prev = P.filter((_, j) => j < i && nonDef[j]).map((x) => '!(' + x + ')');
+      return '[[[ return ' + prev.concat(nonDef[i] ? ['(' + P[i] + ')'] : []).concat(!nonDef[i] ? ['true'] : []).join(' && ') + '; ]]]';
+    });
+    const c = Object.assign({}, cfg, { objects: clone(cfg.objects) });
+    walk(c.objects, (o) => {
+      if (!heavy(o)) return;
+      const add = [];
+      defs.forEach((d, i) => { const sd = o.states[d.id]; if (sd && Object.keys(sd).length) add.push(Object.assign({}, sd, { state: act[i] })); });
+      o.ostates = add.concat(Array.isArray(o.ostates) ? o.ostates : []); delete o.states;
+    });
+    return c;
+  }
   function buildConfig(cfg) {
     IN_EDITOR = cfg.__preview !== undefined && cfg.__preview !== null;
     if (cfg.__preview !== undefined && cfg.__preview !== null) cfg = flattenState(cfg, cfg.__preview);
+    else cfg = cardStatesToOst(cfg);
     /* objects marked for the card lock (lockrole) are not drawn in the normal card – only the lock shows them; in the designer they are always visible */
     if (!IN_EDITOR && !cfg.__lockLayer && Array.isArray(cfg.objects) && cfg.objects.some((o) => o && o.lockrole)) cfg = Object.assign({}, cfg, { objects: cfg.objects.filter((o) => !(o && o.lockrole)) });
     const defs = stDefs(cfg);
@@ -2030,6 +2605,7 @@ c.stWhen = sts.map((x) => String(x.state == null ? '' : x.state));
     /* background image of the whole card: an address or a template [[[ … ]]] (e.g. the entity_picture attribute); the gradient from the background stays below it as another layer */
     const rootCss0 = Object.assign({}, rootCss);
     const bgLayer = bgBuild(cfg, rootCss);
+    if (bgLayer && rootCss['box-shadow']) { const sp = shadowSplit(rootCss['box-shadow']); if (sp.inset.length) { rootCss['--mcd-inset'] = sp.inset.join(', '); rootCss['box-shadow'] = sp.rest.length ? sp.rest.join(', ') : 'none'; } }
     /* mix-blend-mode goes on the host (outer element) so that it blends with the dashboard background, not only with the ha-card content */
     if (rootCss['backdrop-filter']) rootCss['-webkit-backdrop-filter'] = rootCss['backdrop-filter']; /* Safari */
     const hostBlend = rootCss['mix-blend-mode']; delete rootCss['mix-blend-mode'];
@@ -2068,6 +2644,10 @@ c.stWhen = sts.map((x) => String(x.state == null ? '' : x.state));
           Object.assign(sc, m.ripple === 'off' ? { '--ha-ripple-hover-opacity': '0', '--ha-ripple-pressed-opacity': '0' } : rippleVars(m));
         }
         if (stBg[s.id]) Object.assign(sc, stBg[s.id].props);
+        /* inset shadow of the card with a background layer: drawn on the layer (see bgBuild); a state without the layer gives it back to the card */
+        { const hasL = stBg[s.id] ? !!stBg[s.id].layer : !!bgLayer;
+          if (hasL) { const bsv = sc['box-shadow'] !== undefined ? sc['box-shadow'] : (bgLayer ? undefined : rootCss0['box-shadow']); if (bsv !== undefined) { const sp = shadowSplit(bsv); sc['--mcd-inset'] = sp.inset.length ? sp.inset.join(', ') : 'none'; sc['box-shadow'] = sp.rest.length ? sp.rest.join(', ') : 'none'; } }
+          else if (bgLayer) { if (sc['box-shadow'] === undefined && rootCss0['box-shadow'] !== undefined) sc['box-shadow'] = rootCss0['box-shadow']; sc['--mcd-inset'] = 'none'; } }
         if (Object.keys(sc).length) styles.card = cssList(sc);
         const cfs = Object.assign({}, sst[s.id] || {});
         if (sOn !== grid) (cfg.objects || []).forEach((o) => {
@@ -2077,6 +2657,15 @@ c.stWhen = sts.map((x) => String(x.state == null ? '' : x.state));
             : { position: 'absolute', left: c0.left, top: c0.top, right: c0.right, bottom: c0.bottom, 'align-self': 'auto', 'justify-self': 'auto' };
           cfs[o.id] = (cfs[o.id] || []).concat(cssList(lay));
         });
+        /* an object that is outside the grid in the base (its ID is not an area there) but is placed in an area of this state's grid: it joins the grid in this state */
+        if (sgo && sOn && grid && isObj(cfg.grid) && Array.isArray(cfg.grid.areas)) {
+          const bN = new Set(cfg.grid.areas.join(' ').split(/\s+/)), sN = new Set(sgo.areas.join(' ').split(/\s+/));
+          (cfg.objects || []).forEach((o) => {
+            if (o.hidden || o.abs || bN.has(o.id) || !sN.has(o.id)) return;
+            const c0 = Object.assign({}, o.css || {}, (o.states && o.states[s.id] && o.states[s.id].css) || {});
+            cfs[o.id] = (cfs[o.id] || []).concat(cssList({ position: 'static', left: 'auto', top: 'auto', right: 'auto', bottom: 'auto', 'align-self': c0['align-self'] || 'stretch' }));
+          });
+        }
         if (stBg[s.id] && anyLayer) cfs.mcd_bg = stBg[s.id].layer ? stBg[s.id].layer.css : (bgLayer ? [{ display: 'none' }] : [{ display: 'none' }]);
         if (Object.keys(cfs).length) styles.custom_fields = cfs;
         if (Object.keys(styles).length) en.styles = styles;
@@ -2089,7 +2678,7 @@ c.stWhen = sts.map((x) => String(x.state == null ? '' : x.state));
     }
     const hb = hostBlend && hostBlend !== 'normal' ? ':host{mix-blend-mode:' + hostBlend + ' !important}' : '';
     /* the main card ripple must lie below all objects (also below the first one with z-index 1) */
-    root.extra_styles = RIP_RULE + '\n' + (hb ? hb + (cfg.extra_styles ? '\n' : '') : '') + (cfg.extra_styles || '');
+    root.extra_styles = RIP_RULE + '\n' + (bgaKf(cfg.objects) ? bgaKf(cfg.objects) + '\n' : '') + (hb ? hb + (cfg.extra_styles ? '\n' : '') : '') + (cfg.extra_styles || '');
     if (isObj(cfg.extra)) deepMerge(root, cfg.extra);
     return root;
   }
@@ -2895,6 +3484,7 @@ c.stWhen = sts.map((x) => String(x.state == null ? '' : x.state));
           if (this._off || c.countdown || this._isRO()) return;
           if (c.swipe) {
             /* relative scrolling: a touch anywhere on the slider, the value changes by the finger movement (even outside the slider) */
+            if (!this._inStrip(ev)) return; /* only a touch inside the drawn slider starts scrolling, not the empty rest of the object frame */
             const sp0 = this._spec(); if (!sp0) return;
             const v0 = this._hold != null ? this._hold : sp0.value, f0 = this._frac(sp0, v0);
             let t0 = c.inverse ? 1 - f0 : f0; if (c.flipped) t0 = 1 - t0;
@@ -2923,6 +3513,8 @@ c.stWhen = sts.map((x) => String(x.state == null ? '' : x.state));
         const inset = parts.filter((x) => /^inset\b/i.test(x)).join(', '), outer = parts.filter((x) => !/^inset\b/i.test(x)).join(', ');
         this._insSh = inset;
         if (inset && this._el.ins) this._el.ins.style.boxShadow = inset;
+        /* arc: the outer shadow is cast by an opaque copy of the track shape (like the inner one), otherwise a translucent track would cast a correspondingly faint shadow */
+        if (this._el.aout !== undefined) { this._outSh = outer; return; }
         const dr = toDrop(outer); if (!dr || !tgt) return;
         tgt.style.filter = dr; /* the thumb has its own shadow (Thumb shadow) – the slider shadow is not applied to it */
       }
@@ -2943,21 +3535,23 @@ c.stWhen = sts.map((x) => String(x.state == null ? '' : x.state));
       _arcDefs() {
         const el = this._el, c = this._c; if (!el.aid) return;
         const W = el.container.clientWidth || 1, H = el.container.clientHeight || 1, tb = c.trackBorder || {};
-        const key = [W, H, this._insSh, this._pc.track, this._pc.progress, tb.c].join('|');
+        const key = [W, H, this._insSh, this._outSh, this._pc.track, this._pc.progress, tb.c].join('|');
         if (this._dk === key) return; this._dk = key;
         const defs = [], u = ++gaSeq;
         this._ptk = this._svgPaint(this._pc.track, 'agt' + u, W, H, defs); this._pp = this._svgPaint(this._pc.progress, 'agp' + u, W, H, defs);
         this._pb = this._svgPaint(tb.c || 'rgba(255,255,255,.8)', 'agb' + u, W, H, defs);
         const f = this._insSh ? gaShadow(this._insSh, false, W, H, 'inner') : null;
         this._insId = f ? f.id : null; if (f) defs.push(f.xml);
+        const fo = this._outSh ? gaShadow(this._outSh, true, W, H, 'outer') : null;
+        this._outId = fo ? fo.id : null; if (fo) defs.push(fo.xml);
         el.aid.innerHTML = defs.join('');
       }
       /* ───── circular slider (shape: arc): an arc with angles, thickness and radius ───── */
       _buildArc() {
         const c = this._c, st = c.styles || {}, sr = this.shadowRoot, hi = !!c.thumb_icon;
-        sr.innerHTML = `<style>${CSS_}</style><div class="card"><div class="container"><div class="cg"></div><svg class="arc" xmlns="http://www.w3.org/2000/svg"><defs><mask id="atm" maskUnits="userSpaceOnUse" x="-50%" y="-50%" width="200%" height="200%"><path class="atmask" fill="none" stroke="#fff"/></mask></defs><defs class="aid"></defs><path class="abrd" fill="none"/><path class="atrack" fill="none"/><path class="aprog" fill="none" mask="url(#atm)"/><path class="ains" fill="none" stroke="#000"/></svg><svg class="ticks" xmlns="http://www.w3.org/2000/svg"><path class="tmj" fill="none"/><path class="tmn" fill="none"/></svg><div class="txts"></div><div class="thumb">${hi ? '<ha-icon></ha-icon>' : ''}</div><div class="label alab"><span class="lv"></span><span class="lt"></span></div><div class="bubble"></div></div></div>`;
+        sr.innerHTML = `<style>${CSS_}</style><div class="card"><div class="container"><div class="cg"></div><svg class="arc" xmlns="http://www.w3.org/2000/svg"><defs><mask id="atm" maskUnits="userSpaceOnUse" x="-50%" y="-50%" width="200%" height="200%"><path class="atmask" fill="none" stroke="#fff"/></mask></defs><defs class="aid"></defs><path class="aout" fill="none" stroke="#000"/><path class="abrd" fill="none"/><path class="atrack" fill="none"/><path class="aprog" fill="none" mask="url(#atm)"/><path class="ains" fill="none" stroke="#000"/></svg><svg class="ticks" xmlns="http://www.w3.org/2000/svg"><path class="tmj" fill="none"/><path class="tmn" fill="none"/></svg><div class="txts"></div><div class="thumb">${hi ? '<ha-icon></ha-icon>' : ''}</div><div class="label alab"><span class="lv"></span><span class="lt"></span></div><div class="bubble"></div></div></div>`;
         const q = (x) => sr.querySelector(x);
-        this._el = { card: q('.card'), container: q('.container'), track: q('.atrack'), progress: q('.aprog'), cg: q('.cg'), aid: q('.aid'), abrd: q('.abrd'), ains: q('.ains'), thumb: q('.thumb'), label: q('.label'), lv: q('.lv'), lt: q('.lt'), bubble: q('.bubble'), ticks: q('.ticks'), tmj: q('.tmj'), tmn: q('.tmn'), txts: q('.txts') };
+        this._el = { card: q('.card'), container: q('.container'), track: q('.atrack'), progress: q('.aprog'), cg: q('.cg'), aid: q('.aid'), abrd: q('.abrd'), aout: q('.aout'), ains: q('.ains'), thumb: q('.thumb'), label: q('.label'), lv: q('.lv'), lt: q('.lt'), bubble: q('.bubble'), ticks: q('.ticks'), tmj: q('.tmj'), tmn: q('.tmn'), txts: q('.txts') };
         this._buildTexts();
         const ico = q('.thumb ha-icon'); if (ico) { ico.setAttribute('icon', c.thumb_icon); this._el.icon = ico; }
         const pick = (part, prop) => { let r = ''; (Array.isArray(st[part]) ? st[part] : []).forEach((it) => { if (it && it[prop] !== undefined) r = String(it[prop]); }); return r; };
@@ -2975,6 +3569,8 @@ c.stWhen = sts.map((x) => String(x.state == null ? '' : x.state));
           if (this._off || c.countdown || this._isRO()) return;
           this._lt = null;
           if (c.swipe) {
+            if (!this._g) this._layout();
+            if (!this._inDisc(ev)) return; /* only inside the drawn circle */
             const sp0 = this._spec(); if (!sp0) return;
             const v0 = this._hold != null ? this._hold : sp0.value, f0 = this._frac(sp0, v0);
             let t0 = c.inverse ? 1 - f0 : f0;
@@ -3117,6 +3713,7 @@ c.stWhen = sts.map((x) => String(x.state == null ? '' : x.state));
         this._arcDefs();
         trk.setAttribute('d', g.d); trk.setAttribute('stroke-width', g.sw); trk.setAttribute('stroke-linecap', g.cap);
         if (el.ains) { if (this._insId) { el.ains.setAttribute('d', g.d); el.ains.setAttribute('stroke-width', g.sw); el.ains.setAttribute('stroke-linecap', g.cap); el.ains.setAttribute('filter', `url(#${this._insId})`); el.ains.style.display = ''; } else el.ains.style.display = 'none'; }
+        if (el.aout) { const bw0 = c.trackBorder ? parseFloat(c.trackBorder.w) || 0 : 0; if (this._outId) { el.aout.setAttribute('d', g.d); el.aout.setAttribute('stroke-width', g.sw + 2 * Math.max(0, bw0)); el.aout.setAttribute('stroke-linecap', g.cap); el.aout.setAttribute('filter', `url(#${this._outId})`); el.aout.style.display = ''; } else el.aout.style.display = 'none'; }
         if (el.abrd) { const bw = c.trackBorder ? parseFloat(c.trackBorder.w) : 0; if (bw > 0) { el.abrd.setAttribute('d', g.d); el.abrd.setAttribute('stroke-width', g.sw + 2 * bw); el.abrd.setAttribute('stroke-linecap', g.cap); el.abrd.setAttribute('stroke', this._pb); el.abrd.style.display = ''; } else el.abrd.style.display = 'none'; }
         /* the fill is clipped by the track shape – the flat end of the fill does not stick out of the rounded track */
         if (!el.amask) el.amask = this.shadowRoot.querySelector('.atmask');
@@ -3181,13 +3778,15 @@ c.stWhen = sts.map((x) => String(x.state == null ? '' : x.state));
         if (rg / step > 400) step = rg / 400;
         const len = tkNum(c.tickLen, 10), mlen = tkNum(c.tickMinorLen, len / 2), wd = tkNum(c.tickWidth, 1.5), mwd = tkNum(c.tickMinorWidth, wd * 0.7), gap = tkNum(c.tickGap, 3), pos = c.tickPos || 'out', col = c.tickColor || 'rgba(255,255,255,.55)', minor = c.tickMinor !== false, vert = !!c.vertical;
         const hideS = Math.max(0, Math.floor(tkNum(c.tickHideStart, 0))), hideE = Math.max(0, Math.floor(tkNum(c.tickHideEnd, 0)));
-        const key = [arc ? 1 : 0, W, H, mn, mx, step, len, mlen, wd, mwd, gap, pos, col, minor, hideS, hideE, !!c.flipped, !!c.inverse, vert, tw, arc ? [g.cx, g.cy, g.r, g.sw, g.a0, g.sweep].join(',') : ''].join('|');
+        const TGt = arc && g.sweep < 359.99 ? this._thg() : null; /* the thumb / fill moves between uMin and uMax (inset by the rounding and the thumb) – the scale follows the same mapping */
+        const key = [arc ? 1 : 0, W, H, mn, mx, step, len, mlen, wd, mwd, gap, pos, col, minor, hideS, hideE, !!c.flipped, !!c.inverse, vert, tw, arc ? [g.cx, g.cy, g.r, g.sw, g.a0, g.sweep, TGt ? [TGt.uMin, TGt.uMax].map((x) => Math.round(x * 100)).join(':') : ''].join(',') : ''].join('|');
         if (key === this._tk) return; this._tk = key;
         const f = (n) => Math.round(n * 100) / 100;
         const tt = (v) => { const fr = (v - mn) / rg, L = c.inverse ? 1 - fr : fr; return c.flipped ? 1 - L : L; };
-        const seg = (t, ln) => {
+        const angOf = (v) => { if (!TGt) return g.a0 + tt(v) * g.sweep; const fr = (v - mn) / rg, L = c.inverse ? 1 - fr : fr, u = TGt.uMin + L * (TGt.uMax - TGt.uMin); return c.flipped ? g.a0 + g.sweep - u : g.a0 + u; };
+        const seg = (t, ln, deg) => {
           if (arc) {
-            const A = (g.a0 + t * g.sweep) * Math.PI / 180, s1 = Math.sin(A), c1 = Math.cos(A);
+            const A = (deg !== undefined ? deg : g.a0 + t * g.sweep) * Math.PI / 180, s1 = Math.sin(A), c1 = Math.cos(A);
             const ra = pos === 'in' ? g.r - g.sw / 2 - gap : pos === 'mid' ? g.r - ln / 2 : g.r + g.sw / 2 + gap, rb = pos === 'in' ? ra - ln : pos === 'mid' ? g.r + ln / 2 : ra + ln;
             return `M${f(g.cx + ra * s1)} ${f(g.cy - ra * c1)}L${f(g.cx + rb * s1)} ${f(g.cy - rb * c1)}`;
           }
@@ -3203,8 +3802,19 @@ c.stWhen = sts.map((x) => String(x.state == null ? '' : x.state));
           const v = mn + i * step; marks.push({ v: Math.min(v, mx), ln: len, big: true });
           if (minor) { const m = v + step / 2; if (m <= mx + step * 1e-6) marks.push({ v: Math.min(m, mx), ln: mlen, big: false }); }
         }
-        marks.slice(hideS, marks.length - hideE).forEach((m) => { const d = seg(tt(m.v), m.ln); if (m.big) dj += d; else dn += d; });
+        marks.slice(hideS, marks.length - hideE).forEach((m) => { const d = seg(tt(m.v), m.ln, arc ? angOf(m.v) : undefined); if (m.big) dj += d; else dn += d; });
         [['tmj', dj, wd], ['tmn', dn, mwd]].forEach(([k, d, w]) => { const e = el[k]; e.setAttribute('d', d); e.setAttribute('stroke', col); e.setAttribute('stroke-width', w); e.setAttribute('stroke-linecap', 'round'); });
+      }
+      /* touch inside the drawn straight slider (strip or thumb) */
+      _inStrip(ev) {
+        const E = this._el, hit = (n, m) => { if (!n) return false; const r = n.getBoundingClientRect(); return r.width > 0 && ev.clientX >= r.left - m && ev.clientX <= r.right + m && ev.clientY >= r.top - m && ev.clientY <= r.bottom + m; };
+        return hit(E.track, 0) || hit(E.thumb, 6) || hit(E.progress, 0);
+      }
+      /* touch inside the drawn arc slider (the whole disc up to the outer edge of the arc) */
+      _inDisc(ev) {
+        const g = this._g; if (!g) return true;
+        const [x, y] = this._pt(ev), m = Math.max(g.sw, g.ext * 2) / 2 + 8;
+        return Math.sqrt(x * x + y * y) <= g.r + m;
       }
       _near(ev) {
         const r = this._el.thumb.getBoundingClientRect(), m = this._c.marginOfError != null ? +this._c.marginOfError : 10;
@@ -3233,7 +3843,20 @@ c.stWhen = sts.map((x) => String(x.state == null ? '' : x.state));
             position: () => ({ min: 0, max: 100, value: A.current_position || 0, set: (v) => call('set_cover_position', { position: Math.round(v) }) }),
             tilt: () => ({ min: 0, max: 100, value: A.current_tilt_position || 0, set: (v) => call('set_cover_tilt_position', { tilt_position: Math.round(v) }) }),
             volume: () => ({ min: 0, max: 100, value: (A.volume_level || 0) * 100, set: (v) => call('volume_set', { volume_level: Math.round(v) / 100 }) }),
-            seekbar: () => ({ min: 0, max: A.media_duration || 100, value: A.media_position || 0, set: (v) => call('media_seek', { seek_position: Math.round(v) }) }),
+            seekbar: () => { /* media_position is sent only on a state change – while the track plays the position is counted from the time it was last updated */
+              const mx = A.media_duration || 100; const p0 = parseFloat(A.media_position) || 0; let v = p0;
+              /* the clock of HA and of the browser differ, so the position is anchored on the local clock: each new report from HA is compared with what we expected – a small difference is only a drift (ignored, no jumping), a big one is a real seek / new track */
+              const key = st.entity_id + '|' + p0 + '|' + A.media_position_updated_at + '|' + st.state, sk = (this._c.oid || '') + '|' + st.entity_id, k = SEEK_ANCHOR.get(sk), now = Date.now();
+              if (!k || k.key !== key) {
+                const exp = k && k.playing ? k.base + (now - k.t0) / 1000 : null;
+                let base = p0;
+                if (st.state === 'playing' && A.media_position_updated_at) { const t = Date.parse(A.media_position_updated_at); if (!isNaN(t)) { const age = Math.max(0, Math.min(5, (now - t) / 1000)); base = p0 + age; } }
+                if (k && k.eid === st.entity_id && exp !== null && st.state === 'playing' && Math.abs(base - exp) < 3) base = exp;
+                SEEK_ANCHOR.set(sk, { key, eid: st.entity_id, base, t0: now, playing: st.state === 'playing' });
+              }
+              const an = SEEK_ANCHOR.get(sk); v = an.playing ? an.base + (now - an.t0) / 1000 : an.base;
+              return { min: 0, max: mx, value: Math.min(v, mx), set: (v2) => { SEEK_ANCHOR.delete((this._c.oid || '') + '|' + st.entity_id); call('media_seek', { seek_position: Math.round(v2) }); } };
+            },
             percentage: () => ({ min: 0, max: 100, step: A.percentage_step || 1, value: A.percentage || 0, set: (v) => call('set_percentage', { percentage: Math.round(v) }) }),
             value: () => ({ min: A.min != null ? A.min : 0, max: A.max != null ? A.max : 100, step: A.step || 1, value: parseFloat(st.state) || 0, set: (v) => call('set_value', { value: v }) }) };
           sp = (T[m] || T.value)(); sp.mode = m;
@@ -3258,7 +3881,12 @@ c.stWhen = sts.map((x) => String(x.state == null ? '' : x.state));
       /* ───── countdown: a slider that controls nothing – driven by time or an entity with time ───── */
       _cdStart() {
         clearInterval(this._cdI); this._cdI = null;
-        if (!this._c || !this._c.countdown || !this.isConnected) return;
+        if (!this._c || !this.isConnected) return;
+        if (!this._c.countdown) { /* the seek bar of a media player moves by itself while the track plays */
+          const c = this._c; if (((c.mode || DEF_MODE[String(c.entity || '').split('.')[0]]) || '') !== 'seekbar') return;
+          this._cdI = setInterval(() => { const st = this._hass && this._hass.states && c.entity ? this._hass.states[c.entity] : null; if (!this._drag && this._hold == null && st && st.state === 'playing') this._update(); }, 1000);
+          return;
+        }
         if (this._el && this._el.container) this._el.container.style.cursor = 'default';
         this._cdI = setInterval(() => { if (!this._drag) this._update(); }, 1000);
       }
@@ -3474,17 +4102,18 @@ text{font-family:var(--paper-font-body1_-_font-family,Roboto,sans-serif)}
         /* ticks do not affect the arc size (they may extend beyond the object box) */
         const m = sw / 2 + 2, cx = W / 2, cy = H / 2;
         const rM = Math.max(5, Math.min((W / 2 - m) / (Math.max(-bx0, bx1) || 1), (H / 2 - m) / (Math.max(-by0, by1) || 1)));
-        /* arc radius in % of the largest possible – a smaller arc = a bigger gap to the object edge */
-        const r = c.rad > 0 && c.rad < 100 ? Math.max(5, rM * c.rad / 100) : rM;
+                const r = c.dia > 0 ? Math.max(5, c.dia / 2 - sw / 2) : rM; /* dia = outer diameter of the arc in px; empty = the largest possible */
         const P = (a, rr) => [cx + rr * Math.sin(a * Math.PI / 180), cy - rr * Math.cos(a * Math.PI / 180)];
         const arc = (A, B, rr) => { if (B - A < 0.01) return ''; if (B - A >= 359.99) B = A + 359.99; const p = P(A, rr), q = P(B, rr); return `M${p[0].toFixed(2)} ${p[1].toFixed(2)}A${rr} ${rr} 0 ${B - A > 180 ? 1 : 0} 1 ${q[0].toFixed(2)} ${q[1].toFixed(2)}`; };
         const ang = (v) => a0 + Math.max(0, Math.min(1, (v - mn) / (mx - mn))) * S;
         const v = this._v, has = !isNaN(v), va = has ? ang(v) : a0;
         svg.setAttribute('viewBox', `0 0 ${W} ${H}`); svg.replaceChildren();
         const cap = c.round ? 'round' : 'butt';
+        /* a rounded end protrudes by half of the thickness – the arc is shortened by it so that the tip of the rounding sits exactly on the start / end of the scale (where the ticks are) */
+        const ca = c.round && S < 359.99 ? (sw / 2) / Math.max(1, r) * 180 / Math.PI : 0, a0e = a0 + ca, a1e = a0 + S - ca;
         /* the gauge shadow is cast from the whole arc (the whole range, regardless of the color bands): the outer one lies below the arc,
            the inner (inset) one above all bands; both layers draw their own opaque arc shape that is not visible */
-        const sil = () => el('path', { d: arc(a0, a0 + S, r), fill: 'none', stroke: '#000', 'stroke-width': sw, 'stroke-linecap': cap });
+        const sil = () => el('path', { d: arc(a0e, a1e, r), fill: 'none', stroke: '#000', 'stroke-width': sw, 'stroke-linecap': cap });
         /* color transparency (0–1): the cut-out of the shadow under the shape is strengthened by 1/alpha so that a full-color shape cuts it out entirely and the edges stay smooth */
         const alphaOf = (str) => { const pr = document.createElement('span'); this.shadowRoot.append(pr); pr.style.color = str; const mm = (getComputedStyle(pr).color || '').match(/[\d.]+/g); pr.remove(); return mm && mm[3] !== undefined ? +mm[3] : 1; };
         const arcA = Math.min(1, ...(c.bands && c.bands.length ? c.bands : [{ color: c.fill || '#000' }]).map((b) => alphaOf(b.color || '#000')));
@@ -3515,8 +4144,8 @@ text{font-family:var(--paper-font-body1_-_font-family,Roboto,sans-serif)}
           };
         };
         const TGc = c.trackGrad && Array.isArray(c.trackGrad.stops) && c.trackGrad.stops.length >= 2 ? c.trackGrad : null;
-        if (!TGc) arcG.append(el('path', { d: arc(a0, a0 + S, r), fill: 'none', stroke: c.track || 'rgba(255, 255, 255, 0.12)', 'stroke-width': sw, 'stroke-linecap': cap }));
-        else gradPainter(TGc.stops, TGc.cx, TGc.cy).paint(a0, a0 + S, !!c.round, !!c.round);
+        if (!TGc) arcG.append(el('path', { d: arc(a0e, a1e, r), fill: 'none', stroke: c.track || 'rgba(255, 255, 255, 0.12)', 'stroke-width': sw, 'stroke-linecap': cap }));
+        else gradPainter(TGc.stops, TGc.cx, TGc.cy).paint(a0e, a1e, !!c.round, !!c.round);
         /* bands (from / to; empty = start / end of the range); with "only up to the value" they are drawn only up to the current value */
         const gap = c.gap || 0, bands = (c.bands || []).slice();
         if (!bands.length && c.fill) bands.push({ color: c.fill });
@@ -3534,6 +4163,7 @@ text{font-family:var(--paper-font-body1_-_font-family,Roboto,sans-serif)}
           let A = ang(b.from !== undefined ? b.from : mn), B = ang(b.to !== undefined ? b.to : mx);
           if (c.upto) B = Math.min(B, has ? va : a0);
           const ga = gap / 2 / r * 180 / Math.PI; if (gap) { if (A > a0 + 0.01) A += ga; if (B < a0 + S - 0.01) B -= ga; }
+          A = Math.max(A, a0e); B = Math.min(B, a1e);
           if (B - A > 0.01) { if (BG) bgSegs.push([A, B]); else arcG.append(el('path', { d: arc(A, B, r), fill: 'none', stroke: b.color, 'stroke-width': sw, 'stroke-linecap': cap })); }
         });
         if (BG) bgSegs.forEach((q, i) => BG.paint(q[0], q[1], !!c.round && i === 0, !!c.round && i === bgSegs.length - 1));
@@ -3647,6 +4277,73 @@ text{font-family:var(--paper-font-body1_-_font-family,Roboto,sans-serif)}
       }
     }
     customElements.define('mcd2-gauge', BcdGauge);
+  }
+
+  /* ═════════════ built-in resolution readout (custom:mcd2-resolution) – "Check resolution": screen, window and usable dashboard area ═════════════ */
+  if (!customElements.get('mcd2-resolution')) {
+    class McdResolution extends HTMLElement {
+      constructor() { super(); this.attachShadow({ mode: 'open' }); }
+      setConfig() {
+        this.shadowRoot.innerHTML = '<style>:host{display:block;width:100%;height:100%;pointer-events:none}.f{box-sizing:border-box;width:100%;height:100%;border:2px dashed rgba(255,255,255,.75);border-radius:12px;background:rgba(0,0,0,.55);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:4px;text-align:center;overflow:hidden;font-family:var(--paper-font-body1_-_font-family,Roboto,sans-serif)}.t{font-size:11px;opacity:.75;letter-spacing:.04em;text-transform:uppercase}.b{font-size:26px;font-weight:700;line-height:1.1;white-space:nowrap}.s{font-size:11px;opacity:.85;white-space:nowrap}.k{display:flex;gap:6px;margin-top:4px;pointer-events:auto}.k button{font:inherit;font-size:11px;color:#fff;background:rgba(255,255,255,.18);border:1px solid rgba(255,255,255,.5);border-radius:8px;padding:3px 10px;cursor:pointer}.k button.on{background:rgba(255,255,255,.45)}</style><div class="f"><div class="t">Check resolution</div><div class="b"></div><div class="s a"></div><div class="s r"></div><div class="k"><button class="sb">Hide sidebar</button><button class="hd">Hide header</button></div></div>';
+        this.shadowRoot.querySelector('.sb').onclick = (e) => { e.stopPropagation(); this._sidebar(); };
+        this.shadowRoot.querySelector('.hd').onclick = (e) => { e.stopPropagation(); this._header(); };
+        this._draw();
+      }
+      set hass(h) { /* not needed */ }
+      getCardSize() { return 2; }
+      connectedCallback() {
+        this._on = () => this._draw();
+        window.addEventListener('resize', this._on);
+        this._iv = setInterval(this._on, 1000); /* the usable area also changes without a window resize (sidebar / header toggled) */
+        this._draw();
+      }
+      disconnectedCallback() { window.removeEventListener('resize', this._on); clearInterval(this._iv); }
+      _view() { /* the view area of the dashboard (#view) = the usable area; searched upwards through shadow roots */
+        let n = this;
+        for (let i = 0; i < 60 && n; i++) {
+          if (n.id === 'view') return n;
+          const rn = n.getRootNode && n.getRootNode();
+          n = n.parentElement || (rn && rn.host) || null;
+        }
+        return null;
+      }
+      _up(sel) { /* the nearest ancestor (through shadow roots) matching the tag name */
+        let n = this;
+        for (let i = 0; i < 80 && n; i++) {
+          if (n.localName === sel) return n;
+          const rn = n.getRootNode && n.getRootNode();
+          n = n.parentElement || (rn && rn.host) || null;
+        }
+        return null;
+      }
+      _sidebar() { /* toggles the sidebar like the menu button (the change lasts until it is toggled back or the page is reloaded) */
+        this._sbHidden = !this._sbHidden;
+        const m = document.querySelector('home-assistant');
+        const t = (m && m.shadowRoot && m.shadowRoot.querySelector('home-assistant-main')) || m;
+        if (t) t.dispatchEvent(new CustomEvent('hass-dock-sidebar', { detail: { dock: this._sbHidden ? 'always_hidden' : 'docked' }, bubbles: true, composed: true }));
+        this._draw();
+      }
+      _header() { /* hides the dashboard header (toolbar with tabs) by a temporary style in hui-root */
+        const r = this._up('hui-root'); if (!r || !r.shadowRoot) return;
+        this._hdHidden = !this._hdHidden;
+        let st = r.shadowRoot.getElementById('mcd2-nohdr');
+        if (this._hdHidden && !st) { st = document.createElement('style'); st.id = 'mcd2-nohdr'; st.textContent = '.header,app-header,.toolbar{display:none !important}#view{min-height:100vh !important;padding-top:0 !important;margin-top:0 !important}.view{padding-top:0 !important}'; r.shadowRoot.appendChild(st); }
+        if (!this._hdHidden && st) st.remove();
+        this._draw();
+        setTimeout(() => this._draw(), 400);
+      }
+      _draw() {
+        const sr = this.shadowRoot; if (!sr || !sr.querySelector('.b')) return;
+        sr.querySelector('.sb').textContent = this._sbHidden ? 'Show sidebar' : 'Hide sidebar'; sr.querySelector('.hd').textContent = this._hdHidden ? 'Show header' : 'Hide header';
+        sr.querySelector('.sb').classList.toggle('on', !!this._sbHidden); sr.querySelector('.hd').classList.toggle('on', !!this._hdHidden);
+        const dpr = window.devicePixelRatio || 1, sw = window.screen.width, sh = window.screen.height, iw = window.innerWidth, ih = window.innerHeight;
+        const v = this._view(), r = v ? v.getBoundingClientRect() : null, ua = r && r.width > 0 ? [Math.round(r.width), Math.round(r.height)] : [iw, ih];
+        sr.querySelector('.b').textContent = ua[0] + ' × ' + ua[1];
+        sr.querySelector('.a').textContent = 'screen ' + sw + ' × ' + sh + ' · window ' + iw + ' × ' + ih;
+        sr.querySelector('.r').textContent = 'pixel ratio ' + (Math.round(dpr * 100) / 100) + ' (' + Math.round(sw * dpr) + ' × ' + Math.round(sh * dpr) + ' px)';
+      }
+    }
+    customElements.define('mcd2-resolution', McdResolution);
   }
 
   /* ═════════════ built-in switch (custom:mcd2-switch) – sliding on/off switch ═════════════ */
@@ -3920,24 +4617,155 @@ text{font-family:var(--paper-font-body1_-_font-family,Roboto,sans-serif)}
 img,.live{position:absolute;inset:0;width:100%;height:100%;display:block}
 img{opacity:0}
 .live{--video-max-height:100%}
-.msg{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font:12px var(--paper-font-body1_-_font-family,Roboto,sans-serif);color:rgba(255,255,255,.55);text-align:center;padding:8px}`;
+.live.wt{opacity:0}.live{transition:opacity .3s}
+.ld{position:absolute;inset:0;z-index:4;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;background:rgba(20,20,22,.92);color:rgba(255,255,255,.75);font:12px var(--paper-font-body1_-_font-family,Roboto,sans-serif);transition:opacity .3s;pointer-events:none}.ld.out{opacity:0}
+.ld i{width:26px;height:26px;border-radius:50%;border:3px solid rgba(255,255,255,.25);border-top-color:rgba(255,255,255,.85);animation:ldsp .9s linear infinite}@keyframes ldsp{to{transform:rotate(360deg)}}
+.msg{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font:12px var(--paper-font-body1_-_font-family,Roboto,sans-serif);color:rgba(255,255,255,.55);text-align:center;padding:8px}
+.tg{position:absolute;z-index:5;pointer-events:auto;cursor:pointer;border:0;border-radius:14px;padding:4px 10px;margin:8px;font:600 12px var(--paper-font-body1_-_font-family,Roboto,sans-serif);color:#fff;background:rgba(0,0,0,.55);backdrop-filter:blur(4px);display:flex;align-items:center;gap:6px}
+.tg:hover{background:rgba(0,0,0,.75)}.tg i{width:8px;height:8px;border-radius:50%;background:#e53935;display:inline-block}.tg.sn i{background:#9e9e9e;border-radius:2px}`;
     class BcdCamera extends HTMLElement {
-      constructor() { super(); this.attachShadow({ mode: 'open' }); }
-      setConfig(c) {
-        this._c = c || {}; this._src = null; this._live = null;
+      constructor() { super(); this.attachShadow({ mode: 'open' }); this._z = { s: 1, x: 0, y: 0 }; this._zWire(); }
+      /* ───── digital zoom: mouse wheel / pinch zoom around the pointer, drag moves the picture, zooming out to 1× returns the normal view; only the picture and the live player are transformed ───── */
+      _zEn() { return !!(this._c && this._c.zoom); }
+      _zMax() { const m = parseFloat(this._c && this._c.zoomMax); return m > 1 ? Math.min(m, 30) : 6; }
+      _zSc() { const r = this.getBoundingClientRect(), w = this.offsetWidth || r.width || 1; return (r.width / w) || 1; } /* scale of the ancestors (the zoom of the editor canvas) */
+      _zApply() {
+        const z = this._z, on = this._zEn(), els = (this._imgs || []).concat(this._live ? [this._live] : []);
+        els.forEach((e) => { e.style.transformOrigin = '0 0'; e.style.transform = on && z.s > 1.001 ? 'translate(' + z.x + 'px,' + z.y + 'px) scale(' + z.s + ')' : ''; });
+        this.style.pointerEvents = on ? 'auto' : ''; this.style.touchAction = on ? (z.s > 1.001 ? 'none' : 'pan-x pan-y') : ''; this.style.cursor = on && z.s > 1.001 ? 'grab' : '';
+      }
+      _zSet(s, x, y) {
+        const z = this._z, sc = this._zSc(), r = this.getBoundingClientRect(), W = r.width / sc, H = r.height / sc;
+        s = Math.max(1, Math.min(this._zMax(), s));
+        if (s <= 1.001) { s = 1; x = 0; y = 0; } else { x = Math.min(0, Math.max(W * (1 - s), x)); y = Math.min(0, Math.max(H * (1 - s), y)); }
+        z.s = s; z.x = x; z.y = y; this._zApply();
+      }
+      _zAt(f, cx, cy) {
+        const z = this._z, sc = this._zSc(), r = this.getBoundingClientRect(), qx = (cx - r.left) / sc, qy = (cy - r.top) / sc, s2 = Math.max(1, Math.min(this._zMax(), z.s * f)), k = s2 / z.s;
+        this._zSet(s2, qx - (qx - z.x) * k, qy - (qy - z.y) * k);
+      }
+      _zWire() {
+        const z = this._z, flag = () => { this._zMoved = true; clearTimeout(this._zMt); this._zMt = setTimeout(() => { this._zMoved = false; }, 400); };
+        this.addEventListener('wheel', (e) => { if (!this._zEn()) return; e.preventDefault(); e.stopPropagation(); this._zAt(Math.pow(1.0018, -e.deltaY * (e.deltaMode === 1 ? 16 : 1)), e.clientX, e.clientY); }, { passive: false });
+        /* mouse / pen: drag the zoomed picture */
+        this.addEventListener('pointerdown', (e) => {
+          if (!this._zEn() || e.pointerType === 'touch' || e.button !== 0 || z.s <= 1.001) return;
+          this._zD = { id: e.pointerId, x: e.clientX, y: e.clientY, ox: z.x, oy: z.y, m: false }; try { this.setPointerCapture(e.pointerId); } catch (er) { /* */ }
+        });
+        this.addEventListener('pointermove', (e) => {
+          const d = this._zD; if (!d || e.pointerId !== d.id) return; const dx = e.clientX - d.x, dy = e.clientY - d.y;
+          if (!d.m && Math.abs(dx) + Math.abs(dy) > 4) d.m = true;
+          if (d.m) { const sc = this._zSc(); this._zSet(z.s, d.ox + dx / sc, d.oy + dy / sc); this.style.cursor = 'grabbing'; }
+        });
+        const pe = (e) => { const d = this._zD; if (!d || e.pointerId !== d.id) return; this._zD = null; if (d.m) flag(); this.style.cursor = z.s > 1.001 ? 'grab' : ''; };
+        this.addEventListener('pointerup', pe); this.addEventListener('pointercancel', pe);
+        this.addEventListener('click', (e) => { if (this._zMoved) { e.preventDefault(); e.stopPropagation(); this._zMoved = false; } }, true);
+        /* touch: two fingers pinch (and move), one finger moves the zoomed picture; at the normal size one finger scrolls the page as usual */
+        const mid = (t) => ({ d: Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY) || 1, cx: (t[0].clientX + t[1].clientX) / 2, cy: (t[0].clientY + t[1].clientY) / 2 });
+        const pan1 = (t) => ({ m: 'pan', x: t.clientX, y: t.clientY, ox: z.x, oy: z.y });
+        /* while the picture is moved / pinched, the whole page must not "pull to refresh" (dragging down at the top of the page) – overscroll is switched off on the page and restored after the touch */
+        const ovLock = (on) => {
+          const de = document.documentElement, bd = document.body; if (!de || !bd) return;
+          if (on && !this._zOv) { this._zOv = [de.style.overscrollBehaviorY, bd.style.overscrollBehaviorY]; de.style.overscrollBehaviorY = 'none'; bd.style.overscrollBehaviorY = 'none'; }
+          else if (!on && this._zOv) { de.style.overscrollBehaviorY = this._zOv[0]; bd.style.overscrollBehaviorY = this._zOv[1]; this._zOv = null; }
+        };
+        this._zOvOff = () => ovLock(false);
+        this.addEventListener('touchstart', (e) => {
+          if (!this._zEn()) return; const t = e.touches;
+          if (t.length >= 2 || z.s > 1.001) ovLock(true);
+          if (t.length >= 2) { this._zT = Object.assign({ m: 'pinch' }, mid(t)); return; }
+          this._zT = pan1(t[0]);
+        }, { passive: false });
+        this.addEventListener('touchmove', (e) => {
+          const T = this._zT; if (!this._zEn() || !T) return; const t = e.touches;
+          if (t.length >= 2) {
+            const p = mid(t); if (T.m !== 'pinch') { this._zT = Object.assign({ m: 'pinch' }, p); e.preventDefault(); return; }
+            this._zAt(p.d / T.d, p.cx, p.cy); const sc = this._zSc(); this._zSet(z.s, z.x + (p.cx - T.cx) / sc, z.y + (p.cy - T.cy) / sc);
+            T.d = p.d; T.cx = p.cx; T.cy = p.cy; e.preventDefault(); flag(); return;
+          }
+          if (T.m === 'pan' && z.s > 1.001) {
+            const dx = t[0].clientX - T.x, dy = t[0].clientY - T.y, sc = this._zSc(); this._zSet(z.s, T.ox + dx / sc, T.oy + dy / sc);
+            e.preventDefault(); if (Math.abs(dx) + Math.abs(dy) > 4) flag();
+          }
+        }, { passive: false });
+        const te = (e) => { const t = e.touches; if (!t.length) { this._zT = null; ovLock(false); } else if (t.length === 1) this._zT = pan1(t[0]); };
+        this.addEventListener('touchend', te); this.addEventListener('touchcancel', te);
+      }
+      /* live target: another camera is shown here (its entity / URL) in the live mode until it is restored */
+      _liveShow(sc) { this._ovr = { entity: sc.entity, url: sc.url, live: true, toggle: false, refresh: undefined }; if (!sc.entity) delete this._ovr.entity; if (!sc.url) delete this._ovr.url; this._lvOn = true; this._lv = undefined; this.setConfig(this._cb || this._c); }
+      _liveRestore() { if (!this._ovr) return; this._ovr = null; this._lvOn = false; this.setConfig(this._cb || this._c); }
+      setConfig(c0) {
+        this._cb = c0 || {}; let c = c0;
+        if (this._ovr) { c = Object.assign({}, c0 || {}, this._ovr); if (this._ovr.entity === undefined) delete c.entity; delete c.refresh; delete c.noIdle; if (!this._ovr.url) delete c.url; }
+        this._c = c || {}; this._src = null; this._live = null; this._on = null; this._next = null; this._fe = 0; this._fb = 0; /* the images are rebuilt below – drop the references to the old ones */
+        if (!this._c.toggle) this._lv = undefined;
         this.shadowRoot.innerHTML = `<style>${CA_CSS}</style><img alt=""><img alt=""><div class="msg"></div>`;
+        this._tgBtn();
         this._imgs = [...this.shadowRoot.querySelectorAll('img')]; this._cur = 0; this._msg = this.shadowRoot.querySelector('.msg');
-        const fit = this._c.fit || 'cover'; this._imgs.forEach((i) => { i.style.objectFit = fit; i.style.objectPosition = this._c.pos || 'center'; i.addEventListener('load', () => this._swap(i)); i.addEventListener('error', () => { if (i === this._next) this._note('The image could not be loaded'); }); });
+        const fit = this._c.fit || 'cover'; this._imgs.forEach((i) => { this._bl(i); i.style.objectFit = fit; i.style.objectPosition = this._c.pos || 'center'; i.addEventListener('load', () => this._swap(i)); i.addEventListener('error', () => { if (i !== this._next) return; this._fe = (this._fe || 0) + 1; if (this._fallback()) return; this._note('The image could not be loaded'); }); });
+        this._z.s = 1; this._z.x = 0; this._z.y = 0; this._zApply();
         this._timer(); if (this._hass) this.hass = this._hass;
       }
+      /* blur: the picture is enlarged by a few blur radii so the faded edge of the blurred image stays outside the object */
+      _bl(el) { const b = parseFloat(this._c && this._c.blur); if (!(b > 0)) return; el.style.inset = '-' + 2 * b + 'px'; el.style.width = 'calc(100% + ' + 4 * b + 'px)'; el.style.height = 'calc(100% + ' + 4 * b + 'px)'; el.style.filter = 'blur(' + b + 'px)'; }
+      /* live stream: "Image fit" and "Crop position" are applied also to the video (or MJPEG image) inside the HA player; the player builds it later and may switch it (HLS ↔ WebRTC), so it is checked again for a while and on every update */
+      /* the "Live / Snapshot" button: switches between the live stream and the refreshed snapshot (not stored – a reload returns to the configured mode) */
+      _isLive() { const c = this._c || {}; return !!(this._lv !== undefined ? this._lv : c.live); }
+      _tgBtn() {
+        const c = this._c || {}; if (!c.toggle || !/^camera\./.test(c.entity || '')) return;
+        const b = document.createElement('button'); b.className = 'tg'; b.type = 'button';
+        const pos = c.togglePos || 'bottom-right'; b.style[pos.indexOf('top') === 0 ? 'top' : 'bottom'] = '0'; b.style[pos.indexOf('left') > 0 ? 'left' : 'right'] = '0';
+        ['pointerdown', 'pointerup', 'mousedown', 'mouseup', 'touchstart', 'touchend'].forEach((ev) => b.addEventListener(ev, (e) => e.stopPropagation()));
+        b.addEventListener('click', (e) => { e.stopPropagation(); e.preventDefault(); this._lv = !this._isLive(); this._reLive(); });
+        this.shadowRoot.append(b); this._tg = b; this._tgLabel();
+      }
+      _tgLabel() { const b = this._tg; if (!b) return; const lv = this._isLive(); b.className = 'tg' + (lv ? ' sn' : ''); b.textContent = lv ? '\u25A3 Switch to snapshot' : '\u25B6 Switch to Live'; b.title = lv ? 'Switch to the refreshed snapshot' : 'Switch to the live stream'; }
+      _reLive() {
+        if (!this._imgs) return;
+        if (!this._isLive() && this._live) { clearInterval(this._lfI); try { this._live.remove(); } catch (e) { /* */ } this._live = null; clearInterval(this._ldI); { const l = this.shadowRoot.querySelector('.ld'); if (l) l.remove(); } this._imgs.forEach((i) => { i.style.display = ''; }); this._src = null; this._note(''); }
+        this._tgLabel(); this._timer(); if (this._hass) this.hass = this._hass;
+      }
+      _liveFit() {
+        const c = this._c || {}; if (!this._live || !(c.fit || c.pos)) return;
+        const fit = c.fit || 'cover', pos = c.pos || 'center';
+        const deep = (root, out) => { if (!root) return out; root.querySelectorAll('*').forEach((n) => { if (n.localName === 'video' || n.localName === 'img') out.push(n); else if (n.shadowRoot) { n.style.display = 'block'; n.style.width = '100%'; n.style.height = '100%'; deep(n.shadowRoot, out); } }); return out; };
+        const apply = () => { const els = deep(this._live.shadowRoot, []); els.forEach((v) => { v.style.width = '100%'; v.style.height = '100%'; v.style.maxHeight = 'none'; v.style.objectFit = fit; v.style.objectPosition = pos; }); return els.length; };
+        apply();
+        clearInterval(this._lfI); let n = 0; this._lfI = setInterval(() => { apply(); if (++n >= 20) clearInterval(this._lfI); }, 500);
+      }
+      /* "Loading…" over the live stream until the picture is stable (the player needs a moment and shows a broken picture meanwhile); at the latest after 5 seconds it is removed */
+      _ldEls() { const out = [], deep = (root) => { if (!root) return; root.querySelectorAll('*').forEach((n) => { if (n.localName === 'video' || n.localName === 'img') out.push(n); if (n.shadowRoot) deep(n.shadowRoot); }); }; deep(this._live && this._live.shadowRoot); return out; }
+      _ldStop(show) {
+        clearInterval(this._ldI); this._ldI = 0; if (!this._live) return;
+        this._live.classList.remove('wt'); const l = this.shadowRoot.querySelector('.ld'); if (l) { l.classList.add('out'); setTimeout(() => { try { l.remove(); } catch (e) { /* */ } }, 350); }
+      }
+      _ldStart() {
+        const c = this._c || {}; if (c.noLoad || !this._live) return;
+        const old = this.shadowRoot.querySelector('.ld'); if (old) old.remove();
+        const l = document.createElement('div'); l.className = 'ld'; const sp = document.createElement('i'), tx = document.createElement('span'); tx.textContent = String(c.loadText || '').trim() || 'Loading…'; l.append(sp, tx); this.shadowRoot.append(l);
+        this._live.classList.add('wt');
+        const t0 = Date.now(); let v0 = null, vt = 0, ok = 0;
+        clearInterval(this._ldI);
+        this._ldI = setInterval(() => {
+          if (!this._live) return this._ldStop();
+          if (Date.now() - t0 >= 5000) return this._ldStop();
+          const els = this._ldEls(), vid = els.find((e) => e.localName === 'video'), im = els.find((e) => e.localName === 'img' && e.naturalWidth > 0 && e.complete);
+          if (vid) { if (vid.readyState >= 3 && !vid.paused) { if (v0 === null) { v0 = vid.currentTime; vt = Date.now(); } else if (vid.currentTime - v0 >= 0.5 && Date.now() - vt >= 500) this._ldStop(); } }
+          else if (im) { if (++ok >= 3) this._ldStop(); }
+        }, 200);
+      }
       getCardSize() { return 3; }
-      connectedCallback() { this._timer(); this._vis(); }
-      disconnectedCallback() { clearInterval(this._iv); this._iv = 0; if (this._io) { this._io.disconnect(); this._io = null; } }
+      connectedCallback() {
+        this._timer(); this._vis();
+        if (typeof ResizeObserver === 'function' && !this._zRo) this._zRo = new ResizeObserver(() => { if (this._z.s > 1 && !this.offsetWidth) this._zSet(1, 0, 0); }); /* a hidden tab / a closed window: back to the normal view */
+        if (this._zRo) this._zRo.observe(this);
+      }
+      disconnectedCallback() { if (this._zOvOff) this._zOvOff(); this._zT = null; if (this._zRo) this._zRo.disconnect(); this._z.s = 1; this._z.x = 0; this._z.y = 0; clearInterval(this._iv); this._iv = 0; clearInterval(this._lfI); clearInterval(this._ldI); this._ldI = 0; if (this._io) { this._io.disconnect(); this._io = null; } }
       _vis() { if (this._io || !('IntersectionObserver' in window)) return; this._io = new IntersectionObserver((en) => { this._seen = en.some((x) => x.isIntersecting); if (this._seen) this._load(true); }); this._io.observe(this); }
       _timer() {
         clearInterval(this._iv); this._iv = 0; if (!this.isConnected || !this._c) return;
         const c = this._c, cam = /^camera\./.test(c.entity || ''), r = c.refresh !== undefined ? c.refresh : (cam ? 10 : (c.url ? 60 : 0));
-        if (r > 0 && !(c.live && cam)) this._iv = setInterval(() => { if (this._seen !== false && !document.hidden) this._load(true); }, Math.max(1, r) * 1000);
+        if (r > 0 && !(this._isLive() && cam)) this._iv = setInterval(() => { if (this._seen !== false && !document.hidden) this._load(true); }, Math.max(1, r) * 1000);
       }
       _note(t) { this._msg.textContent = t || ''; this._msg.style.display = t ? '' : 'none'; }
       /* the new image smoothly appears ABOVE the old one; the old one is hidden only afterwards – no flicker */
@@ -3948,35 +4776,49 @@ img{opacity:0}
         void img.offsetWidth;
         img.style.transition = 'opacity .35s'; img.style.opacity = '1';
         clearTimeout(this._swt); this._swt = setTimeout(() => { if (this._on !== old) { old.style.transition = 'none'; old.style.opacity = '0'; } }, 400);
-        this._on = img; this._note('');
+        this._on = img; this._fe = 0; this._note('');
       }
       set hass(hs) {
         this._hass = hs; const c = this._c || {}; if (!this._imgs) return;
         const st = c.entity && hs && hs.states ? hs.states[c.entity] : null;
         /* live camera stream through the HA element ha-camera-stream (only in Home Assistant) */
-        if (c.live && st && /^camera\./.test(c.entity) && customElements.get('ha-camera-stream')) {
-          if (!this._live) { this._live = document.createElement('ha-camera-stream'); this._live.className = 'live'; this._live.muted = true; this._live.controls = false; this._live.allowExoPlayer = false; this.shadowRoot.append(this._live); this._imgs.forEach((i) => { i.style.display = 'none'; }); }
-          this._live.hass = hs; this._live.stateObj = st; this._note(st.state === 'unavailable' ? 'Camera is unavailable' : ''); return;
+        if (this._isLive() && st && /^camera\./.test(c.entity) && customElements.get('ha-camera-stream')) {
+          if (!this._live) { this._live = document.createElement('ha-camera-stream'); this._live.className = 'live'; this._live.muted = true; this._live.controls = false; this._live.allowExoPlayer = false; this._bl(this._live); this.shadowRoot.append(this._live); this._imgs.forEach((i) => { i.style.display = 'none'; }); this._ldStart(); }
+          this._live.hass = hs; this._live.stateObj = st; this._liveFit(); if (this._zEn()) this._zApply(); this._note(st.state === 'unavailable' ? 'Camera is unavailable' : ''); return;
         }
         const key = this._url(st);
         if (key !== this._src) { this._src = key; this._load(false); }
       }
+      /* the own image URL (e.g. go2rtc on the LAN) may be unreachable (from outside, over https, a stalled server): after repeated failures the picture of the camera entity in Home Assistant is used for a while, then the URL is tried again */
+      _fbOn() { return !!this._fb && Date.now() - this._fb < 120000; }
+      _fallback() {
+        const c = this._c || {}, st = c.entity && this._hass && this._hass.states ? this._hass.states[c.entity] : null;
+        if (!c.url || this._fbOn() || this._fe < 2 || !st || !st.attributes || !st.attributes.entity_picture) return false;
+        this._fb = Date.now(); this._fe = 0; this._src = this._url(st); this._next = null; this._load(false); return true;
+      }
       _url(st) {
-        const c = this._c || {};
-        if (c.url) return c.url;
+        const c = this._c || {}, ep = !!(st && st.attributes && st.attributes.entity_picture);
+        /* a dashboard opened over https cannot load an http:// address (e.g. go2rtc on the LAN) – the browser blocks it; the picture of the camera entity is used right away */
+        const blocked = !!c.url && /^http:\/\//i.test(c.url) && typeof location !== 'undefined' && location.protocol === 'https:';
+        if (c.url && !(ep && (blocked || this._fbOn()))) return c.url;
         if (!st) return c.entity ? '' : null;
         return (st.attributes && st.attributes.entity_picture) || '';
       }
       _load(bust) {
-        const c = this._c || {}, u = this._src;
+        const c = this._c || {}; let u = this._src;
+        if (this._hass && u !== null) { const st = c.entity && this._hass.states ? this._hass.states[c.entity] : null, eu = this._url(st); if (eu !== u) { u = this._src = eu; } } /* the fallback expired / the token changed */
         if (u === null) return this._note('Pick an entity (camera.*, image.*) or enter a URL');
         if (!u) return this._note(c.entity ? 'The entity has no picture' : '');
         if (c.noIdle && this._hass && c.entity && /^camera\./.test(c.entity) && (this._hass.states[c.entity] || {}).state === 'idle') return;
         let url = u; if (url.startsWith('/') && this._hass && this._hass.hassUrl) url = this._hass.hassUrl(url);
         if (bust || /^camera\./.test(c.entity || '') || c.refresh) url += (url.includes('?') ? '&' : '?') + '_t=' + Date.now();
-        if (this._next && this._next !== this._on && this._next.src && !this._next.complete) return; /* the previous image is still loading */
+        /* the previous image is still loading – wait for it, but not forever: a stalled request (a sleeping stream, a lost connection) is abandoned after a while, otherwise the picture would never refresh again */
+        if (this._next && this._next !== this._on && this._next.src && !this._next.complete) {
+          if (Date.now() - (this._lt || 0) < Math.max(8000, (c.refresh || 0) * 3000)) return;
+          this._fe = (this._fe || 0) + 2; if (this._fallback()) return; /* a stalled request counts as a failure */
+        }
         const nx = this._imgs.find((i) => i !== this._on) || this._imgs[0];
-        this._next = nx; nx.src = url;
+        this._next = nx; this._lt = Date.now(); nx.src = url;
       }
     }
     customElements.define('mcd2-camera', BcdCamera);
@@ -4155,6 +4997,313 @@ svg{position:absolute;inset:0;width:100%;height:100%;display:block;overflow:visi
       }
     }
     customElements.define('mcd2-graph', BcdGraph);
+  }
+
+  /* ═════════════ built-in vacuum map (custom:mcd2-vacuum) – the robot, its path, walls, floor and rooms from the Valetudo map data
+     embedded in a camera picture (e.g. camera.*_map_data of the Dreame / Xiaomi / Roborock integrations), drawn over any picture ═════════════
+     Map units: layers are in grid pixels (× pixelSize = map units), the path, robot and charger are in map units.
+     Alignment al = { wx, wy, ox, oy, s, r, f }: the map point (wx, wy) lies at (ox × width, oy × height) of the object,
+     s = object widths per 1000 map units, r = rotation in degrees, f = mirrored horizontally. */
+  const VAC = window.__mcdVac = window.__mcdVac || { cache: new Map() }; /* map entity → { d: prepared map, k: key of the loaded picture, err } */
+  {
+    const inflate = async (u8) => new Response(new Blob([u8]).stream().pipeThrough(new DecompressionStream('deflate'))).text();
+    /* the map JSON from the text chunk of a PNG (zTXt / tEXt / iTXt with a key containing "valetudo"), or a plain JSON answer */
+    VAC.parse = async (buf) => {
+      const b = new Uint8Array(buf), dv = new DataView(b.buffer, b.byteOffset, b.byteLength), td = new TextDecoder();
+      if (b[0] === 0x7b) return JSON.parse(td.decode(b));
+      if (b.length < 8 || b[0] !== 0x89 || b[1] !== 0x50) throw new Error('The picture is not a PNG with map data');
+      let p = 8;
+      while (p + 8 <= b.length) {
+        const n = dv.getUint32(p), t = String.fromCharCode(b[p + 4], b[p + 5], b[p + 6], b[p + 7]), d = b.subarray(p + 8, p + 8 + n);
+        if (t === 'zTXt' || t === 'tEXt' || t === 'iTXt') {
+          let i = 0; while (i < d.length && d[i]) i++;
+          const key = String.fromCharCode(...d.subarray(0, Math.min(i, 79)));
+          if (/valetudo/i.test(key)) {
+            if (t === 'tEXt') return JSON.parse(td.decode(d.subarray(i + 1)));
+            if (t === 'zTXt') return JSON.parse(await inflate(d.subarray(i + 2)));
+            const cf = d[i + 1]; let k = i + 3; while (k < d.length && d[k]) k++; k++; while (k < d.length && d[k]) k++; k++;
+            return JSON.parse(cf ? await inflate(d.subarray(k)) : td.decode(d.subarray(k)));
+          }
+        }
+        if (t === 'IEND') break;
+        p += 12 + n;
+      }
+      throw new Error('No map data in the picture (is it the "map data" camera?)');
+    };
+    /* the map JSON → runs of pixels per layer, paths, robot, charger, bounding box */
+    VAC.prep = (j) => {
+      const ps = +j.pixelSize || 5, bb = { x0: Infinity, y0: Infinity, x1: -Infinity, y1: -Infinity };
+      const runs = (l) => {
+        let r = [];
+        if (Array.isArray(l.compressedPixels) && l.compressedPixels.length) r = l.compressedPixels;
+        else if (Array.isArray(l.pixels)) for (let i = 0; i + 1 < l.pixels.length; i += 2) r.push(l.pixels[i], l.pixels[i + 1], 1);
+        for (let i = 0; i + 2 < r.length; i += 3) { if (r[i] < bb.x0) bb.x0 = r[i]; if (r[i] + r[i + 2] > bb.x1) bb.x1 = r[i] + r[i + 2]; if (r[i + 1] < bb.y0) bb.y0 = r[i + 1]; if (r[i + 1] + 1 > bb.y1) bb.y1 = r[i + 1] + 1; }
+        return r;
+      };
+      const out = { ps, floor: [], walls: [], rooms: [], paths: [], robot: null, charger: null, rot: +((j.metaData || {}).rotation) || 0 };
+      (j.layers || []).forEach((l) => {
+        const md = l.metaData || {};
+        if (l.type === 'floor') out.floor.push(runs(l));
+        else if (l.type === 'wall') out.walls.push(runs(l));
+        else if (l.type === 'segment') out.rooms.push({ id: md.segmentId, name: md.name || '', active: !!md.active, r: runs(l) });
+      });
+      (j.entities || []).forEach((e) => {
+        const p = e.points || [], md = e.metaData || {};
+        if (e.type === 'path' && p.length >= 4) out.paths.push(p);
+        else if (e.type === 'robot_position' && p.length >= 2) out.robot = { x: p[0], y: p[1], a: +md.angle || 0 };
+        else if (e.type === 'charger_location' && p.length >= 2) out.charger = { x: p[0], y: p[1], a: +md.angle || 0 };
+      });
+      if (!isFinite(bb.x0)) { /* no layers: the box of the path / robot / charger */
+        const pts = []; out.paths.forEach((p) => { for (let i = 0; i + 1 < p.length; i += 2) pts.push(p[i] / ps, p[i + 1] / ps); });
+        [out.robot, out.charger].forEach((q) => { if (q) pts.push(q.x / ps, q.y / ps); });
+        for (let i = 0; i + 1 < pts.length; i += 2) { bb.x0 = Math.min(bb.x0, pts[i]); bb.x1 = Math.max(bb.x1, pts[i] + 1); bb.y0 = Math.min(bb.y0, pts[i + 1]); bb.y1 = Math.max(bb.y1, pts[i + 1] + 1); }
+      }
+      out.bb = isFinite(bb.x0) ? bb : { x0: 0, y0: 0, x1: 100, y1: 100 };
+      /* points to snap to (map units, pixel centers): wall corners (a wall pixel with a neighbor on one side horizontally and on one side vertically) and all wall pixels */
+      const S = new Set(), K = (x, y) => x * 100000 + y; out.wc = []; out.wp = [];
+      out.walls.forEach((r) => { for (let i = 0; i + 2 < r.length; i += 3) for (let k = 0; k < r[i + 2]; k++) S.add(K(r[i] + k, r[i + 1])); });
+      S.forEach((v) => {
+        const x = Math.floor(v / 100000), y = v - x * 100000, L = S.has(K(x - 1, y)), R = S.has(K(x + 1, y)), U = S.has(K(x, y - 1)), D = S.has(K(x, y + 1)), p = [(x + 0.5) * ps, (y + 0.5) * ps];
+        out.wp.push(p); if ((L || R) && (U || D) && !(L && R) && !(U && D)) out.wc.push(p);
+      });
+      return out;
+    };
+    /* thin-plate spline through control points: S (from, px) → D (to, px); 1 point = shift, 2 points = shift + turn + size, 3 and more = a smooth bend that hits every point exactly */
+    VAC.tps = (S, D) => {
+      const n = S.length; if (!n) return null;
+      if (n === 1) { const dx = D[0][0] - S[0][0], dy = D[0][1] - S[0][1]; return (x, y) => [x + dx, y + dy]; }
+      const sim2 = () => { /* a similarity by the first two points (complex numbers: z' = a·z + b) */
+        const sx = S[1][0] - S[0][0], sy = S[1][1] - S[0][1], dx = D[1][0] - D[0][0], dy = D[1][1] - D[0][1], q = sx * sx + sy * sy || 1e-9;
+        const ar = (dx * sx + dy * sy) / q, ai = (dy * sx - dx * sy) / q;
+        return (x, y) => { const u = x - S[0][0], v = y - S[0][1]; return [D[0][0] + ar * u - ai * v, D[0][1] + ai * u + ar * v]; };
+      };
+      if (n === 2) return sim2();
+      const sc = Math.max(...S.flat().map(Math.abs), 1), P = S.map((p) => [p[0] / sc, p[1] / sc]), Uf = (r2) => (r2 > 1e-12 ? r2 * Math.log(r2) : 0);
+      const m = n + 3, A = [], bx = [], by = [];
+      for (let i = 0; i < n; i++) { const row = []; for (let j = 0; j < n; j++) row.push(Uf((P[i][0] - P[j][0]) ** 2 + (P[i][1] - P[j][1]) ** 2)); row.push(1, P[i][0], P[i][1]); A.push(row); bx.push(D[i][0]); by.push(D[i][1]); }
+      for (let k = 0; k < 3; k++) { const row = []; for (let j = 0; j < n; j++) row.push(k === 0 ? 1 : P[j][k - 1]); row.push(0, 0, 0); A.push(row); bx.push(0); by.push(0); }
+      for (let c = 0; c < m; c++) { /* Gaussian elimination with pivoting, both right sides at once */
+        let p = c; for (let r = c + 1; r < m; r++) if (Math.abs(A[r][c]) > Math.abs(A[p][c])) p = r;
+        if (Math.abs(A[p][c]) < 1e-10) return sim2(); /* points on one line – only shift, turn and size */
+        [A[c], A[p]] = [A[p], A[c]]; [bx[c], bx[p]] = [bx[p], bx[c]]; [by[c], by[p]] = [by[p], by[c]];
+        for (let r = 0; r < m; r++) { if (r === c) continue; const f = A[r][c] / A[c][c]; if (!f) continue; for (let k = c; k < m; k++) A[r][k] -= f * A[c][k]; bx[r] -= f * bx[c]; by[r] -= f * by[c]; }
+      }
+      const wx = bx.map((v, i) => v / A[i][i]), wy = by.map((v, i) => v / A[i][i]);
+      return (x, y) => {
+        const X = x / sc, Y = y / sc; let u = wx[n] + wx[n + 1] * X + wx[n + 2] * Y, v = wy[n] + wy[n + 1] * X + wy[n + 2] * Y;
+        for (let i = 0; i < n; i++) { const k = Uf((X - P[i][0]) ** 2 + (Y - P[i][1]) ** 2); u += wx[i] * k; v += wy[i] * k; }
+        return [u, v];
+      };
+    };
+    /* The alignment is stored as al = { m: [a, b, c, d, e, f], q?: [[x, y] × 4] }:
+       m = an affine matrix map units → object fractions (X / width = a·x + c·y + e, Y / height = b·x + d·y + f) – moving, size, width / height stretch, rotation, mirroring;
+       q = the four corners of the map box (top left, top right, bottom right, bottom left after m) moved by hand, as object fractions – perspective.
+       An older alignment { wx, wy, ox, oy, s, r, f } is still read. Without an alignment the whole map is fitted into the object. */
+    const sim = (wx, wy, ox, oy, k, r, f) => { const ra = r * Math.PI / 180, cs = Math.cos(ra), sn = Math.sin(ra), fs = f ? -1 : 1, a = k * fs * cs, b = k * fs * sn, c = -k * sn, d = k * cs; return [a, b, c, d, ox - a * wx - c * wy, oy - b * wx - d * wy]; };
+    /* the matrix in px for the size W × H (null without map data and without a stored alignment) */
+    VAC.mat = (al, d, W, H) => {
+      if (al && Array.isArray(al.m) && al.m.length === 6 && al.m.every((n) => isFinite(+n))) { const m = al.m.map(Number); return [m[0] * W, m[1] * H, m[2] * W, m[3] * H, m[4] * W, m[5] * H]; }
+      if (al && +al.s > 0 && isFinite(+al.wx) && isFinite(+al.wy)) return sim(+al.wx, +al.wy, (isFinite(+al.ox) ? +al.ox : 0.5) * W, (isFinite(+al.oy) ? +al.oy : 0.5) * H, +al.s * W / 1000, +al.r || 0, !!al.f);
+      if (!d || !W || !H) return null;
+      const b = d.bb, ps = d.ps, bw = (b.x1 - b.x0) * ps, bh = (b.y1 - b.y0) * ps, r = d.rot || 0, ra = r * Math.PI / 180;
+      const rw = Math.abs(bw * Math.cos(ra)) + Math.abs(bh * Math.sin(ra)), rh = Math.abs(bw * Math.sin(ra)) + Math.abs(bh * Math.cos(ra));
+      return sim((b.x0 + b.x1) / 2 * ps, (b.y0 + b.y1) / 2 * ps, W / 2, H / 2, 0.94 * Math.min(W / (rw || 1), H / (rh || 1)), r, false);
+    };
+    VAC.ap = (M, x, y) => [M[0] * x + M[2] * y + M[4], M[1] * x + M[3] * y + M[5]];
+    VAC.mul = (T, M) => [T[0] * M[0] + T[2] * M[1], T[1] * M[0] + T[3] * M[1], T[0] * M[2] + T[2] * M[3], T[1] * M[2] + T[3] * M[3], T[0] * M[4] + T[2] * M[5] + T[4], T[1] * M[4] + T[3] * M[5] + T[5]];
+    VAC.invM = (M) => { const det = M[0] * M[3] - M[1] * M[2] || 1e-9; return [M[3] / det, -M[1] / det, -M[2] / det, M[0] / det, (M[2] * M[5] - M[3] * M[4]) / det, (M[1] * M[4] - M[0] * M[5]) / det]; };
+    /* the corners of the map box after the matrix (px): top left, top right, bottom right, bottom left */
+    VAC.quad = (M, d) => { const b = d.bb, ps = d.ps; return [[b.x0, b.y0], [b.x1, b.y0], [b.x1, b.y1], [b.x0, b.y1]].map((p) => VAC.ap(M, p[0] * ps, p[1] * ps)); };
+    /* the perspective (homography) that moves the 4 points src to the 4 points dst: [h0 … h7] (h8 = 1) */
+    VAC.hom = (src, dst) => {
+      const A = [], B = [];
+      for (let i = 0; i < 4; i++) { const [x, y] = src[i], [u, v] = dst[i]; A.push([x, y, 1, 0, 0, 0, -u * x, -u * y]); B.push(u); A.push([0, 0, 0, x, y, 1, -v * x, -v * y]); B.push(v); }
+      for (let c = 0; c < 8; c++) { /* Gaussian elimination with pivoting */
+        let p = c; for (let r = c + 1; r < 8; r++) if (Math.abs(A[r][c]) > Math.abs(A[p][c])) p = r;
+        if (Math.abs(A[p][c]) < 1e-12) return null;
+        [A[c], A[p]] = [A[p], A[c]]; [B[c], B[p]] = [B[p], B[c]];
+        for (let r = 0; r < 8; r++) { if (r === c) continue; const f = A[r][c] / A[c][c]; if (!f) continue; for (let k = c; k < 8; k++) A[r][k] -= f * A[c][k]; B[r] -= f * B[c]; }
+      }
+      return B.map((v, i) => v / A[i][i]);
+    };
+    VAC.hp = (h, x, y) => { const w = h[6] * x + h[7] * y + 1; return [(h[0] * x + h[1] * y + h[2]) / w, (h[3] * x + h[4] * y + h[5]) / w]; };
+    /* the perspective of an alignment for the size W × H (null = none) */
+    VAC.persp = (al, M, d, W, H) => {
+      const q = al && al.q; if (!Array.isArray(q) || q.length !== 4 || !M || !d) return null;
+      const dst = q.map((p) => [+p[0] * W, +p[1] * H]); if (dst.some((p) => !isFinite(p[0]) || !isFinite(p[1]))) return null;
+      return VAC.hom(VAC.quad(M, d), dst);
+    };
+    /* the whole mapping map units → px: the matrix, the perspective and the control points al.pts = [{ s: [x, y] map units, d: [x, y] object fractions }] */
+    VAC.mapper = (al, d, W, H) => {
+      const M = VAC.mat(al, d, W, H); if (!M) return null;
+      const P3 = VAC.persp(al, M, d, W, H);
+      const base = (x, y) => { const p = VAC.ap(M, x, y); return P3 ? VAC.hp(P3, p[0], p[1]) : p; };
+      const pts = (al && Array.isArray(al.pts) ? al.pts : []).filter((p) => p && Array.isArray(p.s) && Array.isArray(p.d) && [p.s[0], p.s[1], p.d[0], p.d[1]].every((n) => isFinite(+n)));
+      const wf = pts.length ? VAC.tps(pts.map((p) => base(+p.s[0], +p.s[1])), pts.map((p) => [+p.d[0] * W, +p.d[1] * H])) : null;
+      return { M, P3, warp: !!wf, base, f: wf ? (x, y) => { const b = base(x, y); return wf(b[0], b[1]); } : base };
+    };
+  }
+  if (!customElements.get('mcd2-vacuum')) {
+    const VCSS = `:host{display:block;width:100%;height:100%;position:relative;pointer-events:none}
+.w{position:absolute;inset:0;overflow:hidden;border-radius:inherit}
+.bg{position:absolute;inset:0;width:100%;height:100%;display:block}
+.wc{position:absolute;left:0;top:0;width:100%;height:100%;display:none}
+svg{position:absolute;inset:0;width:100%;height:100%;display:block;overflow:visible}
+.mk{position:absolute;left:0;top:0;display:none;align-items:center;justify-content:center;transform-origin:50% 50%}
+.mk ha-icon{--mdc-icon-size:100%;width:100%;height:100%;display:flex;align-items:center;justify-content:center}
+.mk .dot{width:70%;height:70%;border-radius:50%;background:currentColor;box-shadow:0 0 0 2px rgba(0,0,0,.35)}
+.msg{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font:12px var(--paper-font-body1_-_font-family,Roboto,sans-serif);color:rgba(255,255,255,.6);text-align:center;padding:8px}`;
+    const DEF = { wallColor: 'rgba(255, 255, 255, 0.85)', floorColor: 'rgba(255, 255, 255, 0.10)', roomColor: 'rgba(66, 165, 245, 0.25)', activeColor: 'rgba(66, 165, 245, 0.45)', pathColor: 'rgba(255, 255, 255, 0.9)', robotColor: 'rgba(255, 255, 255, 1)', chargerColor: 'rgba(76, 175, 80, 1)' };
+    class BcdVacuum extends HTMLElement {
+      constructor() { super(); this.attachShadow({ mode: 'open' }); }
+      setConfig(c) { this._c = c || {}; this._lk = null; this._pk = null; this._build(); if (this._hass) this.hass = this._hass; this._draw(); }
+      getCardSize() { return 4; }
+      connectedCallback() { if (!this._ro) { this._ro = new ResizeObserver(() => this._draw()); this._ro.observe(this); } this._draw(); }
+      disconnectedCallback() { if (this._ro) { this._ro.disconnect(); this._ro = null; } }
+      _build() {
+        const sr = this.shadowRoot, c = this._c;
+        sr.innerHTML = `<style>${VCSS}</style><div class="w"><img class="bg" alt=""><canvas class="wc"></canvas><svg xmlns="http://www.w3.org/2000/svg"><g class="wd"><image class="lay" preserveAspectRatio="none"/><g class="pt" fill="none" stroke-linejoin="round" stroke-linecap="round"></g></g></svg><div class="mk ch"></div><div class="mk rb"></div><div class="msg"></div></div>`;
+        const img = sr.querySelector('.bg');
+        if (c.image) { img.src = c.image; img.style.objectFit = c.fit || 'contain'; img.style.objectPosition = c.pos || 'center'; } else img.style.display = 'none';
+        const ic = (cls, icon, color) => { const m = sr.querySelector(cls); m.style.color = color; m.append(icon === 'dot' ? Object.assign(document.createElement('div'), { className: 'dot' }) : Object.assign(document.createElement('ha-icon'), { icon })); };
+        ic('.rb', c.robotIcon || 'mdi:robot-vacuum', c.robotColor || DEF.robotColor);
+        ic('.ch', c.chargerIcon || 'mdi:lightning-bolt-circle', c.chargerColor || DEF.chargerColor);
+      }
+      /* the map entity: camera.*; a vacuum.* entity means its camera.<name>_map_data */
+      _ent() { const e = String((this._c && this._c.entity) || '').trim(); return /^vacuum\./.test(e) ? 'camera.' + e.slice(7) + '_map_data' : e; }
+      _note(t) { const m = this.shadowRoot.querySelector('.msg'); if (m && m.textContent !== t) m.textContent = t || ''; }
+      set hass(hs) {
+        this._hass = hs; const e = this._ent();
+        if (this._de !== e) { this._de = e; this._dat = null; this._err = ''; } /* another entity: the old map is not shown */
+        if (!e) { this._dat = null; this._note('Choose the map data entity (camera.*_map_data)'); this._draw(); return; }
+        const st = hs && hs.states && hs.states[e];
+        if (!st) { this._note('The entity ' + e + ' was not found (is it enabled?)'); return; }
+        const C = VAC.cache.get(e);
+        if (C && C.d && this._dat !== C.d) { this._dat = C.d; this._draw(); }
+        else if (C && !C.d && C.err && this._err !== C.err) { this._err = C.err; this._draw(); }
+        const pic = st.attributes && st.attributes.entity_picture; if (!pic) return;
+        const k = st.state + '|' + pic; /* the state of the map camera is the time of the last change */
+        if (!C || C.k !== k) this._load(e, pic, k);
+      }
+      async _load(e, pic, k) {
+        let C = VAC.cache.get(e); if (!C) { C = { subs: new Set() }; VAC.cache.set(e, C); }
+        C.subs.add(this); C.want = [pic, k];
+        if (C.busy) return;
+        const wait = 1500 - (Date.now() - (C.at || 0)); /* at most one download every 1.5 s, the newest picture wins */
+        if (wait > 0) { clearTimeout(C.tm); C.tm = setTimeout(() => { const w = C.want; if (w && w[1] !== C.k) this._load(e, w[0], w[1]); }, wait); return; }
+        C.busy = true; C.at = Date.now(); const [u, kk] = C.want;
+        try {
+          const r = await fetch(u, { cache: 'no-store', credentials: 'same-origin' }); if (!r.ok) throw new Error('HTTP ' + r.status);
+          C.d = VAC.prep(await VAC.parse(await r.arrayBuffer())); C.err = '';
+        } catch (er) { C.err = String((er && er.message) || er); }
+        C.k = kk; C.busy = false;
+        C.subs.forEach((el) => { if (!el.isConnected) { C.subs.delete(el); return; } if (el._ent() === e) { el._dat = C.d || el._dat; el._err = C.err; el._draw(); } });
+        if (C.want && C.want[1] !== C.k) this._load(e, C.want[0], C.want[1]);
+      }
+      /* a new alignment without rebuilding the element (the Align dialog calls it on every mouse move) */
+      _setAl(al) { this._c = Object.assign({}, this._c, { al: al || undefined }); this._draw(); }
+      /* the effective alignment for the current size (null without map data) */
+      _effAl() { return VAC.mat(this._c && this._c.al, this._dat, this.clientWidth, this.clientHeight); } /* the matrix in px */
+      /* floor, rooms and walls as one picture (crisp pixels, no seams between the rows) */
+      _layers(d) {
+        const c = this._c, on = (k, def) => (c[k] === undefined ? def : !!c[k]);
+        const want = { floor: on('floor', false) ? c.floorColor || DEF.floorColor : '', rooms: on('rooms', false) ? c.roomColor || DEF.roomColor : '', act: on('rooms', false) ? c.activeColor || DEF.activeColor : '', walls: on('walls', true) ? c.wallColor || DEF.wallColor : '' };
+        const key = JSON.stringify(want) + '|' + [d.floor, d.walls].map((L) => L.map((r) => r.length).join(',')).join('/') + '|' + d.rooms.map((r) => r.id + ':' + (r.active ? 1 : 0) + ':' + r.r.length).join(',');
+        if (key === this._lk) return null;
+        this._lk = key; this._lcv = null;
+        if (!want.floor && !want.rooms && !want.walls) return '';
+        const b = d.bb, bw = b.x1 - b.x0, bh = b.y1 - b.y0, N = Math.max(1, Math.min(6, Math.floor(2400 / Math.max(bw, bh, 1))));
+        const cv = document.createElement('canvas'); cv.width = bw * N; cv.height = bh * N; const g = cv.getContext('2d');
+        const fill = (r, col) => { g.fillStyle = col; for (let i = 0; i + 2 < r.length; i += 3) g.fillRect((r[i] - b.x0) * N, (r[i + 1] - b.y0) * N, r[i + 2] * N, N); };
+        if (want.floor) d.floor.forEach((r) => fill(r, want.floor));
+        if (want.rooms) d.rooms.forEach((rm) => fill(rm.r, rm.active ? want.act : want.rooms));
+        if (want.walls) d.walls.forEach((r) => fill(r, want.walls));
+        this._lcv = cv; /* kept for the bent drawing (control points) */
+        return cv.toDataURL();
+      }
+      /* the whole mapping for the current size (null without map data) */
+      _mapper() { return VAC.mapper(this._c && this._c.al, this._dat, this.clientWidth, this.clientHeight); }
+      /* floor, rooms and walls bent by the control points: the map box is cut into a grid of triangles, each one is drawn with its own affine transform */
+      _warpDraw(d, f, W, H) {
+        const wc = this.shadowRoot.querySelector('.wc'), dpr = Math.min(2, window.devicePixelRatio || 1), cv = this._lcv;
+        wc.style.display = 'block'; if (wc.width !== Math.round(W * dpr)) wc.width = Math.round(W * dpr); if (wc.height !== Math.round(H * dpr)) wc.height = Math.round(H * dpr);
+        const g = wc.getContext('2d'); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, wc.width, wc.height);
+        if (!cv) return;
+        const b = d.bb, ps = d.ps, bw = b.x1 - b.x0, bh = b.y1 - b.y0, N = cv.width / bw, G = 28, cw = bw / G, chh = bh / G;
+        const V = []; for (let j = 0; j <= G; j++) for (let i = 0; i <= G; i++) V.push(f((b.x0 + i * cw) * ps, (b.y0 + j * chh) * ps));
+        g.imageSmoothingEnabled = true;
+        const tri = (s, t) => { /* s = 3 points in the layer picture (px), t = 3 points on the screen (px) */
+          const [x0, y0] = s[0], [x1, y1] = s[1], [x2, y2] = s[2], [u0, v0] = t[0], [u1, v1] = t[1], [u2, v2] = t[2];
+          const det = (x1 - x0) * (y2 - y0) - (x2 - x0) * (y1 - y0); if (Math.abs(det) < 1e-9) return;
+          const a = ((u1 - u0) * (y2 - y0) - (u2 - u0) * (y1 - y0)) / det, c = ((u2 - u0) * (x1 - x0) - (u1 - u0) * (x2 - x0)) / det;
+          const bb2 = ((v1 - v0) * (y2 - y0) - (v2 - v0) * (y1 - y0)) / det, dd = ((v2 - v0) * (x1 - x0) - (v1 - v0) * (x2 - x0)) / det;
+          const e = u0 - a * x0 - c * y0, ff = v0 - bb2 * x0 - dd * y0;
+          const cx = (u0 + u1 + u2) / 3, cy = (v0 + v1 + v2) / 3, grow = (u, v) => { const dx = u - cx, dy = v - cy, l = Math.hypot(dx, dy) || 1; return [u + dx / l * 0.6, v + dy / l * 0.6]; }; /* a little bigger – no hairline seams */
+          const q0 = grow(u0, v0), q1 = grow(u1, v1), q2 = grow(u2, v2);
+          g.save(); g.setTransform(dpr, 0, 0, dpr, 0, 0);
+          g.beginPath(); g.moveTo(q0[0], q0[1]); g.lineTo(q1[0], q1[1]); g.lineTo(q2[0], q2[1]); g.closePath(); g.clip();
+          g.transform(a, bb2, c, dd, e, ff);
+          const sx = Math.max(0, Math.floor(Math.min(x0, x1, x2)) - 1), sy = Math.max(0, Math.floor(Math.min(y0, y1, y2)) - 1), sw = Math.min(cv.width, Math.ceil(Math.max(x0, x1, x2)) + 1) - sx, sh = Math.min(cv.height, Math.ceil(Math.max(y0, y1, y2)) + 1) - sy;
+          if (sw > 0 && sh > 0) g.drawImage(cv, sx, sy, sw, sh, sx, sy, sw, sh);
+          g.restore();
+        };
+        for (let j = 0; j < G; j++) for (let i = 0; i < G; i++) {
+          const s00 = [i * cw * N, j * chh * N], s10 = [(i + 1) * cw * N, j * chh * N], s01 = [i * cw * N, (j + 1) * chh * N], s11 = [(i + 1) * cw * N, (j + 1) * chh * N];
+          const t00 = V[j * (G + 1) + i], t10 = V[j * (G + 1) + i + 1], t01 = V[(j + 1) * (G + 1) + i], t11 = V[(j + 1) * (G + 1) + i + 1];
+          tri([s00, s10, s11], [t00, t10, t11]); tri([s00, s11, s01], [t00, t11, t01]);
+        }
+      }
+      _draw() {
+        const sr = this.shadowRoot, svg = sr.querySelector('svg'); if (!svg) return;
+        const W = this.clientWidth, H = this.clientHeight, c = this._c || {}, d = this._dat;
+        const rb = sr.querySelector('.rb'), ch = sr.querySelector('.ch'), wd = sr.querySelector('.wd');
+        if (!d) { rb.style.display = ch.style.display = 'none'; wd.style.display = 'none'; sr.querySelector('.wc').style.display = 'none'; if (this._err) this._note(this._err); else if (this._ent()) this._note('Loading the map…'); return; }
+        this._note(''); wd.style.display = '';
+        if (!W || !H) return;
+        svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+        const MP = this._mapper(), M = MP.M, ps = d.ps, P3 = MP.P3, WP = MP.warp, toPx = MP.f;
+        const lay = sr.querySelector('.lay'), wc = sr.querySelector('.wc'), url = this._layers(d), op = c.wallOp != null ? String(c.wallOp) : '';
+        if (url !== null) {
+          if (url) { lay.setAttribute('href', url); lay.setAttribute('x', d.bb.x0 * ps); lay.setAttribute('y', d.bb.y0 * ps); lay.setAttribute('width', (d.bb.x1 - d.bb.x0) * ps); lay.setAttribute('height', (d.bb.y1 - d.bb.y0) * ps); } else lay.removeAttribute('href');
+        }
+        svg.style.transformOrigin = '0 0';
+        if (WP) {
+          /* control points: everything is computed in screen px (the svg is not transformed) */
+          wd.setAttribute('transform', ''); svg.style.transform = ''; lay.style.display = 'none';
+          this._warpDraw(d, toPx, W, H); wc.style.opacity = op;
+        } else {
+          wc.style.display = 'none'; lay.style.display = lay.getAttribute('href') ? '' : 'none'; lay.style.opacity = op;
+          wd.setAttribute('transform', `matrix(${M.join(' ')})`);
+          /* the perspective: the whole drawing is bent by a CSS matrix3d (the markers are placed by the same mapping) */
+          svg.style.transform = P3 ? `matrix3d(${P3[0]},${P3[3]},0,${P3[6]},${P3[1]},${P3[4]},0,${P3[7]},0,0,1,0,${P3[2]},${P3[5]},0,1)` : '';
+        }
+        const pk = d.paths.length + ':' + d.paths.map((p) => p.length).join(',') + '|' + (c.path === false) + '|' + (c.pathColor || '') + '|' + (c.pathW || '') + '|' + (WP ? JSON.stringify(c.al) + W + 'x' + H : 'm');
+        if (pk !== this._pk || this._pd !== d) {
+          this._pk = pk; this._pd = d;
+          const pt = sr.querySelector('.pt'); pt.replaceChildren();
+          if (c.path !== false) {
+            pt.setAttribute('stroke', c.pathColor || DEF.pathColor);
+            d.paths.forEach((p) => {
+              let s = '';
+              for (let i = 0; i + 1 < p.length; i += 2) { if (WP) { const q = toPx(p[i], p[i + 1]); s += q[0].toFixed(1) + ',' + q[1].toFixed(1) + ' '; } else s += p[i] + ',' + p[i + 1] + ' '; }
+              const pl = document.createElementNS('http://www.w3.org/2000/svg', 'polyline'); pl.setAttribute('points', s); pl.setAttribute('vector-effect', 'non-scaling-stroke'); pl.setAttribute('stroke-width', c.pathW != null ? c.pathW : 2); pt.append(pl);
+            });
+          }
+        }
+        const mark = (el, q, show, size, rot) => {
+          if (!show || !q) { el.style.display = 'none'; return; }
+          const P = toPx(q.x, q.y), z = size;
+          el.style.display = 'flex'; el.style.width = el.style.height = z + 'px';
+          el.style.transform = `translate(${P[0] - z / 2}px, ${P[1] - z / 2}px)` + (rot == null ? '' : ` rotate(${rot}deg)`);
+        };
+        mark(ch, d.charger, c.charger !== false, c.chargerSize || 18, null);
+        /* the heading on the screen: the local turn of the map y axis (−90°) at the robot, the angle negated when the map is mirrored there */
+        let rot = 0, mir = false;
+        if (d.robot) { const e = 10, p0 = toPx(d.robot.x, d.robot.y), px = toPx(d.robot.x + e, d.robot.y), py = toPx(d.robot.x, d.robot.y + e), ex = [px[0] - p0[0], px[1] - p0[1]], ey = [py[0] - p0[0], py[1] - p0[1]]; rot = Math.atan2(ey[1], ey[0]) * 180 / Math.PI - 90; mir = ex[0] * ey[1] - ex[1] * ey[0] < 0; }
+        mark(rb, d.robot, c.robot !== false, c.robotSize || 26, d.robot ? (mir ? -d.robot.a : d.robot.a) + rot + (+c.robotRot || 0) : null);
+      }
+    }
+    customElements.define('mcd2-vacuum', BcdVacuum);
   }
 
   /* ═════════════ built-in song lyrics (custom:mcd2-lyrics) – lyrics from LRCLIB (lrclib.net), no dependencies ═════════════ */
@@ -4405,6 +5554,169 @@ svg{position:absolute;inset:0;width:100%;height:100%;display:block;overflow:visi
     customElements.define('mcd2-lyrics', BcdLyrics);
   }
 
+  /* ═════════════ media browser (custom:mcd2-media) – Music Assistant library + media_player.browse_media; play / add to queue ═════════════ */
+  if (!customElements.get('mcd2-media')) {
+    const MCSS = `:host{display:block;width:100%;height:100%;pointer-events:none}
+.box{position:relative;width:100%;height:100%;box-sizing:border-box;display:flex;flex-direction:column;overflow:hidden;color:inherit;font:inherit;pointer-events:auto;padding:var(--pad,8px);gap:var(--gap,6px)}
+.tabs{flex:none;display:flex;gap:4px;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}.tabs::-webkit-scrollbar{display:none}
+.tab{flex:none;border:0;cursor:pointer;font:inherit;font-size:.9em;color:inherit;background:var(--tbg,rgba(128,128,128,.2));padding:5px 12px;border-radius:999px;opacity:.85;display:flex;align-items:center;gap:5px;white-space:nowrap}
+.tab.on{background:var(--acc,var(--primary-color,#03a9f4));color:#fff;opacity:1}
+.bar{flex:none;display:flex;align-items:center;gap:6px;min-height:30px}
+.bar button{flex:none;border:0;cursor:pointer;background:transparent;color:inherit;width:30px;height:30px;border-radius:50%;display:flex;align-items:center;justify-content:center;padding:0}
+.bar button:hover{background:var(--hov,rgba(128,128,128,.22))}
+.ttl{flex:0 1 auto;max-width:40%;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:600}
+.vw{flex:none}
+.srch{flex:1 1 auto;min-width:60px;max-width:var(--sw,none);margin-left:auto;font:inherit;font-size:.95em;color:inherit;background:rgba(128,128,128,.2);border:0;border-radius:999px;padding:6px 12px;outline:none}
+.srch::placeholder{color:inherit;opacity:.55}
+.list.g-small{display:grid;grid-template-columns:repeat(auto-fill,minmax(var(--smw,180px),1fr));gap:4px;align-content:start;grid-auto-rows:max-content}
+.g-small .row{min-height:0}.g-small .im{width:var(--thumb,32px);height:var(--thumb,32px)}.g-small .ab{width:26px;height:26px}.g-small .chev{display:none}
+.list.g-large{display:grid;grid-template-columns:repeat(auto-fill,var(--tile,110px));justify-content:space-evenly;gap:10px;align-content:start;grid-auto-rows:max-content}
+.row.tile{flex-direction:column;align-items:stretch;gap:4px;padding:4px;position:relative;min-height:0}
+.tile .im{width:var(--tile,110px);height:var(--tile,110px)}.tile .im ha-icon{--mdc-icon-size:36px}
+.tile .tx{flex:none;width:100%;text-align:center}.tile .t1{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}.tile .t2{white-space:nowrap}
+.tile .acts{position:absolute;top:8px;right:8px;display:flex;gap:4px}.tile .ab{width:28px;height:28px;background:rgba(0,0,0,.55);color:#fff}
+.list{flex:1 1 auto;min-height:0;overflow-y:auto;overflow-x:hidden;touch-action:pan-y;overscroll-behavior:contain;scrollbar-width:thin}
+.row{display:flex;align-items:center;gap:10px;min-height:var(--rowh,48px);box-sizing:border-box;padding:4px 6px;border-radius:8px;cursor:pointer;background:var(--rbg,transparent);transition:background .15s}
+.row:hover{background:var(--hov,rgba(128,128,128,.22))}.row.ok{background:var(--acc,var(--primary-color,#03a9f4));color:#fff}
+.im{flex:none;width:var(--thumb,40px);height:var(--thumb,40px);border-radius:var(--tr,6px);background:rgba(128,128,128,.25) center/cover no-repeat;display:flex;align-items:center;justify-content:center;overflow:hidden}
+.tx{flex:1;min-width:0}.t1{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.t2{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:.8em;opacity:var(--sub,.65)}
+.ab{flex:none;border:0;cursor:pointer;background:transparent;color:inherit;width:32px;height:32px;border-radius:50%;display:flex;align-items:center;justify-content:center;padding:0}
+.ab:hover{background:rgba(128,128,128,.3);color:var(--acc,var(--primary-color,#03a9f4))}
+.chev{flex:none;opacity:.6;display:flex}
+.msg{display:flex;align-items:center;justify-content:center;text-align:center;opacity:.65;padding:16px 8px;box-sizing:border-box}.msg.err{color:var(--error-color,#f44);opacity:.9}
+ha-icon{--mdc-icon-size:20px;display:flex}`;
+    const MD_TABS = [['playlist', 'Playlists', 'playlists', 'mdi:playlist-music'], ['album', 'Albums', 'albums', 'mdi:album'], ['artist', 'Artists', 'artists', 'mdi:account-music'], ['track', 'Tracks', 'tracks', 'mdi:music-note'], ['radio', 'Radio', 'radio', 'mdi:radio'], ['browse', 'Browse', '', 'mdi:folder-music']];
+    const mdPx = (v) => (/^-?(\d+\.?\d*|\.\d+)$/.test(String(v).trim()) ? v + 'px' : String(v));
+    class McdMedia extends HTMLElement {
+      constructor() { super(); this.attachShadow({ mode: 'open' }); this._tab = ''; this._stack = []; this._items = null; this._raw = null; this._q = ''; this._tok = 0; this._busy = false; this._err = ''; this._title = ''; }
+      setConfig(c) {
+        this._c = c || {};
+        const k = JSON.stringify([c.entity, c.tabs, c.start, c.entry, c.order, c.limit]);
+        if (k !== this._ck) { this._ck = k; this._started = false; this._stack = []; this._items = null; this._raw = null; this._q = ''; this._tab = ''; }
+        this._build(); if (this._hass) this.hass = this._hass; else this._draw();
+      }
+      getCardSize() { return 4; }
+      set hass(hs) { this._hass = hs; if (!this._started && this._el) this._start(); }
+      get hass() { return this._hass; }
+      _tabs() { const c = this._c || {}, want = String(c.tabs || '').split(',').map((x) => x.trim()).filter(Boolean); const l = MD_TABS.filter((t) => !want.length || want.includes(t[0])); return l.length ? l : MD_TABS; }
+      _build() {
+        const c = this._c, sr = this.shadowRoot, V = [];
+        if (c.rowH !== undefined) V.push('--rowh:' + mdPx(c.rowH)); if (c.thumb !== undefined) V.push('--thumb:' + mdPx(c.thumb)); if (c.thumbR !== undefined) V.push('--tr:' + mdPx(c.thumbR));
+        if (c.gap !== undefined) V.push('--gap:' + mdPx(c.gap)); if (c.pad !== undefined) V.push('--pad:' + mdPx(c.pad));
+        if (c.acc) V.push('--acc:' + c.acc); if (c.rbg) V.push('--rbg:' + c.rbg); if (c.hov) V.push('--hov:' + c.hov); if (c.tbg) V.push('--tbg:' + c.tbg);
+        if (c.sub !== undefined) V.push('--sub:' + (c.sub > 1 ? c.sub / 100 : c.sub));
+        if (c.tile !== undefined) V.push('--tile:' + mdPx(c.tile)); if (c.smallW !== undefined) V.push('--smw:' + mdPx(c.smallW)); if (c.searchW !== undefined) V.push('--sw:' + mdPx(c.searchW));
+        sr.innerHTML = `<style>${MCSS}</style><div class="box" style="${V.join(';')}"><div class="tabs"></div><div class="bar"><button class="bk" title="Back"><ha-icon icon="mdi:arrow-left"></ha-icon></button><div class="ttl"></div><input class="srch" type="search" autocomplete="off" spellcheck="false"><button class="vw"><ha-icon></ha-icon></button><button class="rf" title="Reload"><ha-icon icon="mdi:refresh"></ha-icon></button></div><div class="list"></div></div>`;
+        const q = (x) => sr.querySelector(x);
+        this._el = { tabs: q('.tabs'), bar: q('.bar'), bk: q('.bk'), ttl: q('.ttl'), srch: q('.srch'), vw: q('.vw'), rf: q('.rf'), list: q('.list') };
+        const E = this._el;
+        E.srch.placeholder = c.ph || 'Search…';
+        E.bk.addEventListener('click', () => this._back());
+        E.rf.addEventListener('click', () => this._load());
+        E.srch.addEventListener('input', () => { clearTimeout(this._qt); this._qt = setTimeout(() => { this._q = E.srch.value; if (this._remote()) this._load(); else this._draw(); }, 400); });
+        E.srch.addEventListener('keydown', (e) => e.stopPropagation());
+        E.tabs.style.display = c.tabsOff ? 'none' : '';
+        E.srch.style.display = c.search === false ? 'none' : '';
+        E.vw.style.display = c.viewBtn === false ? 'none' : '';
+        /* view: rows / small icons / large icons; a choice made with the button is remembered in this browser (valid while the default view of the object stays the same) */
+        const dv = c.view || 'rows', key = 'mcdmv:' + (c.oid || ''); let v = dv;
+        try { const st = JSON.parse(localStorage.getItem(key) || 'null'); if (st && st.d === dv && ['rows', 'small', 'large'].includes(st.v)) v = st.v; } catch (e) { /* */ }
+        this._view = v;
+        E.vw.addEventListener('click', () => { const nx = { rows: 'small', small: 'large', large: 'rows' }[this._view] || 'rows'; this._view = nx; if (c.oid) { try { localStorage.setItem(key, JSON.stringify({ d: dv, v: nx })); } catch (e) { /* */ } } this._draw(); });
+      }
+      _remote() { return !this._stack.length && this._tab !== 'browse'; }
+      _start() {
+        if (!this._hass || !this._c) return;
+        this._started = true;
+        const tl = this._tabs(), st = String(this._c.start || '');
+        this._tab = (tl.find((t) => t[0] === st) || tl[0])[0];
+        this._load();
+      }
+      async _svc(domain, service, data) {
+        const r = await this._hass.callWS({ type: 'call_service', domain, service, service_data: data, return_response: true });
+        return (r && r.response) || {};
+      }
+      async _entry() {
+        if (this._c.entry) return this._c.entry; if (this._entryId) return this._entryId;
+        const r = await this._hass.callWS({ type: 'config_entries/get', domain: 'music_assistant' });
+        const e = Array.isArray(r) && (r.find((x) => x.state === 'loaded') || r[0]);
+        if (!e) throw new Error('Music Assistant is not set up (or set its config entry ID in the object).');
+        return (this._entryId = e.entry_id);
+      }
+      _img(v) { let p = v && typeof v === 'object' ? (v.path || v.url || '') : v; if (!p || typeof p !== 'string') return ''; if (/^\//.test(p) && this._hass && typeof this._hass.hassUrl === 'function') p = this._hass.hassUrl(p); return p; }
+      async _ma() {
+        const c = this._c, eid = await this._entry(), t = MD_TABS.find((x) => x[0] === this._tab), lim = parseInt(c.limit, 10) || 100, q = this._q.trim();
+        let list;
+        if (q) { const r = await this._svc('music_assistant', 'search', { config_entry_id: eid, name: q, media_type: [t[0]], limit: lim }); list = r[t[2]] || []; }
+        else { const r = await this._svc('music_assistant', 'get_library', { config_entry_id: eid, media_type: t[0], limit: lim, order_by: c.order || 'name' }); list = r.items || []; }
+        const exp = ['playlist', 'album', 'artist'].includes(t[0]);
+        return list.map((i) => {
+          const ar = Array.isArray(i.artists) ? i.artists.map((a) => (a && a.name) || a).join(', ') : (i.artist || ''), al = i.album && (i.album.name || (typeof i.album === 'string' ? i.album : ''));
+          return { title: i.name || i.title || '', sub: [ar, al, i.year].filter(Boolean).join(' • '), id: i.uri || i.media_id || '', type: i.media_type || t[0], play: !!(i.uri || i.media_id), open: exp, img: this._img(i.image), src: 'ma' };
+        });
+      }
+      async _browse() {
+        const c = this._c; if (!c.entity) throw new Error('Choose a media_player entity.');
+        const top = this._stack[this._stack.length - 1], msg = { type: 'media_player/browse_media', entity_id: c.entity };
+        if (top) { msg.media_content_id = top.id; if (top.type) msg.media_content_type = top.type; }
+        const r = await this._hass.callWS(msg);
+        this._title = top ? (r && r.title) || top.title : '';
+        return ((r && r.children) || []).map((i) => ({ title: i.title || '', sub: String(i.media_class || '').replace(/_/g, ' '), id: i.media_content_id, type: i.media_content_type, play: !!i.can_play, open: !!i.can_expand, img: this._img(i.thumbnail), src: 'browse' }));
+      }
+      async _load() {
+        const tok = ++this._tok; if (!this._hass || !this._c) return;
+        this._busy = true; this._err = ''; this._draw();
+        try {
+          const items = this._remote() ? await this._ma() : await this._browse();
+          if (tok !== this._tok) return;
+          this._raw = items;
+        } catch (e) { if (tok !== this._tok) return; this._raw = []; this._err = (e && (e.message || e.error || e.code)) || String(e) || 'Error'; }
+        this._busy = false; this._draw();
+      }
+      _open(it) { this._stack.push({ id: it.id, type: it.type, title: it.title }); this._q = ''; this._el.srch.value = ''; this._title = it.title; this._load(); }
+      _back() { if (!this._stack.length) return; this._stack.pop(); this._q = ''; this._el.srch.value = ''; this._load(); }
+      _go(tab) { if (this._tab === tab && !this._stack.length) return; this._tab = tab; this._stack = []; this._q = ''; this._el.srch.value = ''; this._title = ''; this._load(); }
+      _play(it, how) {
+        const hs = this._hass, e = this._c.entity;
+        if (!e) { this._err = 'Choose a media_player entity.'; this._draw(); return; }
+        if (it.src === 'ma') hs.callService('music_assistant', 'play_media', { media_id: it.id, media_type: it.type, enqueue: how === 'add' ? 'add' : 'replace' }, { entity_id: e });
+        else { const d = { media_content_id: it.id, media_content_type: it.type || 'music' }; if (how === 'add') d.enqueue = 'add'; hs.callService('media_player', 'play_media', d, { entity_id: e }); }
+        this._fl = it.id; this._draw(); clearTimeout(this._flT); this._flT = setTimeout(() => { this._fl = null; this._draw(); }, 700);
+      }
+      _draw() {
+        const E = this._el, c = this._c; if (!E) return;
+        const tl = this._tabs(); E.tabs.replaceChildren(...tl.map((t) => { const b = document.createElement('button'); b.className = 'tab' + (t[0] === this._tab && !this._stack.length ? ' on' : (t[0] === this._tab ? ' on' : '')); b.innerHTML = '<ha-icon icon="' + t[3] + '"></ha-icon>'; b.append(t[1]); b.addEventListener('click', () => this._go(t[0])); return b; }));
+        const deep = this._stack.length > 0; E.bk.style.display = deep ? '' : 'none'; E.ttl.style.display = deep ? '' : 'none'; E.ttl.textContent = this._title || '';
+        const view = this._view || 'rows', big = view === 'large';
+        { const NX = { rows: ['small', 'mdi:view-comfy', 'Switch to small icons'], small: ['large', 'mdi:view-grid', 'Switch to large icons'], large: ['rows', 'mdi:view-list', 'Switch to rows'] }[view]; E.vw.title = NX[2]; E.vw.querySelector('ha-icon').setAttribute('icon', NX[1]); }
+        E.list.className = 'list' + (view === 'small' ? ' g-small' : big ? ' g-large' : '');
+        let items = this._raw;
+        if (items && !this._remote() && this._q.trim()) { const q = this._q.trim().toLowerCase(); items = items.filter((i) => (i.title + ' ' + i.sub).toLowerCase().includes(q)); }
+        const L = E.list, rows = [];
+        const msg = (t, cls) => { const d = document.createElement('div'); d.className = 'msg' + (cls ? ' ' + cls : ''); d.textContent = t; return d; };
+        if (this._err) rows.push(msg(this._err, 'err'));
+        else if (this._busy && !items) rows.push(msg(c.ld || 'Loading…'));
+        else if (items && !items.length) rows.push(msg(this._busy ? (c.ld || 'Loading…') : (c.empty || 'Nothing found')));
+        else if (items) items.forEach((it) => {
+          const r = document.createElement('div'); r.className = 'row' + (big ? ' tile' : '') + (this._fl && this._fl === it.id ? ' ok' : '');
+          if (!c.noThumb || big) { const im = document.createElement('div'); im.className = 'im'; if (it.img) im.style.backgroundImage = 'url("' + String(it.img).replace(/"/g, '%22') + '")'; else im.innerHTML = '<ha-icon icon="' + (it.open ? 'mdi:folder-music' : 'mdi:music-note') + '"></ha-icon>'; r.append(im); }
+          const tx = document.createElement('div'); tx.className = 'tx'; const t1 = document.createElement('div'); t1.className = 't1'; t1.textContent = it.title; tx.append(t1);
+          if (it.sub) { const t2 = document.createElement('div'); t2.className = 't2'; t2.textContent = it.sub; tx.append(t2); }
+          r.append(tx);
+          const acts = big ? document.createElement('div') : r; if (big) acts.className = 'acts';
+          const bt = (icon, title, how) => { const b = document.createElement('button'); b.className = 'ab'; b.title = title; b.innerHTML = '<ha-icon icon="' + icon + '"></ha-icon>'; b.addEventListener('click', (e) => { e.stopPropagation(); this._play(it, how); }); acts.append(b); };
+          if (it.play && c.btns !== 'none') { bt('mdi:play', 'Play', 'play'); if (c.btns !== 'play') bt('mdi:playlist-plus', 'Add to queue', 'add'); }
+          if (big && acts.childNodes.length) r.append(acts);
+          if (it.open && !big) { const ch = document.createElement('div'); ch.className = 'chev'; ch.innerHTML = '<ha-icon icon="mdi:chevron-right"></ha-icon>'; r.append(ch); }
+          r.addEventListener('click', () => { if (it.open) this._open(it); else if (it.play) this._play(it, c.tap === 'add' ? 'add' : 'play'); });
+          rows.push(r);
+        });
+        L.replaceChildren(...rows);
+      }
+    }
+    customElements.define('mcd2-media', McdMedia);
+  }
+
   /* ═════════════ view switcher (custom:mcd2-pager) – dots or tabs ═════════════ */
   if (!customElements.get('mcd2-pager')) {
     const pxv = (v, d) => { const s = String(v == null ? '' : v).trim(); if (!s) return d; return /^-?\d+(\.\d+)?$/.test(s) ? s + 'px' : s; };
@@ -4457,7 +5769,7 @@ svg{position:absolute;inset:0;width:100%;height:100%;display:block;overflow:visi
 ha-icon.arr{flex:none;display:flex;--mdc-icon-size:20px;opacity:.75;transition:transform .18s ease}
 .fld.open ha-icon.arr{transform:rotate(180deg)}.fld.norot.open ha-icon.arr{transform:none}`;
     const PCSS = `.pop{box-sizing:border-box;display:flex;scrollbar-width:none;-ms-overflow-style:none}.pop::-webkit-scrollbar{display:none;width:0;height:0}
-.it{display:flex;align-items:center;box-sizing:border-box;flex:none;cursor:pointer;white-space:nowrap;padding:var(--ipad);min-height:var(--ih)}
+.it{display:flex;align-items:center;justify-content:var(--ijc,flex-start);box-sizing:border-box;flex:none;cursor:pointer;white-space:nowrap;padding:var(--ipad);min-height:var(--ih)}
 .it:hover{background:var(--hov)}.it.sel{background:var(--selbg);color:var(--selcolor,inherit)}`;
     const ARROW = { down: 'mdi:chevron-down', up: 'mdi:chevron-up', right: 'mdi:chevron-right', left: 'mdi:chevron-left' };
     const px = (v) => (/^-?(\d+\.?\d*|\.\d+)$/.test(String(v).trim()) ? v + 'px' : String(v));
@@ -4489,8 +5801,10 @@ ha-icon.arr{flex:none;display:flex;--mdc-icon-size:20px;opacity:.75;transition:t
         });
       }
       _st() { const c = this._c, hs = this._hass; return c.entity && hs && hs.states ? hs.states[c.entity] : null; }
+      _pairs() { return (this._ap = selAutoList(this._c.auto, this._hass)); }
       _opts() {
         const c = this._c, st = this._st();
+        if (c.auto) return this._pairs().map((p) => p[0]);
         if (Array.isArray(c.options) && c.options.length) return c.options.map(String);
         const eo = this._eo();
         if (eo.length) return eo;
@@ -4498,12 +5812,19 @@ ha-icon.arr{flex:none;display:flex;--mdc-icon-size:20px;opacity:.75;transition:t
       }
       _eo() { const st = this._st(), a = st && st.attributes, cl = this._c.entity && /^climate\./.test(this._c.entity); return a && Array.isArray(cl ? a.hvac_modes : a.options) ? (cl ? a.hvac_modes : a.options).map(String) : []; }
       _cur() {
-        const st = this._st();
+        const st = this._st(), c = this._c;
+        if (c.auto) { /* automatic list: the stored choice if it is still in the list, else the first entity (or nothing) */
+          const o = this._opts(); if (!o.length) return null;
+          if (this._local !== null && o.includes(this._local)) return this._local;
+          return c.auto.def === 'none' ? null : o[0];
+        }
+        if (c.def === 'first' && c.sid && !c.entity) { const o = this._opts(); if (!o.length) return null; return this._local !== null && o.includes(this._local) ? this._local : o[0]; }
         if (this._local !== null) return this._local;
         if (st && !['unknown', 'unavailable', ''].includes(String(st.state))) return String(st.state);
         return null;
       }
       _label(v) {
+        if (this._c.auto) { const p = (this._ap || this._pairs()).find((x) => x[0] === v); return p ? String(p[1]) : String(v); }
         const n = this._c.names; if (n && n[v] !== undefined) return String(n[v]);
         const lb = this._c.labels; if (Array.isArray(lb) && !(Array.isArray(this._c.options) && this._c.options.length)) { const i = this._eo().indexOf(String(v)); if (i >= 0 && lb[i] !== undefined && String(lb[i]) !== '') return String(lb[i]); }
         return String(v);
@@ -4512,9 +5833,24 @@ ha-icon.arr{flex:none;display:flex;--mdc-icon-size:20px;opacity:.75;transition:t
         if (!this._v) return;
         const st = this._st(); if (st && this._local !== null && String(st.state) === this._local) this._local = null;
         const cur = this._cur();
-        const co = Array.isArray(this._c.options) && this._c.options.length ? this._c.options.map(String) : (Array.isArray(this._c.labels) && this._c.labels.length && !this._eo().length ? this._c.labels.map(String) : null);
-        this._v.textContent = cur !== null && (!co || co.includes(cur)) ? this._label(cur) : (this._c.ph !== undefined ? this._c.ph : 'Select…');
+        const co = this._c.auto ? null : Array.isArray(this._c.options) && this._c.options.length ? this._c.options.map(String) : (Array.isArray(this._c.labels) && this._c.labels.length && !this._eo().length ? this._c.labels.map(String) : null);
+        this._v.textContent = cur !== null && (!co || co.includes(cur)) ? this._label(cur) : (this._c.auto && this._c.auto.empty && !this._opts().length ? this._c.auto.empty : (this._c.ph !== undefined ? this._c.ph : 'Select…'));
+        this._live(cur !== null && (!co || co.includes(cur)) ? cur : null);
+        /* automatic list: the default (first entity) is published like a choice, so templates that read the Select have a value from the start */
+        if ((this._c.auto || this._c.def === 'first') && this._c.sid && cur !== null && SEL_STORE[this._c.sid] !== cur) { this._local = cur; selSet(this._c.sid, cur); }
         if (this._pop) { const key = JSON.stringify([this._opts(), cur]); if (key !== this._pkey) this._renderList(); }
+      }
+      /* value for templates: select.value / select.<object id>.value (+ .label); the card redraws the templates that use it */
+      _live(cur) {
+        const root = kpRoot(this); if (!root) return;
+        const lb = cur === null ? '' : this._label(cur), val = cur === null ? '' : cur;
+        if (this._lv && this._lv.value === val && this._lv.label === lb) return;
+        const id = this._c.oid || '', d = { value: val, label: lb, id };
+        this._lv = d;
+        const S = root._sev = root._sev || {};
+        Object.assign(S, { value: val, label: lb, id }); if (id) S[id] = d;
+        /* deferred: the first publication happens while the card is still being built, the templates are redrawn after it */
+        clearTimeout(this._lvT); this._lvT = setTimeout(() => window.dispatchEvent(new CustomEvent('mc-select-live', { detail: root })), 30);
       }
       _pick(opt, keep) {
         const c = this._c, hs = this._hass;
@@ -4597,10 +5933,11 @@ ha-icon.arr{flex:none;display:flex;--mdc-icon-size:20px;opacity:.75;transition:t
         st.setProperty('--ipad', L.itemPad ? px(L.itemPad) : '8px 14px'); st.setProperty('--ih', L.itemH ? px(L.itemH) : '36px');
         st.setProperty('--hov', L.hover || 'rgba(0,0,0,.08)'); st.setProperty('--selbg', L.selBg || 'rgba(3,169,244,.16)');
         if (L.selColor) st.setProperty('--selcolor', L.selColor);
+        st.setProperty('--ijc', { center: 'center', right: 'flex-end' }[L.align] || 'flex-start');
         if (vert) { st.minWidth = (this._f.offsetWidth || 0) + 'px'; if (L.width) { st.width = px(L.width); st.minWidth = '0'; } }
         else { st.minHeight = (this._f.offsetHeight || 0) + 'px'; st.alignItems = 'stretch'; }
         b.replaceChildren();
-        if (!opts.length) { const d = document.createElement('div'); d.className = 'it'; d.style.cursor = 'default'; d.style.opacity = '.6'; d.textContent = 'No options'; b.append(d); }
+        if (!opts.length) { const d = document.createElement('div'); d.className = 'it'; d.style.cursor = 'default'; d.style.opacity = '.6'; d.textContent = (c.auto && c.auto.empty) || 'No options'; b.append(d); }
         opts.forEach((o) => {
           const d = document.createElement('div'); d.className = 'it' + (o === cur ? ' sel' : ''); d.textContent = this._label(o); d.setAttribute('role', 'option');
           d.addEventListener('click', (e) => { e.stopPropagation(); this._pick(o); });
@@ -4653,9 +5990,34 @@ ha-icon.arr{flex:none;display:flex;--mdc-icon-size:20px;opacity:.75;transition:t
 .row{pointer-events:none}.btn{pointer-events:auto}.btn.pass{pointer-events:none}.btn:active{filter:brightness(1.25)}ha-icon{flex:none;--mdc-icon-size:22px;display:flex}.nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:inherit}`;
     class BcdButtons extends HTMLElement {
       constructor() { super(); this.attachShadow({ mode: 'open' }); }
-      setConfig(c) { this._c = c || {}; this._build(); this._update(); }
-      set hass(hs) { this._hass = hs; this._update(); }
+      setConfig(c) { this._raw = c || {}; this._effSig = ''; this._refresh(); this._update(); }
+      set hass(hs) { this._hass = hs; if (this._raw && Array.isArray(this._raw.states) && this._raw.states.length) this._refresh(); this._update(); }
       getCardSize() { return 1; }
+      /* object states: the configuration with the changes of the active states; simple conditions (on, off…) are decided here, @hover and templates by the stActive template from the card */
+      _eff() {
+        const c = this._raw || {};
+        if (!Array.isArray(c.states) || !c.states.length) return c;
+        const W = Array.isArray(c.stWhen) ? c.stWhen : [], e = c.entity, st = e && this._hass && this._hass.states ? this._hass.states[e] : null, sv = st ? String(st.state).toLowerCase() : '';
+        const tpl = String(c.stActive == null ? '' : c.stActive).split(',').filter((x) => x !== '').map(Number);
+        const ix = c.states.map((x, i) => i).filter((i) => { const w = W[i]; if (w === undefined) return tpl.indexOf(i) >= 0; const t = String(w == null ? '' : w).trim(); if (!t || t === '@hover' || t.slice(0, 3) === '\u005b\u005b\u005b') return tpl.indexOf(i) >= 0; return !!st && sv === t.toLowerCase(); });
+        return stEff(Object.assign({}, c, { stActive: ix.join(',') }));
+      }
+      /* a changed state changes the buttons in place (the elements are kept, so the transitions run); a different number of buttons rebuilds the row */
+      _refresh() {
+        const eff = this._eff(), sig = JSON.stringify(eff);
+        if (sig === this._effSig) return;
+        this._effSig = sig; this._c = eff;
+        if (!this._btns || (eff.buttons || []).length !== this._btns.length) this._build(); else this._apply();
+      }
+      _apply() {
+        const c = this._c, row = this.shadowRoot.querySelector('.row');
+        row.style.cssText = `flex-direction:${c.vertical ? 'column' : 'row'};gap:${c.gap || '6px'};flex-wrap:${c.wrap ? 'wrap' : 'nowrap'};justify-content:${c.justify || 'center'}`;
+        (c.buttons || []).forEach((b, i) => {
+          const bt = this._btns[i]; bt.b = b;
+          bt.d.style.flexDirection = c.content === 'column' ? 'column' : 'row';
+          bt.d.classList.toggle('pass', !!(c.pass || b.pass));
+        });
+      }
       _build() {
         const c = this._c, sr = this.shadowRoot;
         sr.innerHTML = `<style>${BCSS}</style><div class="row"></div>`;
@@ -4668,19 +6030,21 @@ ha-icon.arr{flex:none;display:flex;--mdc-icon-size:20px;opacity:.75;transition:t
           if (c.fill !== false) d.style.flex = '1 1 0';
           const ic = document.createElement('ha-icon'), nm = document.createElement('span'); nm.className = 'nm';
           d.append(ic, nm); row.append(d); this._btns.push({ b, d, ic, nm, hov: false });
-          if (c.pass || b.pass) d.classList.add('pass'); else this._bind(d, b);
+          if (c.pass || b.pass) d.classList.add('pass');
+          this._bind(d, this._btns.length - 1);
         });
       }
-      _bind(d, b) {
+      _bind(d, i) {
         let held = false, ht = null, dt = null;
-        const has = (k) => b[k] && b[k].action && b[k].action !== 'none';
-        d.addEventListener('pointerdown', () => { held = false; clearTimeout(ht); if (has('hold_action')) ht = setTimeout(() => { held = true; this._act(b, 'hold'); }, 500); });
+        const bb = () => this._btns[i].b;
+        const has = (k) => bb()[k] && bb()[k].action && bb()[k].action !== 'none';
+        d.addEventListener('pointerdown', () => { held = false; clearTimeout(ht); if (has('hold_action')) ht = setTimeout(() => { held = true; this._act(bb(), 'hold'); }, 500); });
         ['pointerup', 'pointerleave', 'pointercancel'].forEach((t) => d.addEventListener(t, () => clearTimeout(ht)));
         d.addEventListener('click', (ev) => {
           ev.stopPropagation();
           if (held) { held = false; return; }
-          if (!has('double_tap_action')) { this._act(b, 'tap'); return; }
-          if (dt) { clearTimeout(dt); dt = null; this._act(b, 'double_tap'); } else dt = setTimeout(() => { dt = null; this._act(b, 'tap'); }, 250);
+          if (!has('double_tap_action')) { this._act(bb(), 'tap'); return; }
+          if (dt) { clearTimeout(dt); dt = null; this._act(bb(), 'double_tap'); } else dt = setTimeout(() => { dt = null; this._act(bb(), 'tap'); }, 250);
         });
       }
       /* button state "mouse over button": the card with the cursor is driven by the parent (cursor position relative to the button boxes) */
@@ -4700,9 +6064,11 @@ ha-icon.arr{flex:none;display:flex;--mdc-icon-size:20px;opacity:.75;transition:t
         else if (a.action === 'navigate' && a.navigation_path) { history.pushState(null, '', a.navigation_path); fire(window, 'location-changed', { replace: false }); }
         else if (a.action === 'url' && a.url_path) window.open(a.url_path, '_blank');
         else if (a.action === 'magic-page') fire(this, 'mc-view', { page: a.page || 'next' });
+        else if (a.action === 'magic-tab') tabAct(this, a);
         else if (a.action === 'magic-popup') { if (a.popup && window.MagicCardsPopup) window.MagicCardsPopup.open(popupReq(a)); }
         else if (a.action === 'magic-keypad') fire(this, 'mc-keypad', { key: a.key || '1' });
         else if (a.action === 'magic-lock') fire(this, 'mc-lock', {});
+        else if (a.action === 'magic-state') fire(this, 'mc-state', { state: a.state, mode: a.mode });
         else if (a.action === 'perform-action' || a.action === 'call-service') {
           const [d, s] = String(a.perform_action || a.service || '').split('.');
           if (!d || !s) return;
@@ -4756,6 +6122,212 @@ ha-icon.arr{flex:none;display:flex;--mdc-icon-size:20px;opacity:.75;transition:t
     customElements.define('mcd2-buttons', BcdButtons);
   }
 
+  /* ═════════════ built-in ticker (custom:mcd2-ticker): Crawl / Roll / Activity – no dependencies ═════════════ */
+  if (!customElements.get('mcd2-ticker')) {
+    const TCSS = `:host{display:block;width:100%;height:100%}.view{position:relative;box-sizing:border-box;width:100%;height:100%;overflow:hidden;pointer-events:none;display:flex;align-items:center}
+.track{display:flex;flex:none;align-items:center;white-space:nowrap;will-change:transform;animation:tkc linear infinite}.seq{display:flex;flex:none;align-items:center}
+@keyframes tkc{from{transform:translateX(0)}to{transform:translateX(calc(-1 * var(--tkw,0px)))}}
+.rev{animation-direction:reverse}
+.it{display:inline-flex;align-items:center;gap:6px;flex:none;white-space:nowrap;color:#fff;font-size:14px}.it.act{pointer-events:auto;cursor:pointer}
+.it ha-icon{flex:none;--mdc-icon-size:18px;display:flex}.it img{flex:none;height:18px;width:auto;display:block}.it .tm{opacity:.6;font-size:12px}.it .tw{display:inline-flex;align-items:center;gap:2px}.it .tr{flex:none}.it .col{display:flex;flex-direction:column;min-width:0}
+.sl{position:absolute;left:0;right:0;top:0;bottom:0;display:flex;align-items:center;box-sizing:border-box;transition:transform var(--tt,.5s) ease}
+.em{opacity:.6;font-size:13px;width:100%;text-align:center;color:#fff}
+.view.ls{align-items:flex-start}.lst{display:flex;flex-direction:column;width:100%;box-sizing:border-box}.lst .it{transition:none}
+@keyframes tkin{from{opacity:0}to{opacity:1}}.lst .it.nw{animation:tkin .5s ease both}
+.view.pz{pointer-events:auto}.view.pz:hover .track{animation-play-state:paused}`;
+    class BcdTicker extends HTMLElement {
+      constructor() { super(); this.attachShadow({ mode: 'open' }); this._sig = ''; }
+      setConfig(c) {
+        this._c = c || {}; const M = (window.__mcdTk = window.__mcdTk || {}), k = this._c.oid || '_';
+        this._S = M[k] = M[k] || { log: [], last: {}, seeded: false, t0: Date.now() }; this._log = this._S.log; this._last = this._S.last;
+        this._upd();
+      }
+      set hass(h) { this._hass = h; }
+      getCardSize() { return 1; }
+      connectedCallback() { if (this._c) this._upd(true); }
+      disconnectedCallback() { clearInterval(this._rt); this._rt = 0; if (this._ro) { this._ro.disconnect(); this._ro = null; } }
+      /* the items that are shown now: a template result (the name, the condition) is evaluated by the parent card */
+      _vis() { return (this._c.items || []).map((b, i) => ({ b, i, text: String(b.name == null ? '' : b.name) })).filter((x) => String(x.b.show === undefined ? '1' : x.b.show).trim() !== '' && String(x.b.show === undefined ? '1' : x.b.show).trim() !== 'false' && (x.text !== '' || x.b.icon) && !(x.b.he && x.text.trim() === '')); }
+      _hm(t) { const d = new Date(t); return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); }
+      /* Activity: a changed text of an item adds a record (the first values are added at the start when “seed” is on) */
+      _track() {
+        const c = this._c, vis = this._vis(), now = Date.now(); let ch = false;
+        const nm = (t) => { const m = /-?\d+(?:[.,]\d+)?/.exec(String(t)); return m ? { n: parseFloat(m[0].replace(',', '.')), rest: String(t).replace(m[0], '#') } : null; };
+        const keys = new Set();
+        vis.slice().reverse().forEach((x) => { /* the first item ends up the newest (on the top) */
+          keys.add(x.i); const k = x.i;
+          if (this._last[k] === undefined) { if (c.seed !== false || this._S.seeded) { this._log.push({ i: x.i, text: x.text, ts: now }); ch = true; if (this._S.seeded) this._jump = true; } }
+          else if (this._last[k] !== x.text) {
+            /* a small change of a number (less than "minChg") is not recorded; it is compared with the last RECORDED value, so a slow drift is recorded once it adds up */
+            const mc = ((c.items || [])[x.i] || {}).minChg;
+            const a = mc > 0 ? nm(this._last[k]) : null, z = a ? nm(x.text) : null;
+            if (a && z && a.rest === z.rest && Math.abs(z.n - a.n) < mc - 1e-9) return;
+            this._log.push({ i: x.i, text: x.text, ts: now, d: (() => { const q = ((c.items || [])[x.i] || {}).tr, p0 = nm(this._last[k]), p1 = nm(x.text); return q && p0 && p1 && p1.n !== p0.n ? (p1.n > p0.n ? 'up' : 'down') : q && p0 && p1 ? 'same' : ''; })() }); ch = true; this._jump = true;
+          }
+          this._last[k] = x.text;
+        });
+        Object.keys(this._last).forEach((k) => { if (!keys.has(+k)) delete this._last[k]; });
+        this._S.seeded = true;
+        const max = c.max || 10; if (this._log.length > max) this._log.splice(0, this._log.length - max);
+        return ch;
+      }
+      _entries() {
+        const c = this._c;
+        if (c.mode !== 'activity') return this._vis().map((x) => ({ b: x.b, i: x.i, text: x.text, d: ((this._S.tr || {})[x.i] || {}).dir || '' }));
+        const arr = this._log.map((r) => ({ b: (c.items || [])[r.i] || {}, i: r.i, text: r.text, ts: r.ts, d: r.d || '' }));
+        return c.newLast && c.display !== undefined && c.display !== 'list' ? arr : arr.reverse();
+      }
+      _el(en) {
+        const b = en.b, d = document.createElement('div'); d.className = 'it'; d.dataset.i = en.i;
+        (Array.isArray(b.style) ? b.style : []).forEach((q) => Object.keys(q || {}).forEach((k) => { if (q[k] !== undefined && q[k] !== '') d.style.setProperty(k, String(q[k])); }));
+        if (['tap_action', 'hold_action', 'double_tap_action'].some((k) => b[k] && b[k].action && b[k].action !== 'none')) { d.classList.add('act'); this._bind(d, en.i); }
+        let icEl = null;
+        if (b.icon) {
+          const isImg = /^(\/|https?:|data:|\.\/)/.test(b.icon); const ic = document.createElement(isImg ? 'img' : 'ha-icon');
+          if (isImg) { ic.src = b.icon; ic.alt = ''; if (b.icon_size) ic.style.height = b.icon_size; } else { ic.setAttribute('icon', b.icon); if (b.icon_color) ic.style.color = b.icon_color; if (b.icon_size) ic.style.setProperty('--mdc-icon-size', b.icon_size); }
+          icEl = ic;
+        }
+        let s = en.text !== '' ? document.createElement('span') : null; if (s) s.textContent = en.text;
+        const T = b.tr && en.d && b.tr[en.d];
+        if (T) {
+          const isI = /^(\/|https?:|data:|\.\/)/.test(T.i), ti = document.createElement(isI ? 'img' : 'ha-icon'); ti.className = 'tr';
+          if (isI) { ti.src = T.i; ti.alt = ''; if (b.tr.sz) ti.style.height = b.tr.sz; } else { ti.setAttribute('icon', T.i); if (T.c) ti.style.color = T.c; if (b.tr.sz) ti.style.setProperty('--mdc-icon-size', b.tr.sz); }
+          const w = document.createElement('span'); w.className = 'tw'; if (s) w.append(s); w.append(ti); s = w;
+        }
+        let t = null;
+        if (en.ts && this._c.time) {
+          const c = this._c; t = document.createElement('span'); t.className = 'tm'; t.textContent = this._hm(en.ts);
+          (Array.isArray(c.tmStyle) ? c.tmStyle : []).forEach((q) => Object.keys(q || {}).forEach((k) => { if (q[k] !== undefined && q[k] !== '') t.style.setProperty(k, String(q[k])); }));
+        }
+        const pos = (t && this._c.tmPos) || 'right';
+        const lft = t && pos === 'left' && (this._c.tmPos === 'left');
+        if (lft) d.append(t); /* the time on the far left, before the icon */
+        if (icEl) d.append(icEl);
+        if (t && (pos === 'above' || pos === 'below') && s) {
+          const col = document.createElement('div'); col.className = 'col'; col.style.alignItems = { start: 'flex-start', end: 'flex-end' }[this._c.tmAl] || 'center';
+          if (this._c.tmGap) col.style.gap = this._c.tmGap;
+          if (pos === 'above') col.append(t, s); else col.append(s, t); d.append(col);
+        } else {
+          if (s) d.append(s);
+          if (t && pos !== 'left') d.append(t);
+          if (t && this._c.tmGap) t.style[pos === 'left' ? 'marginRight' : 'marginLeft'] = this._c.tmGap;
+        }
+        return d;
+      }
+      /* trend of the numbers (Crawl / Roll): the direction of the last change of the first number in the text, kept per item */
+      _trend() {
+        const tr = this._S.tr = this._S.tr || {};
+        this._vis().forEach((x) => {
+          if (!x.b.tr) return; const m = /-?\d+(?:[.,]\d+)?/.exec(x.text); if (!m) return;
+          const n = parseFloat(m[0].replace(',', '.')), t = tr[x.i];
+          if (!t) { tr[x.i] = { ref: n, dir: '' }; return; }
+          const df = n - t.ref, th = x.b.tr.thr || 0;
+          if (th > 0 ? Math.abs(df) >= th - 1e-9 : df !== 0) { t.dir = df > 0 ? 'up' : 'down'; t.ref = n; }
+        });
+      }
+      _upd(force) {
+        if (!this._c || !this.isConnected && !force) return;
+        const c = this._c; let ch = false;
+        if (c.mode === 'activity') ch = this._track(); else this._trend();
+        const ents = this._entries();
+        const disp = c.mode === 'activity' ? (['roll', 'crawl'].includes(c.display) ? c.display : 'list') : c.mode;
+        const sig = JSON.stringify([c, ents.map((x) => [x.i, x.text, x.ts, x.d]), disp]);
+        if (sig === this._sig) return; this._sig = sig;
+        const sr = this.shadowRoot; if (!this._built || this._disp !== disp) { this._disp = disp; this._built = true; sr.innerHTML = `<style>${TCSS}</style><div class="view"></div>`; this._view = sr.querySelector('.view'); this._tr = null; this._sl = null; this._lst = null; this._seenK = null; clearInterval(this._rt); this._rt = 0; this._S.t0 = this._S.t0 || Date.now(); }
+        const v = this._view; v.classList.toggle('pz', !!c.pause && disp === 'crawl'); v.classList.toggle('ls', disp === 'list');
+        const fd = disp === 'crawl' && c.fade > 0 ? `linear-gradient(90deg,transparent,#000 ${c.fade}px,#000 calc(100% - ${c.fade}px),transparent)` : '';
+        v.style.webkitMaskImage = v.style.maskImage = fd;
+        if (!ents.length) { v.innerHTML = ''; this._tr = null; this._sl = null; clearInterval(this._rt); this._rt = 0; if (c.empty) { const e = document.createElement('div'); e.className = 'em'; e.textContent = c.empty; v.append(e); } return; }
+        if (disp === 'crawl') this._crawl(ents); else if (disp === 'list') this._list(ents); else this._roll(ents, ch && this._jump);
+        this._jump = false;
+      }
+      /* Activity as a list: all records one under another, the newest on the top; a new record pushes the others down (the ones that do not fit are cut off) */
+      _list(ents) {
+        const c = this._c, v = this._view, old = this._lst, pos = {};
+        if (old) [...old.children].forEach((e) => { pos[e.dataset.k] = e.getBoundingClientRect().top; });
+        const J = { start: 'flex-start', end: 'flex-end' }[c.justify] || 'center';
+        const l = document.createElement('div'); l.className = 'lst'; l.style.gap = c.gap || '4px'; l.style.alignItems = J; if (c.pad) l.style.padding = '4px ' + c.pad;
+        const seen = this._seenK || (this._seenK = new Set());
+        ents.forEach((en) => { const e = this._el(en); e.dataset.k = en.i + '_' + en.ts; if (old && !seen.has(e.dataset.k)) e.classList.add('nw'); seen.add(e.dataset.k); l.append(e); });
+        v.innerHTML = ''; v.append(l); this._lst = l;
+        if (old) [...l.children].forEach((e) => { const t0 = pos[e.dataset.k]; if (t0 === undefined) return; const dy = t0 - e.getBoundingClientRect().top; if (!dy) return; e.style.transition = 'none'; e.style.transform = 'translateY(' + dy + 'px)'; void e.offsetWidth; e.style.transition = 'transform .45s ease'; e.style.transform = ''; });
+      }
+      _crawl(ents) {
+        const c = this._c, v = this._view, gap = c.gap || '40px';
+        const build = (k) => { const tr = document.createElement('div'); tr.className = 'track' + (c.dir === 'rtl' ? '' : ' rev'); for (let n = 0; n < k; n++) { const s = document.createElement('div'); s.className = 'seq'; s.style.paddingRight = gap; ents.forEach((en, j) => { const e = this._el(en); if (j) e.style.marginLeft = gap; s.append(e); }); tr.append(s); } return tr; };
+        v.innerHTML = ''; v.style.padding = ''; const tr = build(1); v.append(tr); this._tr = tr;
+        const fit = () => {
+          const sq = tr.querySelector('.seq'); const W = sq.offsetWidth, vw = v.clientWidth; if (!W || !vw) return;
+          const k = Math.max(2, Math.ceil(vw / W) + 1), t2 = build(k);
+          tr.replaceWith(t2); this._tr = t2; t2.style.setProperty('--tkw', W + 'px'); this._anim(t2, W);
+        };
+        requestAnimationFrame(fit); if (!this._ro && window.ResizeObserver) { this._ro = new ResizeObserver(() => { if (this._disp === 'crawl') this._upd2(); }); this._ro.observe(this); }
+      }
+      _upd2() { this._sig = ''; this._upd(); }
+      _anim(tr, W) {
+        const sp = this._c.speed > 0 ? this._c.speed : 60, dur = Math.max(1, W / sp);
+        tr.style.animationDuration = dur + 's';
+        const el = ((Date.now() - (this._S.t0 || Date.now())) / 1000) % dur; tr.style.animationDelay = '-' + el.toFixed(2) + 's'; /* a changed text does not restart the movement */
+      }
+      _roll(ents, jump) {
+        const c = this._c, v = this._view; v.style.padding = ''; v.style.setProperty('--tt', (c.trans > 0 ? c.trans : 0.5) + 's');
+        const J = { start: 'flex-start', end: 'flex-end' }[c.justify] || 'center', T = (c.trans > 0 ? c.trans : 0.5) * 1000;
+        const slide = (en) => { const s = document.createElement('div'); s.className = 'sl'; s.style.justifyContent = J; if (c.pad) s.style.padding = '0 ' + c.pad; s.append(this._el(en)); return s; };
+        let ix = ents.findIndex((x) => x.i === this._ci && x.ts === this._cts); if (ix < 0) ix = 0;
+        if (jump) ix = c.newLast ? ents.length - 1 : 0;
+        const en = ents[ix], old = this._sl;
+        if (!old || !old.parentNode) { v.innerHTML = ''; const s = slide(en); v.append(s); this._sl = s; }
+        else if (jump) { const s = slide(en); s.style.transform = 'translateY(100%)'; v.append(s); void s.offsetWidth; old.style.transform = 'translateY(-100%)'; s.style.transform = 'translateY(0)'; this._sl = s; setTimeout(() => { try { old.remove(); } catch (e) { /* */ } }, T + 60); }
+        else { const s = slide(en); old.replaceWith(s); this._sl = s; }
+        this._ci = en.i; this._cts = en.ts;
+        clearInterval(this._rt); this._rt = 0;
+        if (ents.length > 1) this._rt = setInterval(() => this._next(), (c.hold > 0 ? c.hold * 1000 : 3000) + T);
+      }
+      _next() {
+        const c = this._c, v = this._view, ents = this._entries(); if (ents.length < 2 || !v || !this._sl) return;
+        let j = ents.findIndex((x) => x.i === this._ci && x.ts === this._cts); j = (j + 1) % ents.length;
+        const en = ents[j], old = this._sl, J = { start: 'flex-start', end: 'flex-end' }[c.justify] || 'center';
+        const s = document.createElement('div'); s.className = 'sl'; s.style.justifyContent = J; if (c.pad) s.style.padding = '0 ' + c.pad; s.append(this._el(en)); s.style.transform = 'translateY(100%)'; v.append(s); void s.offsetWidth;
+        old.style.transform = 'translateY(-100%)'; s.style.transform = 'translateY(0)'; this._sl = s; this._ci = en.i; this._cts = en.ts;
+        setTimeout(() => { try { old.remove(); } catch (e) { /* */ } }, ((c.trans > 0 ? c.trans : 0.5) * 1000) + 60);
+      }
+      _bind(d, i) {
+        let held = false, ht = null, dt = null;
+        const bb = () => (this._c.items || [])[i] || {};
+        const has = (k) => bb()[k] && bb()[k].action && bb()[k].action !== 'none';
+        d.addEventListener('pointerdown', () => { held = false; clearTimeout(ht); if (has('hold_action')) ht = setTimeout(() => { held = true; this._act(bb(), 'hold'); }, 500); });
+        ['pointerup', 'pointerleave', 'pointercancel'].forEach((t) => d.addEventListener(t, () => clearTimeout(ht)));
+        d.addEventListener('click', (ev) => {
+          ev.stopPropagation();
+          if (held) { held = false; return; }
+          if (!has('double_tap_action')) { this._act(bb(), 'tap'); return; }
+          if (dt) { clearTimeout(dt); dt = null; this._act(bb(), 'double_tap'); } else dt = setTimeout(() => { dt = null; this._act(bb(), 'tap'); }, 250);
+        });
+      }
+      _act(b, kind) {
+        const hs = this._hass, e = b.entity || this._c.entity;
+        const a = b[kind + '_action'];
+        if (!a || !a.action || a.action === 'none' || !hs) return;
+        const fire = (n, t, d) => n.dispatchEvent(new CustomEvent(t, { bubbles: true, composed: true, detail: d }));
+        if (a.action === 'toggle' && e) hs.callService('homeassistant', 'toggle', { entity_id: e });
+        else if (a.action === 'more-info' && e) fire(this, 'hass-more-info', { entityId: e });
+        else if (a.action === 'navigate' && a.navigation_path) { history.pushState(null, '', a.navigation_path); fire(window, 'location-changed', { replace: false }); }
+        else if (a.action === 'url' && a.url_path) window.open(a.url_path, '_blank');
+        else if (a.action === 'magic-page') fire(this, 'mc-view', { page: a.page || 'next' });
+        else if (a.action === 'magic-tab') tabAct(this, a);
+        else if (a.action === 'magic-popup') { if (a.popup && window.MagicCardsPopup) window.MagicCardsPopup.open(popupReq(a)); }
+        else if (a.action === 'magic-state') fire(this, 'mc-state', { state: a.state, mode: a.mode });
+        else if (a.action === 'perform-action' || a.action === 'call-service') {
+          const [d, s] = String(a.perform_action || a.service || '').split('.');
+          if (!d || !s) return;
+          const target = a.target || (e ? { entity_id: e } : undefined);
+          hs.callService(d, s, actData(Object.assign({}, a.data || a.service_data || {}), hs, e), actData(target, hs, e));
+        }
+      }
+    }
+    customElements.define('mcd2-ticker', BcdTicker);
+  }
+
   window.__mcDesigner2 = { buildConfig, toYaml, normalize, stubConfig, newObj, parseColor, fmtRgba, parseGradient, fmtGradient, parseYaml, importConfig, fixYamlIndent, autoFixYaml };
 
   /* ═════════════ element definitions (only when button-card exists) ═════════════ */
@@ -4775,7 +6347,7 @@ ha-icon.arr{flex:none;display:flex;--mdc-icon-size:20px;opacity:.75;transition:t
       if (f === undefined) {
         let b = body;
         if (!/\breturn\b/.test(b)) b = 'return (' + b.trim().replace(/;\s*$/, '') + ');';
-        try { f = new Function('states', 'entity', 'user', 'hass', 'variables', 'config', 'html', 'keypad', 'slider', b); } catch (e) { f = null; console.warn('[magic-cards] error in template:', e.message); }
+        try { f = new Function('states', 'entity', 'user', 'hass', 'variables', 'config', 'html', 'keypad', 'slider', 'select', b); } catch (e) { f = null; console.warn('[magic-cards] error in template:', e.message); }
         MCD_FN.set(body, f);
       }
       return f;
@@ -4784,7 +6356,7 @@ ha-icon.arr{flex:none;display:flex;--mdc-icon-size:20px;opacity:.75;transition:t
       if (typeof v !== 'string') return v;
       const m = MCD_TPL.exec(v); if (!m) return v;
       const f = mcdFn(m[1]); if (!f) return undefined;
-      try { return f.call(x.self, x.hass.states, x.entity, x.hass.user, x.hass, x.vars, x.cfg, (s) => s, (() => { const r = kpRoot(x.self); return r && r._kpPub ? r._kpPub() : KP_EMPTY; })(), (() => { const r = kpRoot(x.self); return slSafe((r && r._slv) || SL_EMPTY); })()); } catch (e) { if (!x.self._warned) { x.self._warned = true; console.warn('[magic-cards] template failed:', e.message); } return undefined; }
+      try { return f.call(x.self, x.hass.states, x.entity, x.hass.user, x.hass, x.vars, x.cfg, (s) => s, (() => { const r = kpRoot(x.self); return r && r._kpPub ? r._kpPub() : KP_EMPTY; })(), (() => { const r = kpRoot(x.self); return slSafe((r && r._slv) || SL_EMPTY); })(), (() => { const r = kpRoot(x.self); return seSafe((r && r._sev) || SE_EMPTY); })()); } catch (e) { if (!x.self._warned) { x.self._warned = true; console.warn('[magic-cards] template failed:', e.message); } return undefined; }
     };
     const mcdDeep = (o, x) => {
       if (typeof o === 'string') return mcdTpl(o, x);
@@ -4854,15 +6426,19 @@ ha-icon.arr{flex:none;display:flex;--mdc-icon-size:20px;opacity:.75;transition:t
         if (this._card && this._hass && this._c && Array.isArray(this._c.state) && this._c.state.some((x) => x && x.operator === 'hover')) this._update();
         Object.keys(this._f || {}).forEach((n) => { const e = this._f[n] && this._f[n].el; if (e && e._hoverTick) e._hoverTick(); });
       }
-      setConfig(c) {
+      setConfig(c, soft) {
         this._c = JSON.parse(JSON.stringify(c || {}));
-        this._hvObj = JSON.stringify(this._c).includes('@hover'); this._hovSet = null; this._hovKey = '';
-        this._box.textContent = ''; this._f = {}; this._sig = {}; this._rip = null;
+        this._hvObj = JSON.stringify(this._c).includes('@hover'); if (!soft) { this._hovSet = null; this._hovKey = ''; }
+        /* soft = the parent only re-evaluated its templates (e.g. a text that shows the playing time): the fields are kept and updated in place – rebuilding them would drop a slider that is being dragged */
+        if (!soft || !this._f) { this._box.textContent = ''; this._f = {}; this._sig = {}; this._rip = null; this._tb = null; this._tbSig = ''; this._tcur = undefined; this._tph = null; this._tseq = (this._tseq || 0) + 1; }
         this._tm = JSON.stringify(this._c).includes('const tm = (x)'); this._tmStart();
+        this._seu = /(^|[^\w."'-])select\s*[.\[]/.test(JSON.stringify(this._c).replace(/\\n/g, ' '));
+        this._tpu = JSON.stringify(this._c).indexOf('__mcdTabCur') >= 0; /* the template reads the active tab of a Tabs object → redrawn on tab change */
         this._slu = /(^|[^\w."'-])slider\s*[.\[]/.test(JSON.stringify(this._c).replace(/\\n/g, ' ')); /* the template reads slider.value → it is redrawn while the slider is dragged */
         this._kpu = /(^|[^\w-])keypad(?![\w-])/.test(JSON.stringify(this._c)); /* the template uses the keypad variable → it is redrawn when the entered code changes */
         const old = this._card.querySelector('ha-ripple'); if (old) old.remove();
-        const a = (k) => (this._c[k] && this._c[k].action ? this._c[k] : null);
+        const oa = this._c.mc_oact && typeof this._c.mc_oact === 'object' ? this._c.mc_oact : null; /* actions of the active object state (see buildInner) */
+        const a = (k) => (oa && oa[k] && oa[k].action ? oa[k] : this._c[k] && this._c[k].action ? this._c[k] : null);
         this._tap = a('tap_action') || (this._c.entity ? { action: 'toggle' } : null); this._hold = a('hold_action'); this._dbl = a('double_tap_action');
         const on = (z) => !!z && z.action !== 'none';
         this._has = on(this._tap) || on(this._hold) || on(this._dbl);
@@ -4874,8 +6450,8 @@ ha-icon.arr{flex:none;display:flex;--mdc-icon-size:20px;opacity:.75;transition:t
       get hass() { return this._hass; }
       set hass(h) { this._hass = h; this._update(); }
       /* state conditions with time (the "Time" step from the helper) depend on the clock → the card is recalculated every second */
-      connectedCallback() { this._tmStart(); if (!this._slL) { this._slL = (e) => { if (this._slu && this._hass && this._card && kpRoot(this) === e.detail) this._update(); }; window.addEventListener('mc-slider-live', this._slL); } if (!this._kpL) { this._kpL = (e) => { if (this._kpu && this._hass && this._card && kpRoot(this) === e.detail) this._update(); }; window.addEventListener('mc-keypad-change', this._kpL); } }
-      disconnectedCallback() { if (this._tmI) { clearInterval(this._tmI); this._tmI = null; } if (this._slL) { window.removeEventListener('mc-slider-live', this._slL); this._slL = null; } if (this._kpL) { window.removeEventListener('mc-keypad-change', this._kpL); this._kpL = null; } }
+      connectedCallback() { this._tmStart(); if (this._c && this._c.mc_tabs) TAB_REG.add(this); if (!this._tbL) { this._tbL = (e) => { const T = this._c && this._c.mc_tabs; if (T && e.detail && e.detail.oid === T.oid && this._card && this._hass) this._update(); }; window.addEventListener('mcd-tab-change', this._tbL); } if (!this._slL) { this._slL = (e) => { if (this._slu && this._hass && this._card && kpRoot(this) === e.detail) this._update(); }; window.addEventListener('mc-slider-live', this._slL); } if (!this._seL) { this._seL = (e) => { if (this._seu && this._hass && this._card && kpRoot(this) === e.detail) this._update(); }; window.addEventListener('mc-select-live', this._seL); } if (!this._tpL) { this._tpL = () => { if (this._tpu && this._hass && this._card) this._update(); }; window.addEventListener('mcd-tab-pub', this._tpL); } if (!this._kpL) { this._kpL = (e) => { if (this._kpu && this._hass && this._card && kpRoot(this) === e.detail) this._update(); }; window.addEventListener('mc-keypad-change', this._kpL); } }
+      disconnectedCallback() { TAB_REG.delete(this); if (this._tbL) { window.removeEventListener('mcd-tab-change', this._tbL); this._tbL = null; } if (this._tmI) { clearInterval(this._tmI); this._tmI = null; } if (this._tpL) { window.removeEventListener('mcd-tab-pub', this._tpL); this._tpL = null; } if (this._slL) { window.removeEventListener('mc-slider-live', this._slL); this._slL = null; } if (this._seL) { window.removeEventListener('mc-select-live', this._seL); this._seL = null; } if (this._kpL) { window.removeEventListener('mc-keypad-change', this._kpL); this._kpL = null; } }
       _tmStart() {
         if (this._tmI || !this.isConnected) return;
         this._tmI = setInterval(() => { if (this._tm && this._hass && this.isConnected) this._update(); }, 1000);
@@ -4886,7 +6462,7 @@ ha-icon.arr{flex:none;display:flex;--mdc-icon-size:20px;opacity:.75;transition:t
         const c = this._card;
         let st = null, lt = 0, dt = null;
         const on = (z) => !!z && z.action && z.action !== 'none';
-        const inside = (ev) => ev.composedPath().some((n) => n && n.tagName && /^(MCD-SLIDER|MCD-BUTTONS)$/.test(n.tagName));
+        const inside = (ev) => ev.composedPath().some((n) => n && n.tagName && /^(MCD-SLIDER|MCD-BUTTONS)$/.test(n.tagName) || (n.classList && n.classList.contains('mc-tabbar')));
         c.addEventListener('pointerdown', (ev) => {
           if (!this._has || ev.button > 0 || inside(ev)) return;
           ev.stopPropagation();
@@ -4921,9 +6497,12 @@ ha-icon.arr{flex:none;display:flex;--mdc-icon-size:20px;opacity:.75;transition:t
           }
           case 'fire-dom-event': this._fire('ll-custom', a); break;
           case 'magic-page': this._fire('mc-view', { page: a.page || 'next' }); break;
+          case 'magic-tab': tabAct(this, a); break;
+          case 'magic-live': liveAct(this, a, hs); break;
           case 'magic-popup': if (a.popup && window.MagicCardsPopup) window.MagicCardsPopup.open(popupReq(a)); break;
           case 'magic-keypad': this._fire('mc-keypad', { key: a.key || '1' }); break;
           case 'magic-lock': this._fire('mc-lock', {}); break;
+          case 'magic-state': this._fire('mc-state', { state: a.state, mode: a.mode }); break;
           default: break;
         }
       }
@@ -4974,8 +6553,277 @@ ha-icon.arr{flex:none;display:flex;--mdc-icon-size:20px;opacity:.75;transition:t
           }
         });
         Object.keys(this._f).forEach((n) => { if (!names.includes(n)) { this._f[n].d.remove(); delete this._f[n]; } });
+        this._tabs();
         this._ripFix();
       }
+      /* ───── tabs: a group with the layout "Tabs" – one page visible, the tab strip, the slide + fade transition ───── */
+      _tabGo(spec, wrap) {
+        const T = this._c && this._c.mc_tabs; if (!T || !T.ids.length) return;
+        const n = T.ids.length, i = T.ids.indexOf(tabCur(T, this._hass)); let j = -1;
+        if (spec === 'next' || spec === 'prev') { j = i + (spec === 'next' ? 1 : -1); if (j < 0 || j >= n) { if (wrap === false) return; j = (j + n) % n; } }
+        else { const q = String(spec).toLowerCase(); j = T.ids.findIndex((id, k) => id === spec || String(T.names[k] || '').toLowerCase() === q || String(T.values[k] || '').toLowerCase() === q); }
+        if (j < 0 || T.ids[j] === T.ids[i]) return;
+        tabSet(T, T.ids[j], this._hass);
+      }
+      /* resets what a transition leaves on the pages (3D flip / cover) */
+      _tabClean() { Object.keys(this._f).forEach((n) => { const d = this._f[n].d, st = d.style; if (d.__tsv) { st.backfaceVisibility = d.__tsv[0]; st.zIndex = d.__tsv[1]; st.transformOrigin = d.__tsv[2]; d.__tsv = null; } }); }
+      _tabSave(...els) { els.forEach((d) => { if (!d.__tsv) d.__tsv = [d.style.backfaceVisibility, d.style.zIndex, d.style.transformOrigin]; }); }
+      /* the transition between two pages: "out then in" types (slide, fade, zoom, blur) and types where both pages move at once (flip Y / X) */
+      _tabAnim(T, from, to) {
+        const fd = this._f[from] && this._f[from].d, td = this._f[to] && this._f[to].d, ti0 = T.ids.indexOf(to), fi0 = T.ids.indexOf(from);
+        const ti = T.leaves && T.leaves[fi0] ? fi0 : ti0; /* the tab that is being opened chooses the transition – unless the tab that is left asks to use its own one when leaving */
+        const A = (T.anims && T.anims[ti]) || T.anim || 'slide'; /* the animation of that tab wins over the one of the group */
+        const SIM = ['flipy', 'flipx'].includes(A);
+        const mt = T.mss && T.mss[ti], ms = mt != null && mt !== '' ? Number(mt) : (T.ms !== undefined && !(T.anims && T.anims[ti]) ? T.ms : (SIM ? 500 : 300));
+        if (!fd || !td || A === 'none' || !(ms > 0) || !fd.animate || tabLoad(T.oid).quiet) return;
+        const inv = !!(T.invs && T.invs[T.ids.indexOf(from)]); /* “Invert when leaving this tab”: the direction of the movement is reversed (zoom in instead of out, slide / flip the other way) */
+        const seq = this._tseq = (this._tseq || 0) + 1, dir = (T.ids.indexOf(to) > T.ids.indexOf(from) ? 1 : -1) * (inv ? -1 : 1);
+        if (SIM) {
+          this._tabSave(fd, td);
+          const P = 'perspective(1400px) ', o = { duration: ms, easing: 'ease-in-out' };
+          let kf1, kf2, org1 = '', org2 = '';
+          if (A === 'flipy' || A === 'flipx') {
+            const ax = A === 'flipy' ? 'rotateY' : 'rotateX';
+            kf1 = [{ transform: P + ax + '(0deg)' }, { transform: P + ax + '(' + (-dir * 180) + 'deg)' }];
+            kf2 = [{ transform: P + ax + '(' + (dir * 180) + 'deg)' }, { transform: P + ax + '(0deg)' }];
+            fd.style.backfaceVisibility = td.style.backfaceVisibility = 'hidden';
+          }
+          fd.style.transformOrigin = org1; td.style.transformOrigin = org2;
+          this._tph = 'sim'; this._tfrom = from; td.style.display = '';
+          const a1 = fd.animate(kf1, Object.assign({ fill: 'forwards' }, o)), a2 = td.animate(kf2, o);
+          a1.onfinish = () => {
+            if (this._tseq !== seq) return;
+            this._tph = null; fd.style.display = 'none'; a1.cancel(); a2.cancel(); this._tabClean();
+          };
+          return ms;
+        }
+        const half = ms / 2, dist = A === 'slide' ? 28 : 0;
+        /* the page keeps its own filter (blur / dark of a locked tab) during the whole transition – a keyframe filter would replace it until the end */
+        const kf = (base, F) => {
+          const bf = base || 'none', bl = bf === 'none' ? 'blur(10px)' : bf + ' blur(10px)';
+          const OUT = { zoom: { transform: inv ? 'scale(1.12)' : 'scale(.88)', opacity: 0 }, blur: { filter: bl, opacity: 0 } }[A] || { transform: 'translateX(' + (-dir * dist) + 'px)', opacity: 0 };
+          const INN = { zoom: { transform: inv ? 'scale(.88)' : 'scale(1.12)', opacity: 0 }, blur: { filter: bl, opacity: 0 } }[A] || { transform: 'translateX(' + (dir * dist) + 'px)', opacity: 0 };
+          const REST = { transform: 'none', opacity: 1, filter: bf };
+          return F ? [Object.assign({}, REST), Object.assign({}, REST, OUT)] : [Object.assign({}, REST, INN), Object.assign({}, REST)];
+        };
+        this._tph = 'out'; this._tfrom = from;
+        const a1 = fd.animate(kf(fd.style.filter, true), { duration: half, easing: 'ease-in', fill: 'forwards' }); /* read before _tlSync clears the lock filter of the page that is left */
+        a1.onfinish = () => {
+          if (this._tseq !== seq) return;
+          this._tph = null; fd.style.display = 'none'; a1.cancel();
+          td.style.display = ''; td.animate(kf(td.style.filter, false), { duration: half, easing: 'ease-out' }); /* _tlSync has set the lock filter of the new page by now */
+        };
+        return ms; /* the whole length of the transition – the keypad of a locked tab waits for it */
+      }
+      /* return to the chosen tab N seconds after the last click into the Tabs object (the timer restarts with every click; the editor does not use it) */
+      _tabRet(T, cur) {
+        if (!T || !T.retTab || !(T.retSec > 0)) { clearTimeout(this._trT); this._trT = 0; if (this._trL) { this.removeEventListener('pointerdown', this._trL, true); this._trL = null; } return; }
+        const arm = () => {
+          clearTimeout(this._trT);
+          this._trT = setTimeout(() => {
+            const T2 = this._c && this._c.mc_tabs; if (!T2 || !T2.retTab || !this.isConnected) return;
+            if (tabCur(T2, this._hass) !== T2.retTab) tabSet(T2, T2.retTab, this._hass);
+          }, T.retSec * 1000);
+        };
+        if (!this._trL) { this._trL = () => { const T2 = this._c && this._c.mc_tabs; if (T2 && T2.retTab) { T.retSec = T2.retSec; T.retTab = T2.retTab; arm(); } }; this.addEventListener('pointerdown', this._trL, true); }
+        if (this._trSeen !== cur) { this._trSeen = cur; if (cur !== T.retTab) arm(); else clearTimeout(this._trT); }
+      }
+      /* ───── tab lock: the page of a locked tab is covered by a layer (blur / dark / normal) with a keypad on top ───── */
+      _tlClear(anim) { /* anim: true = fade out 220 ms, a number = fade out in that many ms (leaving the tab) */
+        clearTimeout(this._tlT); this._tlT = 0;
+        const ov = this._tlEl; this._tlEl = null; this._tlLayer = null;
+        if (this._tlPage) { this._tlPage.style.filter = ''; this._tlPage.style.webkitFilter = ''; this._tlPage = null; }
+        const root = kpRoot(this); if (root && root._tl && root._tl.host === this) { root._tl = null; root._kpChange && root._kpChange(); }
+        if (ov && ov.isConnected) { if (anim && ov.animate) { ov.style.pointerEvents = 'none'; const a = ov.animate([{ opacity: 1 }, { opacity: 0 }], { duration: typeof anim === 'number' ? anim : 220, fill: 'forwards' }); a.onfinish = a.oncancel = () => ov.remove(); } else ov.remove(); }
+      }
+      _tlSync(T, cur, area, wait) { /* wait: ms of the tab transition that has just started – the keypad shows after it */
+        const L = T && T.locks ? T.locks[T.ids.indexOf(cur)] : null, key = T.oid + '/' + cur, prev = this._tlKey, out = prev && prev !== key ? 120 : 0; /* leaving a locked tab: its keypad fades out quickly */
+        if (prev && prev !== key) { const pu = TAB_UNLOCK[prev]; if (pu && pu.relock === 'leave') delete TAB_UNLOCK[prev]; } /* leaving the tab locks it again */
+        this._tlKey = key;
+        if (L && L.relock === 'time' && TAB_UNLOCK[key] && !this._tlPd) { this._tlPd = () => { const e = TAB_UNLOCK[this._tlKey]; if (e && e.arm) e.arm(); }; this.addEventListener('pointerdown', this._tlPd, true); }
+        if (!L || TAB_UNLOCK[key]) { this._tlClear(out); return; }
+        if (this._tlEl && this._tlEl.isConnected && this._tlEl.__key === key) { this._tlEl.style.gridArea = area; if (this._tlLayer && this._hass) this._tlLayer.hass = this._hass; return; }
+        this._tlClear(out); this._tlBuild(T, L, key, area, wait);
+      }
+      _tlBuild(T, L, key, area, wait) {
+        const root = kpRoot(this), st = TAB_FAIL[key] = TAB_FAIL[key] || { fails: 0, until: 0 };
+        const verify = (code) => {
+          if (st.until && Date.now() < st.until) return false;
+          if (kpPinHash(L.salt || '', String(code)) === L.hash) { st.fails = 0; return true; }
+          st.fails++; const mx = L.tries === undefined || L.tries === '' ? 5 : parseInt(L.tries, 10) || 0;
+          if (mx > 0 && st.fails >= mx) { st.fails = 0; st.until = Date.now() + (parseFloat(L.pause) > 0 ? parseFloat(L.pause) : 30) * 1000; }
+          return false;
+        };
+        const unlock = () => this._tlUnlock(T, L, key);
+        const ov = document.createElement('div'); ov.className = 'mc-tl'; ov.__key = key; this._tlEl = ov;
+        const JC = { left: 'flex-start', center: 'center', right: 'flex-end' }, AI = { top: 'flex-start', middle: 'center', bottom: 'flex-end' };
+        ov.style.cssText = `grid-area:${area};position:relative;z-index:30;display:flex;justify-content:${JC[L.hpos] || 'center'};align-items:${AI[L.vpos] || 'flex-start'};box-sizing:border-box;overflow:hidden;min-width:0;min-height:0;pointer-events:auto;border-radius:inherit;touch-action:manipulation`;
+        const bl = L.blur === undefined ? 8 : parseFloat(L.blur), br = L.bright === undefined ? 60 : parseFloat(L.bright), f = [];
+        if ((L.view === 'blur' || L.view === 'blurdim') && bl > 0) f.push(`blur(${bl}px)`);
+        if ((L.view === 'dim' || L.view === 'blurdim') && !isNaN(br) && br !== 100 && br >= 0) f.push(`brightness(${br}%)`);
+        if (L.apply === 'all') { ov.style.backdropFilter = ov.style.webkitBackdropFilter = f.join(' ') || 'none'; if (L.tint && L.view !== 'none') ov.style.background = L.tint; }
+        else { /* only the objects of the tab are blurred / darkened – the background of the card stays sharp */
+          const pg = this._f[key.slice(String(T.oid).length + 1)]; const pd = pg && pg.d;
+          if (pd && f.length) { pd.style.filter = pd.style.webkitFilter = f.join(' '); this._tlPage = pd; }
+        }
+        ['pointerdown', 'pointerup', 'click', 'touchstart', 'touchend', 'wheel'].forEach((t) => ov.addEventListener(t, (e) => e.stopPropagation(), { passive: true }));
+        const base = root && root._lkBase, pinObjs = base && Array.isArray(base.objects) && base.objects.some((o) => o && o.lockrole === 'pin');
+        if (L.kb === 'pin' && pinObjs) {
+          /* own keypad: the objects marked “PIN keypad” (the same ones as for the card lock); the keys report to the card, which asks this lock to check the code */
+          try {
+            const el = document.createElement(window.MCD_RENDERER === 'button-card' && customElements.get('button-card') ? 'button-card' : 'mcd2-card');
+            el.setConfig(buildConfig(projectLock(base, 'pin'))); if (this._hass) el.hass = this._hass; this._tlLayer = el;
+            const pw = parseFloat(base.width), ph = parseFloat(base.height);
+            const ox = parseFloat(L.ox) || 0, oy = parseFloat(L.oy) || 0;
+            el.style.cssText = `transform:translate(${ox}px,${oy}px);position:relative;flex:none;width:${pw > 0 && !isRelDim(base.width) ? pw + 'px' : '100%'};height:${ph > 0 && !isRelDim(base.height) ? ph + 'px' : '100%'};max-width:100%;max-height:100%`;
+            ov.append(el);
+            if (root) { root._tl = { host: this, key, length: L.length, verify, unlock }; if (root._kp) { root._kp.value = ''; root._kp.fb = ''; } root._kpChange(); }
+          } catch (e) { /* the built-in keypad below */ }
+        }
+        if (!ov.firstChild) {
+          const kp = document.createElement('mcd2-keypad');
+          const ox = parseFloat(L.ox) || 0, oy = parseFloat(L.oy) || 0;
+          kp.style.cssText = `position:relative;flex:none;margin:8px;transform:translate(${ox}px,${oy}px);width:min(280px,calc(100% - 16px));height:min(400px,calc(100% - 16px))`;
+          const cfg = Object.assign({ type: 'custom:mcd2-keypad', placeholder: 'Enter PIN' }, isObj(L.kp) ? L.kp : {}, { action: '' });
+          delete cfg.entity; delete cfg.states; const ln = parseInt(L.length, 10); if (ln > 0) cfg.length = ln; else delete cfg.length;
+          kp.setConfig(cfg); if (this._hass) kp.hass = this._hass;
+          kp.addEventListener('mcd2-keypad', (e) => { e.stopPropagation(); const d = e.detail; if (!d) return; const ok = verify(d.code); d.result = ok; if (ok) setTimeout(unlock, 350); });
+          ov.append(kp);
+        }
+        this._box.append(ov);
+        const kpEl = ov.firstChild;
+        if (wait > 0 && kpEl) { /* only the keypad waits for the end of the tab transition – the blur / dark layer is there from the start */
+          kpEl.style.opacity = '0'; kpEl.style.pointerEvents = 'none';
+          this._tlT = setTimeout(() => {
+            this._tlT = 0; if (this._tlEl !== ov) return;
+            kpEl.style.opacity = ''; kpEl.style.pointerEvents = '';
+            if (kpEl.animate) kpEl.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 200 });
+          }, wait);
+        }
+        if (ov.animate) ov.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 200 });
+      }
+      _tlUnlock(T, L, key) {
+        const e = TAB_UNLOCK[key] = { relock: L.relock || 'leave', t: Date.now() };
+        if (e.relock === 'time' && parseFloat(L.secs) > 0) {
+          const relock = () => { delete TAB_UNLOCK[key]; TAB_REG.forEach((hs) => { if (hs.isConnected && hs._c && hs._c.mc_tabs && hs._c.mc_tabs.oid === T.oid) hs._tabs(); }); };
+          e.arm = () => { clearTimeout(e.tm); e.tm = setTimeout(relock, parseFloat(L.secs) * 1000); }; e.arm();
+        }
+        this._tlClear(true);
+        const root = kpRoot(this); if (root && root._kp) { root._kp.value = ''; root._kp.fb = ''; root._kpChange(); }
+        this._tabs();
+      }
+      _tabs() {
+        const T = this._c && this._c.mc_tabs;
+        if (!T) { this._tlClear(); TAB_REG.delete(this); if (this._tb) { this._tb.remove(); this._tb = null; } if (this._tar) { this._tar.forEach((x) => x.remove()); this._tar = null; } return; }
+        TAB_REG.add(this);
+        const cur = tabCur(T, this._hass); tabPub(T, cur); const B = T.bar || {}, show = B.show !== false && T.ids.length > 0 && (T.hides || []).some((x) => !x) !== false;
+        const pos = ['top', 'bottom', 'left', 'right'].includes(B.pos) ? B.pos : 'top', vert = pos === 'left' || pos === 'right';
+        if (this._tcur !== undefined && this._tcur !== cur) { Object.keys(this._f).forEach((n) => { const d = this._f[n].d; if (d.getAnimations) d.getAnimations().forEach((x) => x.cancel()); }); this._tph = null; this._tabClean(); this._tlWait = this._tabAnim(T, this._tcur, cur) || 0; }
+        this._tcur = cur;
+        this._tabRet(T, cur);
+        const vis = this._tph === 'out' ? this._tfrom : cur, bx = this._box;
+        const cols = !show ? 'minmax(0,1fr)' : vert ? (pos === 'left' ? 'auto minmax(0,1fr)' : 'minmax(0,1fr) auto') : 'minmax(0,1fr)';
+        const rows = !show ? 'minmax(0,1fr)' : vert ? 'minmax(0,1fr)' : (pos === 'top' ? 'auto minmax(0,1fr)' : 'minmax(0,1fr) auto');
+        bx.style.gridTemplateAreas = 'none'; bx.style.gridTemplateColumns = cols; bx.style.gridTemplateRows = rows;
+        const pageArea = !show ? '1 / 1' : pos === 'top' ? '2 / 1' : pos === 'left' ? '1 / 2' : '1 / 1';
+        this._tlSync(T, cur, pageArea, this._tlWait || 0); this._tlWait = 0;
+        T.ids.forEach((id) => { const f = this._f[id]; if (!f) return; const st = f.d.style; st.gridArea = pageArea; st.minWidth = '0'; st.minHeight = '0'; st.display = id === vis || (this._tph === 'sim' && id === this._tfrom) ? '' : 'none'; });
+        if (!show) { if (this._tb) { this._tb.remove(); this._tb = null; } if (this._tar) { this._tar.forEach((x) => x.remove()); this._tar = null; } return; }
+        if (!this._ts) { this._ts = document.createElement('style'); this._ts.textContent = '.mc-tabbar{display:flex;box-sizing:border-box;min-width:0;min-height:0;pointer-events:auto;overflow:auto}.mc-tabbar button{all:unset;box-sizing:border-box;cursor:pointer;display:flex;flex-direction:var(--tb-fd,row);align-items:var(--tb-ai,center);justify-content:var(--tb-jc,center);gap:6px;white-space:nowrap;padding:var(--tb-pad,6px 14px);border-radius:var(--tb-radius,999px);color:var(--tb-color,inherit);background:var(--tb-bg,transparent);font-size:var(--tb-fs,14px);font-family:var(--tb-ff,inherit);font-weight:var(--tb-fw,500);border:var(--tb-bw,0) var(--tb-bs,solid) var(--tb-bc,currentColor);box-shadow:var(--tb-sh,none);transition:background .2s,color .2s,box-shadow .2s;-webkit-tap-highlight-color:transparent}.mc-tabbar button.on{color:var(--tb-acolor,var(--primary-color,#03a9f4));background:var(--tb-abg,rgba(128,128,128,.25));border:var(--tb-abw,var(--tb-bw,0)) var(--tb-abs,var(--tb-bs,solid)) var(--tb-abc,var(--tb-bc,currentColor));box-shadow:var(--tb-ash,var(--tb-sh,none))}.mc-tabbar.sh{overflow:visible}.mc-tabbar.fill button{flex:1 1 0}.mc-tabbar button ha-icon{--mdc-icon-size:var(--tb-is,18px)}.mc-tabbar.ov{justify-content:flex-start !important}.mc-tabbar.ov{padding:0 20px !important}.mc-tabbar.ov.vt{padding:20px 0 !important}.mc-tabbar.ov.shp{padding:14px 20px !important}.mc-tabbar.ov.vt.shp{padding:20px 14px !important}.mc-tabbar.scr{scrollbar-width:none;touch-action:pan-y;overscroll-behavior:contain}.mc-tabbar.scr.vt{touch-action:pan-x}.mc-tabbar.scr::-webkit-scrollbar{display:none}.mc-tabbar.scr.drag{cursor:grabbing;user-select:none}.mc-tbarrow{all:unset;box-sizing:border-box;z-index:3;cursor:pointer;width:26px;height:26px;border-radius:50%;display:none;align-items:center;justify-content:center;background:rgba(0,0,0,.5);color:#fff;pointer-events:auto;margin:2px;--mdc-icon-size:18px;-webkit-tap-highlight-color:transparent}.mc-tbarrow.on{display:flex}'; this.shadowRoot.append(this._ts); }
+        if (!this._tb) { if (this._tar) { this._tar.forEach((x) => x.remove()); this._tar = null; } this._tb = document.createElement('div'); this._tb.className = 'mc-tabbar'; bx.prepend(this._tb); this._tbSig = ''; }
+        const bar = this._tb, sig = JSON.stringify([T.ids, T.names, T.icons, T.hides, B]);
+        const px = (v) => (v !== undefined && v !== '' && /^-?[\d.]+$/.test(String(v).trim()) ? String(v).trim() + 'px' : String(v));
+        if (this._tbSig !== sig) {
+          this._tbSig = sig; bar.replaceChildren();
+          const vs = { '--tb-color': B.color, '--tb-acolor': B.activeColor, '--tb-bg': B.bg, '--tb-abg': B.activeBg, '--tb-ff': B.font, '--tb-fw': B.weight, '--tb-fs': B.fontSize ? px(B.fontSize) : '', '--tb-radius': B.radius !== undefined && B.radius !== '' ? px(B.radius) : '', '--tb-pad': B.pad ? String(B.pad).split(/\s+/).map(px).join(' ') : '', '--tb-is': B.iconSize ? px(B.iconSize) : '', '--tb-sh': B.shadow || '', '--tb-ash': B.activeShadow || '', '--tb-bw': B['border-width'] ? px(B['border-width']) : '', '--tb-bs': B['border-style'] || '', '--tb-bc': B['border-color'] || '', '--tb-abw': B['a-border-width'] ? px(B['a-border-width']) : '', '--tb-abs': B['a-border-style'] || '', '--tb-abc': B['a-border-color'] || '' };
+          /* button content: the icon side (left / right / above / below) and the alignment along the width of the button */
+          { const ip = ['left', 'right', 'top', 'bottom'].includes(B.iconPos) ? B.iconPos : 'left', vcol = ip === 'top' || ip === 'bottom', rev = ip === 'right' || ip === 'bottom';
+            const al = B.btnAlign === 'start' ? 'flex-start' : B.btnAlign === 'end' ? 'flex-end' : 'center', fl = rev && !vcol ? (al === 'flex-start' ? 'flex-end' : al === 'flex-end' ? 'flex-start' : al) : al;
+            vs['--tb-fd'] = vcol ? (rev ? 'column-reverse' : 'column') : (rev ? 'row-reverse' : 'row');
+            vs['--tb-jc'] = vcol ? 'center' : fl; vs['--tb-ai'] = vcol ? al : 'center'; }
+          bar.style.cssText = '';
+          Object.keys(vs).forEach((k) => { if (vs[k] !== undefined && vs[k] !== '') bar.style.setProperty(k, vs[k]); });
+          bar.style.flexDirection = vert ? 'column' : 'row';
+          bar.style.gap = B.gap !== undefined && B.gap !== '' ? px(B.gap) : '6px';
+          bar.style.justifyContent = B.align === 'center' ? 'safe center' : B.align === 'end' ? 'safe flex-end' : B.align === 'between' ? 'space-between' : 'flex-start';
+          bar.classList.toggle('fill', !!B.fill); 
+          T.ids.forEach((id, k) => {
+            if ((T.hides || [])[k]) return; /* a hidden tab works (action, entity) but has no button */
+            const b = document.createElement('button'); b.dataset.id = id;
+            if (T.icons[k]) { const ic = document.createElement('ha-icon'); ic.setAttribute('icon', T.icons[k]); b.append(ic); }
+            if (T.names[k] && !(B.iconsOnly && T.icons[k])) b.append(document.createTextNode(T.names[k]));
+            b.addEventListener('click', (e) => { e.stopPropagation(); this._tabGo(id); });
+            b.addEventListener('pointerdown', (e) => e.stopPropagation());
+            bar.append(b);
+          });
+        }
+        bar.style.gridArea = pos === 'bottom' ? '2 / 1' : pos === 'right' ? '1 / 2' : '1 / 1';
+        [...bar.children].forEach((b) => b.classList.toggle('on', b.dataset.id === cur));
+        this._tabScr(bar, vert, !!B.noscroll, !!(B.shadow || B.activeShadow), cur);
+      }
+      /* a strip whose buttons do not fit scrolls (wheel, drag with the mouse, touch) and shows arrows at its ends; the active button is kept in view */
+      _tabScr(bar, vert, off, shadow, cur) {
+        const ar = this._tar;
+        if (off) { bar.classList.remove('scr', 'ov'); bar.classList.toggle('sh', shadow); if (ar) ar.forEach((a) => a.classList.remove('on')); return; }
+        bar.classList.add('scr');
+        if (!bar.__scr) {
+          bar.__scr = true;
+          bar.addEventListener('scroll', () => this._tabArrows());
+          bar.addEventListener('wheel', (e) => { const v = bar.__vert; if (!bar.classList.contains('ov') || v || Math.abs(e.deltaY) <= Math.abs(e.deltaX)) return; bar.scrollLeft += e.deltaY; e.preventDefault(); }, { passive: false });
+          bar.addEventListener('pointerdown', (e) => {
+            if (e.pointerType !== 'mouse' || e.button !== 0 || !bar.classList.contains('ov')) return; /* a drag with the mouse; a finger is handled by the touch events below */
+            const d = { x: e.clientX, y: e.clientY, sl: bar.scrollLeft, st: bar.scrollTop, on: false };
+            const mv = (ev) => { const dx = ev.clientX - d.x, dy = ev.clientY - d.y; if (!d.on && Math.abs(bar.__vert ? dy : dx) < 5) return; d.on = true; bar.classList.add('drag'); if (bar.__vert) bar.scrollTop = d.st - dy; else bar.scrollLeft = d.sl - dx; };
+            const up = () => { window.removeEventListener('pointermove', mv); window.removeEventListener('pointerup', up); window.removeEventListener('pointercancel', up); bar.classList.remove('drag'); if (d.on) { bar.__moved = true; setTimeout(() => { bar.__moved = false; }, 0); } };
+            window.addEventListener('pointermove', mv); window.addEventListener('pointerup', up); window.addEventListener('pointercancel', up);
+          }, true);
+          /* one finger along the strip scrolls it (the browser / the dashboard otherwise often needs two fingers) */
+          let tt = null;
+          bar.addEventListener('touchstart', (e) => { tt = e.touches.length === 1 && bar.classList.contains('ov') ? { x: e.touches[0].clientX, y: e.touches[0].clientY, sl: bar.scrollLeft, st: bar.scrollTop, on: false } : null; }, { passive: true });
+          bar.addEventListener('touchmove', (e) => {
+            if (!tt || e.touches.length !== 1) return;
+            const dx = e.touches[0].clientX - tt.x, dy = e.touches[0].clientY - tt.y, v = !!bar.__vert, al = v ? dy : dx, cr = v ? dx : dy;
+            if (!tt.on) { if (Math.abs(al) < 6 || Math.abs(al) < Math.abs(cr)) return; tt.on = true; }
+            if (e.cancelable) e.preventDefault();
+            e.stopPropagation();
+            if (v) bar.scrollTop = tt.st - dy; else bar.scrollLeft = tt.sl - dx;
+          }, { passive: false });
+          const tend = () => { if (tt && tt.on) { bar.__moved = true; setTimeout(() => { bar.__moved = false; }, 350); } tt = null; };
+          bar.addEventListener('touchend', tend, { passive: true }); bar.addEventListener('touchcancel', tend, { passive: true });
+          bar.addEventListener('click', (e) => { if (bar.__moved) { e.stopPropagation(); e.preventDefault(); } }, true);
+          if (window.ResizeObserver) { new ResizeObserver(() => this._tabArrows()).observe(bar); }
+        }
+        bar.__vert = vert;
+        if (!ar) {
+          const mk = (dir) => { const b = document.createElement('button'); b.className = 'mc-tbarrow'; b.addEventListener('pointerdown', (e) => e.stopPropagation()); b.addEventListener('click', (e) => { e.stopPropagation(); const bb = this._tb; if (!bb) return; const st = (bb.__vert ? bb.clientHeight : bb.clientWidth) * 0.8 * dir; bb.scrollBy({ [bb.__vert ? 'top' : 'left']: st, behavior: 'smooth' }); }); const ic = document.createElement('ha-icon'); b.append(ic); this._box.append(b); return b; };
+          this._tar = [mk(-1), mk(1)];
+        }
+        this._tshadow = shadow;
+        requestAnimationFrame(() => {
+          this._tabArrows();
+          /* keep the active button in view */
+          const on = bar.querySelector('button.on'); if (!on || !bar.classList.contains('ov') || this._tkeep === cur) return; this._tkeep = cur;
+          const br = bar.getBoundingClientRect(), r = on.getBoundingClientRect();
+          if (vert) { if (r.top < br.top) bar.scrollTop += r.top - br.top - 4; else if (r.bottom > br.bottom) bar.scrollTop += r.bottom - br.bottom + 4; }
+          else { if (r.left < br.left) bar.scrollLeft += r.left - br.left - 4; else if (r.right > br.right) bar.scrollLeft += r.right - br.right + 4; }
+        });
+      }
+      _tabArrows() {
+        const bar = this._tb, ar = this._tar; if (!bar || !ar || !bar.classList.contains('scr')) return;
+        const vert = !!bar.__vert, sz = vert ? bar.scrollHeight : bar.scrollWidth, vw = vert ? bar.clientHeight : bar.clientWidth, pos = vert ? bar.scrollTop : bar.scrollLeft;
+        const ov = sz > vw + 1;
+        bar.classList.toggle('ov', ov);
+        bar.classList.toggle('vt', vert); bar.classList.toggle('shp', !!this._tshadow);
+        bar.classList.toggle('sh', !!this._tshadow && !ov); /* the shadows of the buttons are only clipped while the strip scrolls */
+        const area = bar.style.gridArea;
+        ar.forEach((a, i) => {
+          a.style.gridArea = area; a.style.zIndex = '3';
+          a.style.justifySelf = vert ? 'center' : (i ? 'end' : 'start'); a.style.alignSelf = vert ? (i ? 'end' : 'start') : 'center';
+          const ic = a.firstChild; if (ic) ic.setAttribute('icon', vert ? (i ? 'mdi:chevron-down' : 'mdi:chevron-up') : (i ? 'mdi:chevron-right' : 'mdi:chevron-left'));
+          a.classList.toggle('on', ov && (i ? pos + vw < sz - 1 : pos > 1));
+        });
+      }
+
       /* the ripple has the object shape (the rounding is not always passed through the shadow DOM, so it is set directly) */
       _ripFix() {
         const r = this._card && this._card.querySelector('ha-ripple'); if (!r) return;
@@ -4998,13 +6846,15 @@ ha-icon.arr{flex:none;display:flex;--mdc-icon-size:20px;opacity:.75;transition:t
         const put = (el) => { if (f.tok !== tok) return; f.el = el; f.d.replaceChildren(el); if (this._hass) { try { el.hass = this._hass; } catch (e) { /* */ } } };
         const err = (m) => { const e = document.createElement('div'); e.className = 'err'; e.textContent = 'Card “' + t + '“: ' + m; put(e); };
         try {
-          if (t === 'custom:button-card' || t === 'custom:mcd2-card') { if (f.el && f.el.tagName === 'MCD-CARD') { f.el.setConfig(cfg); return; } const el = document.createElement('mcd2-card'); el.setConfig(cfg); put(el); return; }
+          if (t === 'custom:button-card' || t === 'custom:mcd2-card') { if (f.el && f.el.localName === 'mcd2-card' && typeof f.el.setConfig === 'function') { f.el.setConfig(cfg, true); return; } const el = document.createElement('mcd2-card'); el.setConfig(cfg); put(el); return; }
           if (t.startsWith('custom:')) {
             const tag = t.slice(7);
             /* a slider is updated in place: re-creating it (e.g. when a text template changes while it is dragged) would drop the pointer capture and the drag */
             if (tag === 'mcd2-slider' && f.el && f.el.localName === tag && typeof f.el.setConfig === 'function') { try { f.el.setConfig(cfg); return; } catch (e) { /* falls through to re-creation */ } }
-            const el = document.createElement(tag);
-            const go = () => { try { el.setConfig(cfg); } catch (e) { err(e.message || e); return; } put(el); };
+            let el = document.createElement(tag); const early = !customElements.get(tag);
+            /* a card defined later (loaded on demand): the element made before is replaced with a new one – the old one may stay not upgraded,
+               or (upgraded later) keep the hass set on it before as a plain property that hides the card's own setter (the card then never gets hass) */
+            const go = () => { try { if (early) el = document.createElement(tag); el.setConfig(cfg); } catch (e) { err(e.message || e); return; } put(el); };
             if (customElements.get(tag)) go(); else { put(el); Promise.race([customElements.whenDefined(tag), new Promise((r) => setTimeout(r, 4000))]).then(() => { if (customElements.get(tag)) go(); else err('is not loaded.'); }); }
             return;
           }
@@ -5031,6 +6881,8 @@ ha-icon.arr{flex:none;display:flex;--mdc-icon-size:20px;opacity:.75;transition:t
         /* "Keypad key" / "Lock card" action from the card objects and a PIN entered on the keypad during the lock */
         this.addEventListener('mc-keypad', (e) => { e.stopPropagation(); this._kpKey(e.detail); });
         this.addEventListener('mc-lock', (e) => { e.stopPropagation(); this._lkLock(); });
+        /* "Switch card state" action: the chosen card state is shown (or the card returns to its normal states); a nested card passes it up to the card that owns the state */
+        this.addEventListener('mc-state', (e) => { const d = e.detail || {}; if (!d.state || !(this._cfg.state_defs || []).some((x) => x.id === d.state)) return; e.stopPropagation(); this._setForced(d.mode, d.state); });
         this.addEventListener('mcd2-keypad', (e) => { const S = this._lk, d = e.detail; if (!(S && S.locked) || !this._lkCfg() || !d || d.result !== undefined) return; e.stopPropagation(); const ok = this._lkVerify(d.code); d.result = ok; if (ok) setTimeout(() => this._lkUnlock(), 350); });
         ['pointerdown', 'keydown', 'touchstart', 'wheel'].forEach((t) => this.addEventListener(t, () => this._lkTouch(), { capture: true, passive: true }));
       }
@@ -5047,10 +6899,12 @@ ha-icon.arr{flex:none;display:flex;--mdc-icon-size:20px;opacity:.75;transition:t
         if (!this._stL) { this._stL = () => { if (this._inCardEditor() && !this._views) this._render(); }; window.addEventListener('mc-edit-state', this._stL); }
         this._lkTouch();
         if (!this._thL) { this._thL = () => { if (this._inCardEditor() && this._cfg.theme_base) this._render(); }; window.addEventListener('mc-edit-theme', this._thL); }
-        if (window.__mcEditState && !this._views && this._inCardEditor()) this._render();
+        if (!this._lyL) { this._lyL = () => { if (this._inCardEditor() && this._cfg.__preview === undefined) this._render(); }; window.addEventListener('mc-edit-lay', this._lyL); } /* the layout being edited */
+        if (this._cfg && (this._cfg.preview_width || window.__mcEditLayW) && this._inCardEditor() && (!this._cfg.width || isRelDim(this._cfg.width) || isRelDim(this._cfg.height))) this._render(); /* the preview in the card edit window takes the canvas size */
+        else if (window.__mcEditState && !this._views && this._inCardEditor()) this._render();
         else if (this._cfg.theme_base && this._dk !== undefined && this._isDark() !== this._dk) this._render(); /* the theme guess before attaching did not match */
         if (this._views && window.__mcEditView && this._vid !== window.__mcEditView && this._views.ids.includes(window.__mcEditView) && this._inCardEditor()) this._render();
-        if (!this._selL) { this._selL = () => { if (!this._dyn) return; const sg = dynSig(this._cfg, this._hass); if (sg !== this._sig) { this._sig = sg; this._render(); } }; window.addEventListener('mcd-sel-change', this._selL); } }
+        if (!this._selL) { this._selL = () => { if (!this._dyn) return; const sg = dynSig(this._cfg, this._hass); if (sg !== this._sig) { this._sig = sg; this._render(); } }; window.addEventListener('mcd-sel-change', this._selL); window.addEventListener('mcd-tab-pub', this._selL); } }
       /* sections view / auto height: the card must never be shorter than its grid content. The row is resized to the measured content height
          (minimum = rows from grid_options), so nothing is clipped even where the browser does not grow the row by itself. */
       _fit() {
@@ -5061,13 +6915,14 @@ ha-icon.arr{flex:none;display:flex;--mdc-icon-size:20px;opacity:.75;transition:t
         this.style.minHeight = base;
         const need = Math.ceil(g.scrollHeight), ex = Math.max(0, (c.shadowRoot.querySelector('ha-card').offsetHeight || 0) - (g.offsetHeight || 0));
         this.style.minHeight = base ? `max(${base}, ${need + ex}px)` : `${need + ex}px`;
+        this._popSz();
       }
       _fitSoon() {
         if (!this._autoFit) return;
         if (!this._fitRO && window.ResizeObserver) { this._fitW = 0; this._fitRO = new ResizeObserver(() => { const w = this.clientWidth; if (Math.abs(w - this._fitW) > 0.5) { this._fitW = w; this._fit(); } }); this._fitRO.observe(this); }
         requestAnimationFrame(() => this._fit()); clearTimeout(this._fitT); this._fitT = setTimeout(() => this._fit(), 400); setTimeout(() => this._fit(), 1500);
       }
-      disconnectedCallback() { this._popSync(); if (this._lk) clearTimeout(this._lk.t); if (this._thL) { window.removeEventListener('mc-edit-theme', this._thL); this._thL = null; } if (this._stL) { window.removeEventListener('mc-edit-state', this._stL); this._stL = null; } if (this._evL) { window.removeEventListener('mc-edit-view', this._evL); this._evL = null; } if (this._selL) { window.removeEventListener('mcd-sel-change', this._selL); this._selL = null; } }
+      disconnectedCallback() { this._popSync(); if (this._lk) clearTimeout(this._lk.t); if (this._thL) { window.removeEventListener('mc-edit-theme', this._thL); this._thL = null; } if (this._stL) { window.removeEventListener('mc-edit-state', this._stL); this._stL = null; } if (this._evL) { window.removeEventListener('mc-edit-view', this._evL); this._evL = null; } if (this._lyL) { window.removeEventListener('mc-edit-lay', this._lyL); this._lyL = null; } if (this._selL) { window.removeEventListener('mcd-sel-change', this._selL); window.removeEventListener('mcd-tab-pub', this._selL); this._selL = null; } }
       setConfig(c) {
         this._cfg = normalize(clone(c || {})); this._dyn = dynList(this._cfg).length > 0; this._sig = this._dyn ? dynSig(this._cfg, this._hass) : '';
         /* a card marked as a popup registers in the list for magic-cards-popup (by name) */
@@ -5107,12 +6962,21 @@ ha-icon.arr{flex:none;display:flex;--mdc-icon-size:20px;opacity:.75;transition:t
         let c = this._cfg;
         if (c.theme_base) { this._dk = this._isDark(); c = thEff(c, this._dk ? 'dark' : 'light'); }
         /* responsive layout: by the width of the card on the dashboard (the editor preview shows the edited layout itself and has no "layouts") */
-        const L = this._cfg.layouts, li = Array.isArray(L) && L.length ? layPick(this._cfg, this.clientWidth) : -1;
+        const L = this._cfg.layouts, edL = window.__mcEditLayOn && this._cfg.__preview === undefined && this._inCardEditor(), li = Array.isArray(L) && L.length ? (edL ? (window.__mcEditLayW ? layPick(this._cfg, window.__mcEditLayW) : -1) : layPick(this._cfg, this.clientWidth)) : -1;
         this._layCur = li;
         if (li >= 0) c = layApply(c, L[li]);
         if (li !== this._layHs) { this._layHs = li; this._hostSize(c); this._fitSoon(); }
         return c;
       }
+      /* card state chosen by the "Switch card state" action: it is merged into the card (grid, height, objects) and the conditions are not used while it is on */
+      _setForced(mode, id) {
+        const was = this._forced || ''; let n = was;
+        if (mode === 'on') n = id; else if (mode === 'off') n = was === id ? '' : was; else n = was === id ? '' : id;
+        if (n === was) return;
+        this._forced = n; this._render(); this._popSz();
+      }
+      /* a card shown in a popup window reports that its size may have changed (state switch, content fit) so the window can follow it */
+      _popSz() { if (this._cfg && this._cfg._in_popup) this.dispatchEvent(new CustomEvent('mc-size', { bubbles: true, composed: true })); }
       /* a change of the card width may switch the layout */
       _layWatch() {
         const L = this._cfg && this._cfg.layouts;
@@ -5125,7 +6989,7 @@ ha-icon.arr{flex:none;display:flex;--mdc-icon-size:20px;opacity:.75;transition:t
       _kpPub() {
         const K = this._kp || (this._kp = { value: '', fb: '' }), c = this._cfg.keypad || {}, hs = this._hass, e = c.entity || this._cfg.entity, st = e && hs && hs.states ? hs.states[e] : null;
         let sx = ''; if (st) { try { sx = hs.formatEntityState ? hs.formatEntityState(st) : String(st.state).replace(/_/g, ' '); } catch (er) { sx = String(st.state); } }
-        return { value: K.value, length: K.value.length, dots: (c.dot || '●').repeat(K.value.length), fb: K.fb || '', locked: !!(this._lk && this._lk.locked), state: sx };
+        return { value: K.value, length: K.value.length, dots: (c.dot || '●').repeat(K.value.length), fb: K.fb || '', locked: !!(this._lk && this._lk.locked) || !!this._tl, state: sx };
       }
       _kpChange() { window.dispatchEvent(new CustomEvent('mc-keypad-change', { detail: this })); }
       _kpIdle() {
@@ -5133,9 +6997,9 @@ ha-icon.arr{flex:none;display:flex;--mdc-icon-size:20px;opacity:.75;transition:t
         if (t > 0 && K.value) K.tIdle = setTimeout(() => { K.value = ''; this._kpChange(); }, t * 1000);
       }
       _kpKey(d) {
-        const K = this._kp = this._kp || { value: '', fb: '' }, c = this._cfg.keypad || {}, L = this._lkCfg(), locked = !!(L && this._lk && this._lk.locked), key = String(d && d.key != null ? d.key : '');
+        const K = this._kp = this._kp || { value: '', fb: '' }, c = this._cfg.keypad || {}, L = this._lkCfg(), locked = !!(L && this._lk && this._lk.locked), tl = !locked && this._tl ? this._tl : null, key = String(d && d.key != null ? d.key : '');
         if (K.busy) return;
-        const auto = Math.max(0, parseInt(locked ? L.length : c.length, 10) || 0), max = auto > 0 ? auto : Math.max(1, parseInt(c.maxLen, 10) || 8);
+        const auto = Math.max(0, parseInt(locked ? L.length : tl ? tl.length : c.length, 10) || 0), max = auto > 0 ? auto : Math.max(1, parseInt(c.maxLen, 10) || 8);
         if (/^\d$/.test(key)) { if (K.value.length < max) K.value += key; this._kpChange(); if (auto > 0 && K.value.length >= auto) { this._kpSubmit(); return; } }
         else if (key === 'back') { K.value = K.value.slice(0, -1); this._kpChange(); }
         else if (key === 'clear') { K.value = ''; this._kpChange(); }
@@ -5149,6 +7013,7 @@ ha-icon.arr{flex:none;display:flex;--mdc-icon-size:20px;opacity:.75;transition:t
           clearTimeout(K.tFb); if (K.fb) K.tFb = setTimeout(() => { K.fb = ''; this._kpChange(); }, Math.max(100, parseFloat(c.flash) || 700));
         };
         if (L && this._lk && this._lk.locked) { const ok = this._lkVerify(code); fin(ok); if (ok) setTimeout(() => this._lkUnlock(), 350); return; }
+        if (this._tl) { const tl = this._tl, ok = tl.verify(code); fin(ok); if (ok) setTimeout(() => tl.unlock(), 350); return; } /* a locked tab asks for its PIN */
         const pk = kpPopupLock(this, code); if (pk !== undefined) { fin(pk); return; }
         const r = kpRun(this._hass, c, code, c.entity || this._cfg.entity);
         if (r.bad) { fin(false); return; }
@@ -5190,7 +7055,9 @@ ha-icon.arr{flex:none;display:flex;--mdc-icon-size:20px;opacity:.75;transition:t
         els.forEach((e) => { const q = e.getBoundingClientRect(); if (q.width < 1 || q.height < 1) return; l = Math.min(l, q.left); t = Math.min(t, q.top); r = Math.max(r, q.right); b = Math.max(b, q.bottom); });
         if (!isFinite(l)) return;
         const st = ov.style; st.left = Math.round((l - w.left) / kx) + 'px'; st.top = Math.round((t - w.top) / ky) + 'px'; st.width = Math.round((r - l) / kx) + 'px'; st.height = Math.round((b - t) / ky) + 'px';
-        st.borderRadius = 'var(--ha-card-border-radius,12px)';
+        /* the corners of the lock follow the real corners of the card (its own rounding), not the theme default */
+        let rad = ''; try { if (hc) { const cs = getComputedStyle(hc); rad = [cs.borderTopLeftRadius, cs.borderTopRightRadius, cs.borderBottomRightRadius, cs.borderBottomLeftRadius].join(' '); } } catch (e) { rad = ''; }
+        st.borderRadius = rad && !/^(0px\s?)+$/.test(rad.trim() + ' ') ? rad : (hc ? '0' : 'var(--ha-card-border-radius,12px)');
       }
       /* layer from objects marked with the role "screen" / "pin" (drawn as a card above a blurred backdrop) */
       _lkLayer(role) {
@@ -5324,14 +7191,21 @@ ha-icon.arr{flex:none;display:flex;--mdc-icon-size:20px;opacity:.75;transition:t
         }
         if (this._cfg.popup && this.style.display === 'none') { this.style.display = ''; this.dispatchEvent(new CustomEvent('card-visibility-changed', { detail: { value: true }, bubbles: true, composed: true })); }
         const tc = this._themed();
-        const base = this._dyn ? resolveDyn(tc, this._hass) : tc;
+        let base = this._dyn ? resolveDyn(tc, this._hass) : tc;
+        /* the preview in the HA card edit window has the same size as the canvas (the size measured from the dashboard) when the card width / height is in % */
+        if (base.__preview === undefined && this._inCardEditor()) { const pw = (window.__mcEditLayOn && window.__mcEditLayW) || num(base.preview_width, 0), ph = num(base.preview_height, 0); if (pw && (!base.width || isRelDim(base.width))) base = Object.assign({}, base, { width: pw }); if (ph && isRelDim(base.height)) base = Object.assign({}, base, { height: ph }); }
+        { const fs = this._forced && (base.state_defs || []).some((d) => d.id === this._forced) ? this._forced : '';
+          if (fs) base = flattenState(base, fs);
+          if (fs || this._hsF) { this._hsF = !!fs; this._hostSize(base); this._fitSoon(); } }
         this._lkBase = base;
         if (hasViews(base) && !base.__view) return this._renderViews(base);
         this._views = null;
         const el = document.createElement(window.MCD_RENDERER === 'button-card' && customElements.get('button-card') ? 'button-card' : 'mcd2-card');
         const pvSt = this._editState(base);
+        el._mcRoot = this;
         try { el.setConfig(buildConfig(pvSt ? Object.assign({}, base, { __preview: pvSt }) : base)); } catch (e) { return this._err(e); }
         if (this._hass) el.hass = this._hass;
+        if (pvSt || this._pvF) { this._pvF = !!pvSt; this._fitSoon(); } /* the preview of a state in the card editor: the card grows with the state's grid (and returns) */
         const old = this._cur; this._cur = el;
         if (old && old.isConnected) {
           old.style.cssText = 'position:absolute;top:0;left:0;width:100%;pointer-events:none';
@@ -5485,7 +7359,7 @@ ha-icon.arr{flex:none;display:flex;--mdc-icon-size:20px;opacity:.75;transition:t
       'text-shadow': H('Text', 'text shadow', 'Text shadow: x y blur color.', '0 1px 3px rgba(0,0,0,0.5)'),
       'letter-spacing': H('Text', 'letter spacing', 'Gap between letters. Can be negative.', '1px'),
       'line-height': H('Text', 'line height', 'Line height: a number (multiple of the font) or px.', '1.3'),
-      'white-space': H('Text', 'wrapping', '“nowrap” prevents the text from wrapping onto multiple lines.', 'nowrap', ['normal', 'nowrap', 'pre-line', 'pre-wrap']),
+      'white-space': H('Text', 'wrapping', 'The Text object wraps long text onto the next line by default; “nowrap” keeps it on a single line (it is clipped at the edge).', 'nowrap', ['normal', 'nowrap', 'pre-line', 'pre-wrap']),
       'word-break': H('Text', 'word breaking', '“break-all” breaks long words anywhere so they fit.', 'break-word', ['normal', 'break-all', 'break-word']),
       /* Efekty */
       filter: H('Effects', 'graphic filter', 'Image effects: blur, brightness, contrast, grayscale, drop-shadow… Separate multiple filters with a space.', 'blur(2px) brightness(1.2)'),
@@ -5509,16 +7383,8 @@ ha-icon.arr{flex:none;display:flex;--mdc-icon-size:20px;opacity:.75;transition:t
     const STRUCT = new Set(['transition', 'left', 'top', 'width', 'height', 'z-index', 'overflow', 'padding', 'background', 'border', 'border-width', 'border-style', 'border-color', 'mix-blend-mode', 'background-blend-mode',
       'border-radius', 'box-shadow', 'color', 'font-size', 'font-weight', 'font-family', 'text-align', 'align-items', 'justify-content', 'letter-spacing', 'line-height']);
     const ROOT_STRUCT = new Set(['transition', 'background', 'border-radius', 'border', 'box-shadow', 'mix-blend-mode', 'background-blend-mode']);
-    /* data that the "Open popup" action sends to the popup (overrides its settings): view, position, offset, closing time */
-  const popupReq = (a) => {
-    const r = { id: String(a.popup) };
-    if (a.page) r.page = String(a.page);
-    if (a.position) r.position = String(a.position);
-    ['offset_x', 'offset_y', 'auto_close'].forEach((k) => { const x = parseFloat(String(a[k] == null ? '' : a[k]).replace(',', '.')); if (!isNaN(x)) r[k] = x; });
-    return r;
-  };
-  const ACTIONS = ['', 'toggle', 'more-info', 'navigate', 'url', 'perform-action', 'magic-page', 'magic-popup', 'magic-keypad', 'magic-lock', 'none'];
-    const ACTION_LBL = { '': '(none)', toggle: 'Toggle', 'more-info': 'More info', navigate: 'Navigate', url: 'Open URL', 'perform-action': 'Call service', 'magic-page': 'Switch card view', 'magic-popup': 'Open popup', 'magic-keypad': 'Keypad key', 'magic-lock': 'Lock card', none: 'None' };
+  const ACTIONS = ['', 'toggle', 'more-info', 'navigate', 'url', 'perform-action', 'magic-page', 'magic-tab', 'magic-live', 'magic-popup', 'magic-keypad', 'magic-lock', 'magic-state', 'none'];
+    const ACTION_LBL = { '': '(none)', none: 'No action (click off)', toggle: 'Toggle', 'more-info': 'More info', navigate: 'Navigate', url: 'Open URL', 'perform-action': 'Call service', 'magic-page': 'Switch card view', 'magic-tab': 'Switch tab', 'magic-live': 'Show Camera live in…', 'magic-popup': 'Open popup', 'magic-state': 'Switch card state', 'magic-keypad': 'Keypad key', 'magic-lock': 'Lock card', none: 'None' };
     const hex6 = (v) => {
       v = v || '';
       if (/^#[0-9a-f]{6}$/i.test(v)) return v;
@@ -5680,8 +7546,18 @@ ha-icon.arr{flex:none;display:flex;--mdc-icon-size:20px;opacity:.75;transition:t
     };
     const ED_CSS = `
       :host{display:block;color:var(--primary-text-color)}
+      .fsprev.fsd{display:flex;flex-direction:column;height:calc(100vh - 24px)}.fsprev.fsd>*{flex:0 0 auto}.fsprev.fsd>.fslay{flex:1 1 auto;min-height:160px}
+      .fslay .tree{max-height:none;overflow:visible;border:0;margin-bottom:6px}
+      .fpwin{overflow:auto;border:1px solid var(--divider-color);border-radius:8px;background:repeating-conic-gradient(rgba(127,127,127,.12) 0 25%,transparent 0 50%) 0 0/16px 16px;position:relative}.fpzw{position:relative;min-width:100%}.fpstage{position:absolute;left:12px;top:12px;transform-origin:0 0}.fpcard{position:relative}
+      .fslay{overflow:auto;border:1px solid var(--divider-color);border-radius:8px;padding:6px}.fsprev .canvaswrap{margin-bottom:6px}
+      .fsprev{flex:0 0 46%;max-width:46%;position:sticky;top:8px;align-self:flex-start;max-height:calc(100vh - 24px);overflow:auto;border:1px solid var(--divider-color);border-radius:12px;padding:10px;background:var(--primary-background-color,#fafafa)}
+      .shellmain{min-width:0}
+      :host(:fullscreen){background:var(--card-background-color,#fff);overflow:auto;padding:12px;width:100%;height:100%}
       *{box-sizing:border-box}
       .modes,.tabs,.bar{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:8px}
+      .objmenu{position:fixed;margin:0;inset:auto;padding:4px;border:1px solid var(--divider-color);border-radius:10px;background:var(--card-background-color);color:var(--primary-text-color);box-shadow:0 6px 24px rgba(0,0,0,.28);overflow:auto;min-width:200px}.objmenu:popover-open{display:flex;flex-direction:column}
+      .om{all:unset;box-sizing:border-box;display:flex;align-items:center;gap:10px;padding:7px 12px;border-radius:7px;cursor:pointer;font-size:14px;white-space:nowrap}.om:hover,.om:focus-visible{background:var(--secondary-background-color,rgba(127,127,127,.18))}.om ha-icon{--mdc-icon-size:20px;width:20px;height:20px;color:var(--secondary-text-color)}
+      .addobj{display:inline-flex;align-items:center;gap:4px;font-weight:600}
       /* Card, Design, Library, Help buttons: left column, stays in place when scrolling */
       .shell{display:flex;gap:12px;align-items:flex-start}
       .nav{flex:0 0 auto;position:sticky;top:8px;align-self:flex-start;display:flex;flex-direction:column;gap:6px;z-index:5}
@@ -5716,7 +7592,9 @@ ha-icon.arr{flex:none;display:flex;--mdc-icon-size:20px;opacity:.75;transition:t
       .bx:hover{background:rgba(66,165,245,.12)}
       .bx .ctr{position:absolute;width:0;height:0;pointer-events:none;z-index:3}.bx .ctr::before,.bx .ctr::after{content:'';position:absolute;background:#ff4081;box-shadow:0 0 0 1px rgba(255,255,255,.85)}.bx .ctr::before{left:-7px;top:-.5px;width:14px;height:1px}.bx .ctr::after{top:-7px;left:-.5px;height:14px;width:1px}
       .bx.sel{outline:2px solid #42a5f5;background:rgba(66,165,245,.10)}.bx.msel{outline:2px solid #ffa726;background:rgba(255,167,38,.14)}.mq{position:absolute;border:1px dashed #ffa726;background:rgba(255,167,38,.15);pointer-events:none;z-index:9}
+      .msbox{position:absolute;outline:2px dashed #ffa726;pointer-events:none;z-index:8}.msbox .hd{pointer-events:auto;border-color:#ffa726;z-index:9}
       .hd{position:absolute;width:var(--hs,10px);height:var(--hs,10px);background:#fff;border:2px solid #42a5f5;border-radius:2px;touch-action:none}
+      .canvaswrap.rotm .bx .hd.nw,.canvaswrap.rotm .bx .hd.ne,.canvaswrap.rotm .bx .hd.se,.canvaswrap.rotm .bx .hd.sw{--hs:20px;border-radius:50%;border-color:#ff4081;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%23ff4081' d='M12 6V2L7 7l5 5V8c3.3 0 6 2.7 6 6s-2.7 6-6 6-6-2.7-6-6H4c0 4.4 3.6 8 8 8s8-3.6 8-8-3.6-8-8-8z'/%3E%3C/svg%3E") center/14px no-repeat;cursor:grab;z-index:6}
       .hd.nw{left:calc(var(--hs,10px)/-2);top:calc(var(--hs,10px)/-2);cursor:nwse-resize}.hd.n{left:calc(50% - var(--hs,10px)/2);top:calc(var(--hs,10px)/-2);cursor:ns-resize}
       .hd.ne{right:calc(var(--hs,10px)/-2);top:calc(var(--hs,10px)/-2);cursor:nesw-resize}.hd.e{right:calc(var(--hs,10px)/-2);top:calc(50% - var(--hs,10px)/2);cursor:ew-resize}
       .hd.se{right:calc(var(--hs,10px)/-2);bottom:calc(var(--hs,10px)/-2);cursor:nwse-resize}.hd.s{left:calc(50% - var(--hs,10px)/2);bottom:calc(var(--hs,10px)/-2);cursor:ns-resize}
@@ -5783,7 +7661,7 @@ ha-icon.arr{flex:none;display:flex;--mdc-icon-size:20px;opacity:.75;transition:t
       _hostDlg() { let n = this; for (let i = 0; i < 40 && n; i++) { if (n.tagName === 'HUI-DIALOG-EDIT-CARD') return n; n = n.parentNode || n.host || null; } return null; }
       _prevMode() { let v = ''; try { v = localStorage.getItem('mcd-prev') || ''; } catch (e) { /* */ } return ['narrow', 'normal'].includes(v) ? v : 'narrow'; }
       _applyPrev() {
-        const d = this._hostDlg(); if (d) this._pvDlg = d; if (this._pvBtn) this._pvBtn.style.display = d ? '' : 'none'; if (!d || !d.shadowRoot) return false;
+        const d = this._hostDlg(); if (d) this._pvDlg = d; if (this._pvBtn) this._pvBtn.style.display = d && !this._isFs() ? '' : 'none'; if (!d || !d.shadowRoot) return false;
         let st = d.shadowRoot.getElementById('mc-prev-style');
         const m = this._prevMode(), bg = this._thBgCss();
         let css = m === 'normal' ? '' : '@media (min-width:1280px){.content > .element-editor{flex:2 1 0 !important}.content > .element-preview{flex:1 1 0 !important}}'; /* preview = 2/3 of the usual width (normally half, now a third) */
@@ -5861,8 +7739,8 @@ ha-icon.arr{flex:none;display:flex;--mdc-icon-size:20px;opacity:.75;transition:t
         const cur = inner.style.zoom || '1';
         if (String(z) !== String(cur)) { if (z === 1) inner.style.removeProperty('zoom'); else inner.style.zoom = String(z); }
       }
-      connectedCallback() { this._applyPrev(); if (!this._pvT) this._pvT = setTimeout(() => { this._pvT = 0; this._thPaint(); }, 400); if (!this._pvI) this._pvI = setInterval(() => { try { this._fitPrev(); } catch (e) { /* */ } }, 700); }
-      disconnectedCallback() { if (window.__mcEditTheme) { window.__mcEditTheme = ''; window.dispatchEvent(new CustomEvent('mc-edit-theme', { detail: '' })); } if (window.__mcEditState) { window.__mcEditState = ''; window.dispatchEvent(new CustomEvent('mc-edit-state', { detail: '' })); } if (this._pvT) { clearTimeout(this._pvT); this._pvT = 0; } if (this._pvI) { clearInterval(this._pvI); this._pvI = 0; } { const d0 = this._pvDlg, pv0 = d0 && d0.shadowRoot && d0.shadowRoot.querySelector('.content > .element-preview'); if (pv0 && pv0.firstElementChild) pv0.firstElementChild.style.removeProperty('zoom'); } const d = this._pvDlg || this._hostDlg(); const st = d && d.shadowRoot && d.shadowRoot.getElementById('mc-prev-style'); if (st) st.remove(); }
+      connectedCallback() { if (!this._fsH) { this._fsH = () => { try { const fs = this._isFs(); if (fs === !!this._wasFs) return; this._wasFs = fs; this._escKeys(fs); if (fs) { this._zoomPre = this._zb(); this._iz = 1; this._zoom = this._zoomPre; this._fpI = 1; } else if (this._zoomPre != null) { this._iz = 1; this._zoom = this._zoomPre; this._zoomPre = null; } this._zoomDone = !fs; this._build(); } catch (e) { /* */ } }; } document.addEventListener('fullscreenchange', this._fsH); this._spKeys(true); this._applyPrev(); if (!this._pvT) this._pvT = setTimeout(() => { this._pvT = 0; this._thPaint(); }, 400); if (!this._pvI) this._pvI = setInterval(() => { try { this._fitPrev(); this._flSync(); } catch (e) { /* */ } }, 700); }
+      disconnectedCallback() { if (this._fsH) document.removeEventListener('fullscreenchange', this._fsH); this._pfs = false; this._escKeys(false); this._spKeys(false); if (this._fl) { try { this._fl.ro.disconnect(); this._fl.host.remove(); } catch (e) { /* */ } this._fl = null; window.removeEventListener('resize', this._flWin); } if (window.__mcEditLayOn) { window.__mcEditLayOn = false; window.__mcEditLayW = 0; window.dispatchEvent(new CustomEvent('mc-edit-lay', { detail: 0 })); } if (window.__mcEditTheme) { window.__mcEditTheme = ''; window.dispatchEvent(new CustomEvent('mc-edit-theme', { detail: '' })); } if (window.__mcEditState) { window.__mcEditState = ''; window.dispatchEvent(new CustomEvent('mc-edit-state', { detail: '' })); } if (this._pvT) { clearTimeout(this._pvT); this._pvT = 0; } if (this._pvI) { clearInterval(this._pvI); this._pvI = 0; } { const d0 = this._pvDlg, pv0 = d0 && d0.shadowRoot && d0.shadowRoot.querySelector('.content > .element-preview'); if (pv0 && pv0.firstElementChild) pv0.firstElementChild.style.removeProperty('zoom'); } const d = this._pvDlg || this._hostDlg(); const st = d && d.shadowRoot && d.shadowRoot.getElementById('mc-prev-style'); if (st) st.remove(); }
       constructor() {
         super();
         this.attachShadow({ mode: 'open' });
@@ -5929,6 +7807,7 @@ ha-icon.arr{flex:none;display:flex;--mdc-icon-size:20px;opacity:.75;transition:t
       }
       set hass(hs) {
         const first = !this._hass; this._hass = hs;
+        if (this._fsCard) this._fsCard.hass = hs;
         if (this._thDlg && this._thDlg.element) this._thDlg.element.hass = hs; /* the helper preview changes live */
         if (this._prev) this._prev.hass = hs;
         if (first || !this._dlEnt || !this._dlEnt.childElementCount || !this._dlTmr) this._fillEntities();
@@ -5949,7 +7828,7 @@ ha-icon.arr{flex:none;display:flex;--mdc-icon-size:20px;opacity:.75;transition:t
       }
       _pcfg() { const c = clone(this._cfg); const eh = (l) => (l || []).forEach((k) => { if (k && k.edhide) k.hidden = true; if (k && k.children) eh(k.children); }); eh(c.objects); /* the "editor only" eye */ const o = { __preview: this._st || this._cst || '' }; if (this._selOpen && this._find(this._selOpen)) o.__selopen = this._selOpen; if (!c.width) o.width = this._pw(); return Object.assign(c, o); }
       /* finds this card on the dashboard (behind the editor window) and sets the preview size by its real size */
-      _measureReal() {
+      _measureReal(auto) {
         const found = [], seen = new Set(), todo = [document];
         while (todo.length) {
           const r = todo.pop(); if (!r || seen.has(r)) continue; seen.add(r);
@@ -5965,13 +7844,13 @@ ha-icon.arr{flex:none;display:flex;--mdc-icon-size:20px;opacity:.75;transition:t
         if (!vis.length) return 'I could not find the card on the dashboard (open the editor directly from the dashboard).';
         const key = (c) => { try { return JSON.stringify(c); } catch (e) { return ''; } };
         const mine = key(this._cfg0 || {}), best = vis.find((x) => key(x.n._cfg) === mine) || vis.find((x) => x.n._cfg && x.n._cfg.entity && x.n._cfg.entity === this._cfg.entity) || vis[0];
-        const w = Math.round(best.r.width), hh = Math.round(best.r.height), out = [];
+        const w = Math.round(best.r.width), hh = Math.round(best.r.height), out = [], pw0 = this._cfg.preview_width, ph0 = this._cfg.preview_height;
         if (!this._cfg.width || isRelDim(this._cfg.width)) { this._cfg.preview_width = w; out.push('width ' + w + ' px'); }
         if (isRelDim(this._cfg.height)) { this._cfg.preview_height = hh; out.push('height ' + hh + ' px'); }
         if (this._pwIn) this._pwIn.value = this._cfg.preview_width || '';
         if (this._phIn) this._phIn.value = this._cfg.preview_height || '';
-        this._changed(); this._updateStage();
-        return 'The real card has ' + w + ' × ' + hh + ' px' + (vis.length > 1 ? ' (found ' + vis.length + ' cards, I took the most similar)' : '') + (out.length ? '; preview set to: ' + out.join(', ') + '.' : '; both the card width and height are fixed, the preview does not change.');
+        if (!auto || pw0 !== this._cfg.preview_width || ph0 !== this._cfg.preview_height) { this._changed(); this._updateStage(); }
+        return 'The real card has ' + w + ' × ' + hh + ' px';
       }
       _pw() { const d = DEVICES.find((x) => x[0] === this._dev); return d && d[2] ? d[2] : this._layW() || num(this._cfg.preview_width, 360); }
       _ph() { return num(this._cfg.preview_height, 200); }
@@ -6035,11 +7914,193 @@ ha-icon.arr{flex:none;display:flex;--mdc-icon-size:20px;opacity:.75;transition:t
         });
         this._geoSnap();
       }
+      /* every object put into Tabs is wrapped into its own group (a free group that fills the page): the group is the page, the object lies inside it with X / Y */
+      _tabNorm() {
+        let ch = false;
+        const w = (list) => (list || []).forEach((o) => {
+          if (o.kind === 'group' && (o.group || {}).dir === 'tabs') {
+            (o.children || []).forEach((c, i) => {
+              if (c.kind === 'group') return;
+              const g = newObj(this._cfg, 'group');
+              g.name = c.name || g.name; g.group = { dir: 'free' }; g.css = { width: '100%', height: '100%' };
+              if (c.tab) { g.tab = c.tab; delete c.tab; }
+              if (c.hidden) { g.hidden = true; delete c.hidden; }
+              c.css = c.css || {};
+              if (c.css.left == null && c.css.right == null) c.css.left = '0px';
+              if (c.css.top == null && c.css.bottom == null) c.css.top = '0px';
+              g.children = [c]; o.children[i] = g; ch = true;
+            });
+          }
+          w(o.children);
+        });
+        w(this._cfg.objects);
+        return ch;
+      }
+      /* document.fullscreenElement is retargeted to the outer shadow host inside Home Assistant, so ask the element itself */
+      /* full screen hides the buttons of the Home Assistant window: leave the full screen and press the real button there */
+      _fsDlg(kind) {
+        const find = () => {
+          const d = this._hostDlg(); if (!d || !d.shadowRoot) return null;
+          const q = (sel, root) => [...(root || d.shadowRoot).querySelectorAll(sel)];
+          const BT = 'ha-button,mwc-button,ha-progress-button,button';
+          const pa = q('[slot="primaryAction"]')[0];
+          const inner = pa ? (pa.matches(BT) ? [pa] : q(BT, pa)) : [];
+          /* the usual window: the primary action holds both buttons (Cancel first, Save last); a layout with separate slots is handled too */
+          if (kind === 'save') return pa || null; /* the same element as before, which is known to save */
+          if (inner.length > 1) return inner[0];
+          return q('[slot="secondaryAction"]').find((b) => !b.closest('.gui-mode-button') && !/gui-mode|toggle/i.test(b.className || '')) || null;
+        };
+        const press = (b) => { b.dispatchEvent(new MouseEvent('click', { bubbles: false, composed: false, cancelable: true })); }; /* not bubbling: a click handler of the wrapper (Save) must not run for Cancel */
+        const go = () => { const b = find(); if (b) { if (kind === 'save') b.click(); else press(b); return; } if (kind === 'cancel') { const d = this._hostDlg(); if (d && d.closeDialog) d.closeDialog(); } };
+        try { if (this._isFs()) { this._exitFs(true).then(() => setTimeout(go, 250), () => go()); return; } } catch (e) { /* */ }
+        go();
+      }
+      /* Esc in the full screen: with Keyboard Lock (Chromium, secure context = https / localhost) Esc is passed to the page; without it the editor uses its own “window full screen” (_pseudoFs), where Esc never leaves the browser's full screen. Either way Esc closes an open library / helper window first, and with nothing open it leaves the full screen itself (holding Esc also works in the native one) */
+      _kbOk() { return false; } /* the same two-step window full screen (Half → Full) on http and https; the browser's own full screen is not used (Esc would leave it) */
+      _escKeys(on) {
+        try {
+          if (on) {
+            if (this._kbOk() && !this._pfs) navigator.keyboard.lock(['Escape']).catch(() => {});
+            if (!this._escH) { this._escH = (e) => { if (e.key !== 'Escape') return; try { if (this._isFs() && !this.shadowRoot.querySelector('dialog[open]')) { e.preventDefault(); e.stopPropagation(); this._exitFs(); } } catch (x) { /* */ } }; document.addEventListener('keydown', this._escH, true); }
+          } else {
+            if (navigator.keyboard && navigator.keyboard.unlock) navigator.keyboard.unlock();
+            if (this._escH) { document.removeEventListener('keydown', this._escH, true); this._escH = null; }
+          }
+        } catch (e) { /* the browser does not support it – Esc leaves the full screen as usual */ }
+      }
+      /* levels without native full screen (no Keyboard Lock): 0 = normal, 1 = “half full screen” (fills the Home Assistant window), 2 = full screen (the whole browser window, in the top layer); Esc steps back one level */
+      _pseudoFs(lv) {
+        lv = lv === true ? 2 : (+lv || 0); const prev = this._pfs || 0; if (lv === prev) return;
+        this._pfs = lv;
+        const top = (on) => { try { if (on) { if (this.showPopover) { this.popover = 'manual'; this.showPopover(); } } else if (this.matches(':popover-open')) { this.hidePopover(); this.removeAttribute('popover'); } else this.removeAttribute('popover'); } catch (e) { /* position: fixed only */ } };
+        if (!prev) this._pfsSt = this.getAttribute('style');
+        if (lv === 0) { top(false); if (this._pfsSt == null) this.removeAttribute('style'); else this.setAttribute('style', this._pfsSt); }
+        else {
+          /* both levels are in the top layer, so the size does not depend on the Home Assistant window (which is narrow until its title is clicked) */
+          const base = ';position:fixed;z-index:2147483000;max-width:none;max-height:none;margin:0;border:0;box-sizing:border-box;background:var(--card-background-color,#fff);color:var(--primary-text-color,#212121);overflow:auto;padding:12px;';
+          const sz = lv === 1 ? 'inset:4vh 3vw;width:auto;height:auto;border-radius:14px;box-shadow:0 0 0 100vmax rgba(0,0,0,.5);' : 'inset:0;width:100vw;height:100vh;';
+          this.setAttribute('style', (this._pfsSt || '') + base + sz);
+          top(true);
+        }
+        if (!prev !== !lv) { if (this._fsH) this._fsH(); this._escKeys(!!lv); } else this._build();
+      }
+      _enterFs() { if (this._kbOk()) this.requestFullscreen(); else this._pseudoFs(1); }
+      _exitFs(all) { if (this._pfs) { this._pseudoFs(all ? 0 : this._pfs - 1); return Promise.resolve(); } return Promise.resolve(document.exitFullscreen()); }
+      /* the full screen buttons of the top bar */
+      _fsButtons() {
+        const mk = (label, icon, title, fn) => { const b = h('button', { class: 'mode', style: 'flex:0 0 auto', title }, h('ha-icon', { icon }), label); b.addEventListener('click', () => { try { fn(); } catch (e) { /* the browser refused */ } }); return b; };
+        if (this._kbOk() && !this._pfs) { const on = !!document.fullscreenElement && this._isFs();
+          if (!on) return [mk('Half full screen', 'mdi:arrow-expand', 'Enlarge the editor to most of the screen (Esc steps back)', () => this._pseudoFs(1)), mk('Full screen', 'mdi:fullscreen', 'Enlarge the editor to the whole screen (Esc closes an open window first; with nothing open it leaves the full screen)', () => this._enterFs())];
+          return [mk('Exit full screen', 'mdi:fullscreen-exit', 'Leave the full screen', () => this._exitFs())]; }
+        if (false) { const on = this._isFs(); return [mk(on ? 'Exit full screen' : 'Full screen', on ? 'mdi:fullscreen-exit' : 'mdi:fullscreen', 'Enlarge the editor to the whole screen (Esc closes an open window first; with nothing open it leaves the full screen)', () => { if (on) this._exitFs(); else this._enterFs(); })]; }
+        const lv = this._pfs || 0;
+        if (lv === 0) return [mk('Half full screen', 'mdi:arrow-expand', 'Enlarge the editor to most of the screen (click again for the whole browser window)', () => this._pseudoFs(1))];
+        if (lv === 1) return [mk('Full screen', 'mdi:fullscreen', 'Enlarge the editor to the whole browser window (Esc steps back)', () => this._pseudoFs(2)), mk('Normal size', 'mdi:fullscreen-exit', 'Back to the normal size', () => this._pseudoFs(0))];
+        return [mk('Exit full screen', 'mdi:fullscreen-exit', 'Back to the half full screen (Esc does the same)', () => this._pseudoFs(1))];
+      }
+      _isFs() { if (this._pfs) return true; try { return this.matches(':fullscreen'); } catch (e) { return document.fullscreenElement === this; } }
+      /* full screen: the Home Assistant preview is hidden, so the editor shows its own live preview of the card in the right column */
+      /* ── full screen: functional preview window (the real card) ── */
+      _fpBuild() {
+        this._fpI = this._fpI || 1;
+        const card = document.createElement('magic-cards');
+        try { card.setConfig(clone(this._full || this._cfg)); } catch (e) { /* */ }
+        if (this._hass) card.hass = this._hass;
+        this._fsCard = card;
+        const host = h('div', { class: 'fpcard' }, card), stage = h('div', { class: 'fpstage' }, host), zw = h('div', { class: 'fpzw' }, stage), win = h('div', { class: 'fpwin' }, zw);
+        const lab = h('span', { style: 'font-weight:400;opacity:.7;margin-left:8px' }, '');
+        const fit = h('button', { class: 'tb', style: 'padding:1px 8px;margin-left:auto', title: 'Fit the card to the window (reset zoom)', onclick: () => { this._fpI = 1; this._fpApply(); win.scrollLeft = 0; win.scrollTop = 0; } }, 'Fit');
+        const head = h('div', { class: 'hint', style: 'margin:0 0 6px;font-weight:600;display:flex;align-items:center' }, 'Preview', lab, fit);
+        Object.assign(this, { _fpWin: win, _fpZw: zw, _fpStage: stage, _fpHost: host, _fpCard: card, _fpLab: lab });
+        win.addEventListener('pointerenter', () => { this._fpOver = true; }); win.addEventListener('pointerleave', () => { this._fpOver = false; });
+        win.addEventListener('wheel', (e) => this._fpWheel(e), { passive: false });
+        win.addEventListener('pointerdown', (e) => { if (e.button === 1 || (e.button === 0 && this._fpSp)) this._fpPan(e); }, true);
+        if (!this._fpKeys) {
+          const typing = (e) => { const t = (e.composedPath && e.composedPath()[0]) || e.target; return !!t && (/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName) || t.isContentEditable); };
+          this._fpKeys = {
+            d: (e) => { if (e.code !== 'Space' || !this._fpOver || !this._fpWin || typing(e)) return; e.preventDefault(); if (!this._fpSp) { this._fpSp = true; this._fpWin.style.cursor = 'grab'; } },
+            u: (e) => { if (e.code !== 'Space' && e.type !== 'blur') return; this._fpSp = false; if (this._fpWin) this._fpWin.style.cursor = ''; },
+          };
+          document.addEventListener('keydown', this._fpKeys.d, true); document.addEventListener('keyup', this._fpKeys.u, true); window.addEventListener('blur', this._fpKeys.u);
+        }
+        requestAnimationFrame(() => this._fpApply());
+        setTimeout(() => this._fpApply(), 250);
+        return { head, win };
+      }
+      /* the base zoom fits the card to the width of the window (never above 100 %), the window height follows the card; Ctrl + wheel changes only the content (this._fpI) */
+      _fpApply() {
+        const win = this._fpWin; if (!win || !win.isConnected || !this._isFs()) return;
+        const dv = DEVICES.find((x) => x[0] === this._dev && x[2]);
+        const W = Math.max(this._cw0(), dv ? dv[2] : 0) || 1, H = this._autoH || this._ch0() || 1;
+        const cw = win.offsetWidth - 2; if (cw < 40) return;
+        const zb = Math.min(1, (cw - 24) / W), iz = this._fpI || 1, z = Math.max(0.1, Math.min(8, zb * iz));
+        this._fpZ = z; this._fpZb = zb;
+        this._fpZw.style.width = W * z + 24 + 'px'; this._fpZw.style.height = H * z + 24 + 'px';
+        this._fpStage.style.width = W + 'px'; this._fpStage.style.height = H + 'px'; this._fpStage.style.transform = `scale(${z})`;
+        this._fpHost.style.width = W + 'px'; this._fpHost.style.height = H + 'px';
+        this._fpCard.style.height = isRelDim(this._cfg.height) ? '100%' : ''; this._fpCard.style.width = isRelDim(this._cfg.width) ? '100%' : '';
+        win.style.height = Math.round(Math.min(H * zb + 26, Math.max(160, window.innerHeight * 0.55))) + 'px';
+        if (this._fpLab) this._fpLab.textContent = Math.round(z * 100) + ' %';
+      }
+      _fpWheel(e) {
+        if (!(e.ctrlKey || e.metaKey) || !this._fpStage) return;
+        e.preventDefault();
+        const win = this._fpWin, z0 = this._fpZ || 1, zb = this._fpZb || 1, sr = this._fpStage.getBoundingClientRect();
+        const sx = (e.clientX - sr.left) / z0, sy = (e.clientY - sr.top) / z0;
+        let iz = (this._fpI || 1) * (e.deltaY < 0 ? 1.12 : 1 / 1.12);
+        iz = Math.max(0.25 / zb, Math.min(6 / zb, iz)); if (Math.abs(iz - 1) < 0.03) iz = 1;
+        if (Math.abs(zb * iz - z0) < 0.0005) return;
+        this._fpI = iz; this._fpApply();
+        const nr = this._fpStage.getBoundingClientRect(), z1 = this._fpZ;
+        win.scrollLeft += nr.left + sx * z1 - e.clientX; win.scrollTop += nr.top + sy * z1 - e.clientY;
+      }
+      _fpPan(e) {
+        e.preventDefault(); e.stopPropagation();
+        const w = this._fpWin, x0 = e.clientX, y0 = e.clientY, sl = w.scrollLeft, st = w.scrollTop;
+        w.style.cursor = 'grabbing';
+        const mv = (ev) => { w.scrollLeft = sl - (ev.clientX - x0); w.scrollTop = st - (ev.clientY - y0); };
+        const up = () => { window.removeEventListener('pointermove', mv, true); window.removeEventListener('pointerup', up, true); window.removeEventListener('pointercancel', up, true); w.style.cursor = this._fpSp ? 'grab' : ''; };
+        window.addEventListener('pointermove', mv, true); window.addEventListener('pointerup', up, true); window.addEventListener('pointercancel', up, true);
+      }
+      _fsPrev() {
+        this._fsCard = null; this._fsLay = null;
+        if (!this._isFs()) return null;
+        /* the design mode: the right column holds the working preview window (the real card: hover / click work; it adapts to the card, Ctrl + wheel zooms, Space + drag moves) and under it the layers */
+        if (this._mode === 'design' && this._cw) {
+          this._fsLay = h('div', { class: 'fslay' });
+          const pw = this._fpBuild();
+          return h('div', { class: 'fsprev fsd' }, pw.head, pw.win, h('div', { class: 'hint', style: 'margin:4px 0;font-weight:600' }, 'Layers'), this._fsLay);
+        }
+        const card = document.createElement('magic-cards');
+        try { card.setConfig(clone(this._full || this._cfg)); } catch (e) { /* */ }
+        if (this._hass) card.hass = this._hass;
+        this._fsCard = card;
+        return h('div', { class: 'fsprev' }, h('div', { class: 'hint', style: 'margin:0 0 6px;font-weight:600' }, 'Preview'), card);
+      }
       _emit() {
+        this._tabNorm();
         if (this._sdSyncs) this._sdSyncs.forEach((f) => { try { f(); } catch (e) { /* */ } }); this._geoSync();
         this._full = this._mergedFull();
         this._rec();
-        this.dispatchEvent(new CustomEvent('config-changed', { detail: { config: clone(this._full) }, bubbles: true, composed: true }));
+        this._emitOut();
+      }
+      /* the config goes to Home Assistant (its preview re-renders the whole card) at most every 200 ms – dragging a color / slider fires dozens of changes per second; the last change is always sent */
+      _emitOut(now) {
+        const go = () => {
+          clearTimeout(this._eoT); this._eoT = 0; this._eoLast = performance.now();
+          this.dispatchEvent(new CustomEvent('config-changed', { detail: { config: clone(this._full) }, bubbles: true, composed: true }));
+          if (this._fsCard) { try { this._fsCard.setConfig(clone(this._full)); } catch (e) { /* */ } if (this._fpWin) this._fpApply(); }
+        };
+        if (now) { go(); return; }
+        if (this._eoT) return;
+        const gap = performance.now() - (this._eoLast || 0);
+        if (gap >= 200) go(); else {
+          this._eoT = setTimeout(go, 200 - gap);
+          /* a click / key right after the change (e.g. Save of the Home Assistant window) first sends the waiting change */
+          if (!this._eoFlush) this._eoFlush = () => { if (this._eoT) this._emitOut(true); };
+          document.addEventListener('pointerdown', this._eoFlush, { capture: true, once: true });
+          document.addEventListener('keydown', this._eoFlush, { capture: true, once: true });
+        }
       }
       /* ── views: the editor always edits one view (this._cfg = a cut-out of the whole configuration this._full) ── */
       _project() {
@@ -6353,7 +8414,7 @@ ha-icon.arr{flex:none;display:flex;--mdc-icon-size:20px;opacity:.75;transition:t
         const o = newObj(this._cfg, kind, preset);
         if (this._pk) delete this._pk[o.id]; /* a new object starts with a clean settings selection (the id may repeat) */
         const parent = this._asChild && this._o;
-        if (parent) { parent.children = parent.children || []; parent.children.push(o); if (parent.kind === 'group' && (parent.group || {}).dir !== 'free') { delete o.css.left; delete o.css.top; } } else {
+        if (parent) { parent.children = parent.children || []; parent.children.push(o); if (parent.kind === 'group' && (parent.group || {}).dir === 'grid') this._absNew(o); else if (parent.kind === 'group' && (parent.group || {}).dir !== 'free') { delete o.css.left; delete o.css.top; } } else {
           this._cfg.objects.push(o);
           /* in a grid a new object is not placed into the grid (no row is added) – it lies freely above the grid at an absolute position; you assign it to a cell in its settings */
           if (gridOn(this._cfg)) { o.abs = true; if (o.css.left == null && o.css.right == null) o.css.left = '10px'; if (o.css.top == null && o.css.bottom == null) o.css.top = '10px'; }
@@ -6369,7 +8430,9 @@ ha-icon.arr{flex:none;display:flex;--mdc-icon-size:20px;opacity:.75;transition:t
       }
       _toggleLock(o) {
         const on = !o.locked;
-        walk([o], (x) => { if (on) x.locked = true; else delete x.locked; });
+        /* several layers selected and the lock of one of them clicked: all the selected ones get the same state */
+        const T = this._ms.size > 1 && this._ms.has(o.id) ? [...this._ms].map((id) => (this._find(id) || {}).o).filter(Boolean) : [o];
+        walk(T, (x) => { if (on) x.locked = true; else delete x.locked; });
         this._emit(); this._renderSide(); this._renderOverlay();
       }
       _del(id) {
@@ -6432,7 +8495,8 @@ ha-icon.arr{flex:none;display:flex;--mdc-icon-size:20px;opacity:.75;transition:t
           const pid = parent ? parent.id : null;
           const c = clone(it.o); this._reid(c);
           if (pid === it.parent) c.name = (c.name || '') + ' (copy)'; /* the copy stays exactly in the same place */
-          if (parent && parent.kind === 'group' && (parent.group || {}).dir !== 'free' && c.css) { delete c.css.left; delete c.css.top; }
+          if (parent && parent.kind === 'group' && (parent.group || {}).dir === 'grid') this._absNew(c);
+          else if (parent && parent.kind === 'group' && (parent.group || {}).dir !== 'free' && c.css) { delete c.css.left; delete c.css.top; }
           if (at < 0) list.push(c); else if (home) list.splice(at, 0, c); else list.splice(at0++, 0, c);
           if (!parent && gridOn(this._cfg)) this._absNew(c);
           made.push(c.id);
@@ -6454,7 +8518,7 @@ ha-icon.arr{flex:none;display:flex;--mdc-icon-size:20px;opacity:.75;transition:t
             const f = this._find(tid); if (!f) return null;
             const y = (e.clientY - b.top) / (b.height || 1);
             if (e.ctrlKey || e.metaKey) return { tid, r, z: 'inside', ctrl: true };
-            return { tid, r, z: f.o.kind === 'group' ? (y < 0.28 ? 'above' : y > 0.72 ? 'below' : 'inside') : (y < 0.5 ? 'above' : 'below') };
+            return { tid, r, z: f.o.kind === 'group' ? (y < 0.28 ? 'above' : y > 0.72 ? 'below' : 'inside') : f.o.kind === 'resolution' ? (y < 0.5 ? 'above' : 'below') : (y < 0.35 ? 'above' : y > 0.65 ? 'below' : 'inside') }; /* any object can have children: the middle of its row drops inside */
           }
           return null;
         };
@@ -6472,11 +8536,17 @@ ha-icon.arr{flex:none;display:flex;--mdc-icon-size:20px;opacity:.75;transition:t
           if (!on) return;
           const kill = (ev) => { ev.stopPropagation(); ev.preventDefault(); }; /* after a drag do not select the row by a click */
           tree.addEventListener('click', kill, true); setTimeout(() => tree.removeEventListener('click', kill, true), 0);
-          if (!hit) return;
+          if (!hit || (this._ms.size > 1 && this._ms.has(id) && this._ms.has(hit.tid))) return;
           const tf = this._find(hit.tid);
           if (hit.ctrl && tf && tf.o.kind !== 'group') { /* Ctrl + drop onto an ordinary object: both are wrapped in a new group */
             this._moveObj(id, hit.tid, 'above'); const f1 = this._find(id), f2 = this._find(hit.tid);
             if (f1 && f2 && f1.list === f2.list) { this._setMulti([id, hit.tid]); this._groupMulti(); }
+          } else if (this._ms.size > 1 && this._ms.has(id) && !this._ms.has(hit.tid) && !this._st) {
+            /* several selected layers: they move together and keep their mutual order (a selected layer inside another selected one just travels with it) */
+            const vis = rows().map((r) => r.dataset.id).filter((x) => this._ms.has(x) && !this._hasSelAncestor(x, this._ms));
+            const seq = hit.z === 'above' ? vis : vis.slice().reverse();
+            seq.forEach((x) => this._moveObj(x, hit.tid, hit.z));
+            this._setMulti(vis.filter((x) => this._find(x)));
           } else this._moveObj(id, hit.tid, hit.z);
         };
         document.addEventListener('pointermove', move, true); document.addEventListener('pointerup', up, true); document.addEventListener('pointercancel', up, true);
@@ -6495,15 +8565,15 @@ ha-icon.arr{flex:none;display:flex;--mdc-icon-size:20px;opacity:.75;transition:t
         let anc = t; while (anc) { if (anc.o.id === srcId) return; anc = anc.parent ? this._find(anc.parent.id) : null; } /* not into its own descendant */
         if (this._isLocked(srcId)) return;
         const destParent = where === 'inside' ? t.o : t.parent;
-        if (destParent && (this._isLocked(destParent.id) || (where === 'inside' && destParent.kind !== 'group'))) return;
+        if (destParent && (this._isLocked(destParent.id) || (where === 'inside' && destParent.kind === 'resolution'))) return;
         if (where !== 'inside' && t.parent && this._isLocked(t.parent.id)) return;
         const o = f.o, c = (o.css = o.css || {});
         const px = (v) => (v == null || v === '' ? 0 : /^-?\d+(\.\d+)?(px)?$/.test(String(v).trim()) ? num(v) : null);
-        const offs = (par) => { let x = 0, y = 0; for (let p = par; p;) { if ((p.group || {}).dir !== 'free') return null; const l = px(p.css && p.css.left), tp = px(p.css && p.css.top); if (l == null || tp == null) return null; x += l; y += tp; const q = this._find(p.id); p = q && q.parent; } return { x, y }; };
+        const offs = (par) => { let x = 0, y = 0; for (let p = par; p;) { if (p.kind === 'group' && (p.group || {}).dir !== 'free') return null; const l = px(p.css && p.css.left), tp = px(p.css && p.css.top); if (l == null || tp == null) return null; x += l; y += tp; const q = this._find(p.id); p = q && q.parent; } return { x, y }; };
         const same = f.parent === destParent || (f.parent && destParent && f.parent.id === destParent.id);
         if (!same) {
           const od = offs(f.parent), nd = offs(destParent), l = px(c.left), tp = px(c.top);
-          const destFlow = destParent && (destParent.group || {}).dir !== 'free';
+          const destFlow = destParent && destParent.kind === 'group' && (destParent.group || {}).dir !== 'free';
           if (destFlow) { delete c.left; delete c.top; }
           else if (od && nd && l != null && tp != null && c.left !== undefined && c.top !== undefined) { c.left = (l + od.x - nd.x) + 'px'; c.top = (tp + od.y - nd.y) + 'px'; }
           else if (c.left === undefined && c.right === undefined) { c.left = '10px'; if (c.top === undefined && c.bottom === undefined) c.top = '10px'; }
@@ -6544,12 +8614,12 @@ ha-icon.arr{flex:none;display:flex;--mdc-icon-size:20px;opacity:.75;transition:t
           n = n.parentElement || (n.getRootNode && n.getRootNode() && n.getRootNode().host) || null;
         }
         const wy = window.scrollY, wx = window.scrollX;
-        const tr = this._side && this._side.querySelector ? this._side.querySelector('.tree') : null; const tt = tr ? tr.scrollTop : 0;
+        const trQ = () => (this._side && this._side.querySelector && this._side.querySelector('.tree')) || (this._fl && this._fl.body.querySelector('.tree')) || null; const tr = trQ(); const tt = tr ? tr.scrollTop : 0;
         return () => {
           const go = () => {
             els.forEach(([e, t]) => { if (e.scrollTop !== t) e.scrollTop = t; });
             if (window.scrollY !== wy) window.scrollTo(wx, wy);
-            const nt = this._side && this._side.querySelector ? this._side.querySelector('.tree') : null; if (nt && nt.scrollTop !== tt) nt.scrollTop = tt;
+            const nt = trQ(); if (nt && nt.scrollTop !== tt) nt.scrollTop = tt;
           };
           go(); requestAnimationFrame(go);
         };
@@ -6567,7 +8637,12 @@ ha-icon.arr{flex:none;display:flex;--mdc-icon-size:20px;opacity:.75;transition:t
           if (cur.has(id)) cur.delete(id); else cur.add(id);
           this._setMulti([...cur], id); return;
         }
-        const expd = id ? this._expandTo(id) : false;
+        let expd = false;
+        if (id && this._cvSel) { /* accordion: collapse all groups, expand only the path to the clicked object */
+          const a = new Set(); walk(this._cfg.objects, (x) => { if ((x.children || []).length) a.add(x.id); });
+          const was = this._coll ? [...this._coll].sort().join('|') : ''; this._coll = a; this._expandTo(id);
+          expd = was !== [...this._coll].sort().join('|');
+        } else expd = id ? this._expandTo(id) : false;
         if (this._sel === id && !this._ms.size && !expd) return;
         this._ms = new Set(); this._sel = id; this._renderOverlay(); this._renderSide(); this._updateToolbar();
       }
@@ -6577,6 +8652,13 @@ ha-icon.arr{flex:none;display:flex;--mdc-icon-size:20px;opacity:.75;transition:t
         if (ids.length > 1) { this.__keepMs = true; this._sel = ids.includes(prim) ? prim : ids[ids.length - 1]; this.__keepMs = false; this._ms = new Set(ids); }
         else { this._ms = new Set(); this._sel = ids[0] || null; }
         this._renderOverlay(); this._renderSide(); this._updateToolbar();
+      }
+      /* selects the group and everything inside it (its direct children – each one carries its own content) */
+      _selChildren(o) {
+        const ids = (o.children || []).filter((c) => c && !c.hidden && !this._isLocked(c.id)).map((c) => c.id);
+        if (!ids.length) return;
+        if (!this._isLocked(o.id)) ids.unshift(o.id); /* the group itself too (the parent), so that it moves together with its content */
+        this._setMulti(ids, ids[ids.length - 1]);
       }
       _pruneMs() {
         if (!this._ms || !this._ms.size) return;
@@ -6608,7 +8690,7 @@ ha-icon.arr{flex:none;display:flex;--mdc-icon-size:20px;opacity:.75;transition:t
           const dn = o.list === 'bcd-ent' && DYN_RE.test(i.value) ? h('div', { class: 'hint', style: 'color:var(--primary-color,#03a9f4)' }, 'Entity by selection – now: ' + (dynEval(i.value, this._hass) || '(none)')) : null;
           return this._row(label, h('div', { class: 'inl' }, i, fx, x), dn, o.hint ? h('div', { class: 'hint' }, o.hint) : null);
         }
-        const numeric = o.spin || (NUM_RE.test(i.value) && i.value !== '') || (i.value === '' && NUM_RE.test(i.placeholder));
+        const numeric = !o.nospin && (o.spin || (NUM_RE.test(i.value) && i.value !== '') || (i.value === '' && NUM_RE.test(i.placeholder)));
         return this._row(label, numeric ? spin(i, o.unit, o.step) : i, o.hint ? h('div', { class: 'hint' }, o.hint) : null);
       }
       /* transition as select fields: kind · property · duration in ms · easing; a more complex notation stays as custom text */
@@ -6676,8 +8758,50 @@ ha-icon.arr{flex:none;display:flex;--mdc-icon-size:20px;opacity:.75;transition:t
         paint();
         return h('div', { class: 'cb' }, h('div', { class: 'inl' }, h('div', { class: 'swp' }, inner), pick, al, pct), txt);
       }
+      /* Filters of an Image object: recolor (mask / silhouette) and color filters */
+      _imgFilters(o) {
+        const setK = (k, v) => { if (v === '' || v == null) delete o[k]; else o[k] = v; this._changed(); };
+        const sel = (opts, cur, fn) => { const x = h('select', {}, opts.map(([v, l]) => h('option', { value: v, selected: (cur || '') === v }, l))); x.addEventListener('change', () => fn(x.value)); return x; };
+        const sld = (label, key, min, max, dflt, unit, hint) => {
+          const has = () => o[key] != null && o[key] !== '', cur = has() ? +o[key] : dflt;
+          const rg = h('input', { type: 'range', min, max, step: 1, value: cur, style: 'flex:1;min-width:0' });
+          const lab = h('span', { class: 'hint', style: 'min-width:54px;text-align:right' }, has() ? cur + ' ' + unit : 'off');
+          rg.addEventListener('input', () => { lab.textContent = rg.value + ' ' + unit; setK(key, +rg.value === dflt ? '' : +rg.value); });
+          const rs = h('button', { class: 'tb danger', title: 'Restore default', onclick: () => { setK(key, ''); rg.value = dflt; lab.textContent = 'off'; } }, '✕');
+          return this._row(label, h('div', { class: 'inl' }, rg, lab, rs), hint ? h('div', { class: 'hint' }, hint) : null);
+        };
+        const mode = o.frc || '';
+        return h('div', {},
+          this._row('Recolor', sel([['', 'Off'], ['mask', 'Mask – one color shape'], ['shadow', 'Silhouette – keeps animation']], mode, (v) => { setK('frc', v); this._renderSide(); }),
+            h('div', { class: 'hint' }, mode === 'mask' ? 'The picture is used as a shape and filled with the color (one-color icons, e.g. SVG). Animations inside an SVG do not move in this mode. Transparent parts stay transparent.'
+              : mode === 'shadow' ? 'The picture is replaced by a silhouette of the chosen color (one-color icons). An animated SVG keeps moving. The picture must have a transparent background.'
+              : 'Fills a one-color picture with a color of your choice. For a multi-color picture use only the color filters below.')),
+          mode ? this._row('Color', this._colorBox(o.frcc || '', (v) => setK('frcc', v)), h('div', { class: 'hint' }, 'Empty = the text color of the object.')) : null,
+          h('div', { class: 'sec' }, 'Color filters'),
+          sld('Hue rotate', 'fhue', 0, 360, 0, '°', 'Shifts all colors around the color wheel.'),
+          sld('Saturation', 'fsat', 0, 300, 100, '%', '0 % = gray, 100 % = unchanged.'),
+          sld('Brightness', 'fbri', 0, 300, 100, '%', '0 % = black. Together with Invert 100 % you get white.'),
+          sld('Contrast', 'fcon', 0, 300, 100, '%'),
+          sld('Invert', 'finv', 0, 100, 0, '%', '100 % = negative (black becomes white).'),
+          sld('Sepia', 'fsep', 0, 100, 0, '%', 'Warm brownish tone; with Hue rotate and Saturation it gives approximate colors.'));
+      }
       _cssColor(label, obj, prop) {
         return this._row(label, this._colorBox(obj.css[prop] || '', (v) => this._setCss(obj, prop, v)), helpHint(prop));
+      }
+      /* animation of the solid background in an object state: the state color ↔ the second color */
+      _bgaForm(sd, o) {
+        const b = sd.bga || {}, v = String((sd.css && (sd.css.background || sd.css['background-color'])) || (o.css && (o.css.background || o.css['background-color'])) || '');
+        const set = (k, val) => { sd.bga = Object.assign({}, sd.bga || {}, { [k]: val }); if (!sd.bga.type) delete sd.bga; this._changed(); };
+        const sel = h('select', {}, h('option', { value: '' }, 'No animation'), Object.keys(BGA).map((k) => h('option', { value: k, selected: b.type === k }, BGA[k].label)));
+        sel.addEventListener('change', () => { if (!sel.value) delete sd.bga; else set('type', sel.value); this._changed(); this._renderSide2(); });
+        const box = h('div', { style: 'margin-top:8px;padding-top:8px;border-top:1px solid var(--divider-color,#ddd)' }, this._row('Background animation', sel));
+        if (/gradient\(|url\(/i.test(v)) { box.append(h('div', { class: 'hint' }, 'The animation works only with a solid background color.')); return box; }
+        if (b.type) {
+          const du = h('input', { type: 'number', min: '0.2', step: '0.1', value: b.dur || '', placeholder: String(BGA[b.type].dur) }); du.addEventListener('input', () => set('dur', du.value === '' ? '' : +du.value));
+          box.append(this._row('Second color', this._colorBox(b.c2 || '', (c) => set('c2', c))), this._row('One cycle (seconds)', du),
+            h('div', { class: 'hint' }, 'The background changes between the color of this state (or the object color when the state sets none) and the second color. Without the second color there is no animation.'));
+        }
+        return box;
       }
       _background(o, skipBlend, label) {
         const v = o.css.background || '';
@@ -6799,6 +8923,17 @@ ha-icon.arr{flex:none;display:flex;--mdc-icon-size:20px;opacity:.75;transition:t
           h('div', { class: 'g2' }, this._row('Border width', spin(wIn, 'px'), helpHint('border-width')), this._row('Border style', sel, helpHint('border-style'))),
           this._row('Border color', this._colorBox(cur.c, (nv) => commit('c', nv)), helpHint('border-color')));
       }
+      /* aspect ratio of a Picture / Camera: the side that is left empty (height or width) is calculated from the other one */
+      /* the frames are measured again a little later (the preview draws a new size / the picture loads after the change) */
+      _ovLate() { clearTimeout(this._ovLT); const ts = [120, 400, 900]; const go = () => { const d = ts.shift(); if (d === undefined) return; this._ovLT = setTimeout(() => { try { this._renderOverlay(); } catch (e) { /* */ } go(); }, d); }; go(); }
+      _aspectRow(o) {
+        return this._txt('Aspect ratio', () => (o.css || {})['aspect-ratio'] || '', (v) => {
+          v = v.trim().replace(/\s*[:/]\s*/, ' / '); o.css = o.css || {};
+          if (!v) delete o.css['aspect-ratio'];
+          else { o.css['aspect-ratio'] = v; if (o.css.width && o.css.height) delete o.css.height; /* by default the height follows the width; to follow the height instead, clear the width and fill in the height */ }
+          this._changed(); this._syncPos(); this._ovLate();
+        }, { ph: '16 / 9', hint: 'E.g. 16 / 9 or 4:3. The side you leave empty is calculated: with only the width set the height follows it, with only the height set the width follows it. When both are set the ratio is ignored.' });
+      }
       _blend(o, bg) {
         const L = [['', '(normal)']].concat(['normal', 'multiply', 'screen', 'overlay', 'darken', 'lighten', 'color-dodge', 'color-burn', 'hard-light', 'soft-light', 'difference', 'exclusion', 'hue', 'saturation', 'color', 'luminosity', 'plus-lighter'].map((x) => [x, x]));
         return this._cssSel(bg ? 'Background layer blending (background-blend-mode)' : 'Blending with the backdrop (mix-blend-mode)', o, bg ? 'background-blend-mode' : 'mix-blend-mode', L);
@@ -6903,9 +9038,23 @@ ha-icon.arr{flex:none;display:flex;--mdc-icon-size:20px;opacity:.75;transition:t
         const g = this._cfg.grid; if (!g || !Array.isArray(g.areas)) return;
         g.areas = g.areas.map((r) => String(r).trim().split(/\s+/).map((t) => (t === from ? to : t)).join(' '));
       }
+      /* a renamed Select object: "Entity by selection" templates that point at it follow the new ID, and its remembered choice moves with it */
+      _dynRename(oldId, newId) {
+        const sw = (v) => {
+          if (typeof v === 'string') return v.indexOf('/*dyn:') < 0 ? v : v.split('"oid":' + JSON.stringify(oldId)).join('"oid":' + JSON.stringify(newId)).split('{})[' + JSON.stringify(oldId) + ']').join('{})[' + JSON.stringify(newId) + ']');
+          if (Array.isArray(v)) { for (let i = 0; i < v.length; i++) v[i] = sw(v[i]); return v; }
+          if (v && typeof v === 'object') { Object.keys(v).forEach((k) => { v[k] = sw(v[k]); }); return v; }
+          return v;
+        };
+        try {
+          sw(this._cfg.objects); if (this._cfg.entity) this._cfg.entity = sw(this._cfg.entity);
+          if (SEL_STORE[oldId] !== undefined && SEL_STORE[newId] === undefined) selSet(newId, SEL_STORE[oldId]);
+        } catch (e) { /* */ }
+      }
       _applyId(real, id) {
         if (!id || id === real.id) return;
         this._gridRename(real.id, id);
+        this._dynRename(real.id, id);
         real.id = id; this._sel = id; this._emit(); this._renderOverlay(); this._renderSide();
       }
       /* Name and ID: renaming carries over the same ID; the ID can also be edited separately */
@@ -6980,7 +9129,8 @@ ha-icon.arr{flex:none;display:flex;--mdc-icon-size:20px;opacity:.75;transition:t
         const K = o.kind, base = o[K] || {}, ov = sd[K] || {};
         let d = this._sdD.get(sd); if (!d) { d = {}; this._sdD.set(sd, d); }
         new Set([...Object.keys(base), ...Object.keys(ov), ...Object.keys(d)]).forEach((k) => {
-          const w = k in ov ? (ov[k] === null ? undefined : ov[k]) : base[k];
+          let w = k in ov ? (ov[k] === null ? undefined : ov[k]) : base[k];
+          if (K === 'buttons' && k === 'items' && Array.isArray(ov.items)) w = btMerge(base, ov).items; /* the buttons of a state are stored as changes; the form works with the whole list */
           if (w === undefined) { delete d[k]; return; }
           if (JSON.stringify(d[k]) !== JSON.stringify(w)) d[k] = JSON.parse(JSON.stringify(w));
         });
@@ -6993,6 +9143,7 @@ ha-icon.arr{flex:none;display:flex;--mdc-icon-size:20px;opacity:.75;transition:t
         new Set([...Object.keys(prev), ...Object.keys(d)]).forEach((k) => {
           if (JSON.stringify(d[k]) === JSON.stringify(prev[k])) return;
           ch = true;
+          if (K === 'buttons' && k === 'items') { const pi = btPartial(base.items, d.items); if (pi.length) ov.items = pi; else delete ov.items; return; }
           /* a cleared field = back to the base; unchecking a turned-on option (checkbox) = it is turned off in the state */
           if (JSON.stringify(d[k]) === JSON.stringify(base[k]) || (d[k] === undefined && base[k] !== true) || (isObj(d[k]) && !Object.keys(d[k]).length && base[k] === undefined)) delete ov[k]; else ov[k] = d[k] === undefined ? null : JSON.parse(JSON.stringify(d[k]));
         });
@@ -7009,7 +9160,7 @@ ha-icon.arr{flex:none;display:flex;--mdc-icon-size:20px;opacity:.75;transition:t
       }
       _ostLayer(o, sd) {
         let dr = null;
-        if (o.kind === 'slider' || o.kind === 'switch' || o.kind === 'keypad' || o.kind === 'gauge' || o.kind === 'camera') { dr = this._sdDraft(o, sd); (this._sdSyncs = this._sdSyncs || []).push(() => this._sdSync(o, sd, dr)); }
+        if (o.kind === 'slider' || o.kind === 'switch' || o.kind === 'keypad' || o.kind === 'gauge' || o.kind === 'camera' || o.kind === 'buttons') { dr = this._sdDraft(o, sd); (this._sdSyncs = this._sdSyncs || []).push(() => this._sdSync(o, sd, dr)); }
         const TXT = ['mask', 'card', 'text', 'src', 'fit', 'textRot', 'manualH', 'ratio', 'icon', 'icon_size', 'icon_shadow', 'icon_stroke', 'anim', 'anim_dur', 'anim_when', 'thSpec'];
         const base = o.css || {};
         const cssProxy = new Proxy({}, {
@@ -7065,7 +9216,8 @@ ha-icon.arr{flex:none;display:flex;--mdc-icon-size:20px;opacity:.75;transition:t
             h('summary', { style: 'display:flex;align-items:center;gap:6px;cursor:pointer' }, sum, mvS(-1, 'mdi:arrow-up', 'Move up (higher states take precedence)'), mvS(1, 'mdi:arrow-down', 'Move down'), del),
             h('div', { class: 'f' }, h('label', {}, 'Entity state'), sel), txt, tip, hovHint, thRow,
             /* hide the object in this state: its space stays (the layout does not move), it cannot be clicked */
-            this._chk('Hide the object in this state', () => !!(sd.css && sd.css.visibility === 'hidden'), (v) => { sd.css = sd.css || {}; if (v) { sd.css.visibility = 'hidden'; sd.css['pointer-events'] = 'none'; } else { delete sd.css.visibility; delete sd.css['pointer-events']; if (!Object.keys(sd.css).length) delete sd.css; } this._changed(); this._updateStage(); this._renderSide(); }),
+            this._chk('Hide the object in this state', () => !!(sd.css && sd.css.visibility === 'hidden'), (v) => { sd.css = sd.css || {}; if (v) { delete sd.showOnly; sd.css.visibility = 'hidden'; sd.css['pointer-events'] = 'none'; } else { delete sd.css.visibility; delete sd.css['pointer-events']; if (!Object.keys(sd.css).length) delete sd.css; } this._changed(); this._updateStage(); this._renderSide(); }),
+            this._chk('Show the object only in this state (otherwise it is hidden)', () => !!sd.showOnly, (v) => { if (v) { sd.showOnly = true; if (sd.css) { delete sd.css.visibility; delete sd.css['pointer-events']; if (!Object.keys(sd.css).length) delete sd.css; } } else delete sd.showOnly; this._changed(); this._updateStage(); this._renderSide(); }),
             sd.css && sd.css.visibility === 'hidden' ? null : sub);
           det.addEventListener('toggle', (ev) => { if (ev.target !== det) return; if (det.open) this._sdOpen.add(sd); else this._sdOpen.delete(sd); });
           wrap.append(det);
@@ -7078,6 +9230,7 @@ ha-icon.arr{flex:none;display:flex;--mdc-icon-size:20px;opacity:.75;transition:t
         return wrap;
       }
       _buttonsForm(o) {
+        const SD = !!o.__sd; /* editing an object state: the list of buttons, the entity and the click pass-through stay in the base */
         const B = (o.buttons = o.buttons || { items: [] });
         const items = (B.items = Array.isArray(B.items) ? B.items : []);
         const set = (k, v) => { if (v === '' || v == null || v === false) delete B[k]; else B[k] = v; this._changed(); };
@@ -7094,7 +9247,7 @@ ha-icon.arr{flex:none;display:flex;--mdc-icon-size:20px;opacity:.75;transition:t
           h('div', { class: 'g2' },
             this._chk('Stretch the buttons over the whole area', () => B.fill !== false, (v) => { if (v) delete B.fill; else B.fill = false; this._changed(); }),
             this._chk('Wrap to the next line', () => B.wrap, (v) => set('wrap', v)))];
-        wrap.append(
+        if (!SD) wrap.append(
           this._chk('Pass the clicks of all buttons through to the card below the object', () => o.passClick, (v) => { if (v) o.passClick = true; else delete o.passClick; this._changed(); }),
           h('div', { class: 'hint' }, 'Set the size of the whole object in the Size and position block. The buttons share it according to the settings above; for a button you can also set a custom width and height.'));
         const setB = (b, k, v) => { if (v === '' || v == null) delete b[k]; else b[k] = v; this._changed(); };
@@ -7105,16 +9258,23 @@ ha-icon.arr{flex:none;display:flex;--mdc-icon-size:20px;opacity:.75;transition:t
           const mini = (ic, title, fn) => { const x = h('button', { class: 'tb', title, style: 'padding:2px 6px' }, h('ha-icon', { icon: ic })); x.addEventListener('click', (ev) => { ev.preventDefault(); ev.stopPropagation(); fn(); }); return x; };
           const move = (dir) => { const j = i + dir; if (j < 0 || j >= items.length) return; [items[i], items[j]] = [items[j], items[i]]; this._btnOpen = j; this._changed(); this._renderSide(); };
           d.append(h('summary', { style: 'display:flex;align-items:center;gap:6px;cursor:pointer' },
-            h('ha-icon', { icon: b.icon || 'mdi:help' }), h('span', { style: 'flex:1' }, b.text || 'Button ' + (i + 1)),
-            mini('mdi:content-copy', 'Duplicate button', () => { const cp = clone(b); cp.id = 'b' + (items.length + 1); if (cp.text) cp.text = cp.text + ' (copy)'; items.splice(i + 1, 0, cp); this._btnOpen = i + 1; this._changed(); this._renderSide(); }),
+            h('ha-icon', { icon: b.icon || 'mdi:help' }), h('span', { style: 'flex:1' }, (b.text ? tplResult(b.text, b.thSpec, this._hass, b.entity || this._cfg.entity) : '') || 'Button ' + (i + 1)),
+            ...(SD ? [] : [mini('mdi:content-copy', 'Duplicate button', () => { const cp = clone(b); cp.id = 'b' + (items.length + 1); if (cp.text) cp.text = cp.text + ' (copy)'; items.splice(i + 1, 0, cp); this._btnOpen = i + 1; this._changed(); this._renderSide(); }),
             mini('mdi:arrow-up', 'Move up', () => move(-1)), mini('mdi:arrow-down', 'Move down', () => move(1)),
-            mini('mdi:delete', 'Remove button', () => { items.splice(i, 1); this._btnOpen = -1; this._changed(); this._renderSide(); })));
+            mini('mdi:delete', 'Remove button', () => { items.splice(i, 1); this._btnOpen = -1; this._changed(); this._renderSide(); })])));
           const prev = h('ha-icon', { icon: b.icon || 'mdi:help', style: '--mdc-icon-size:28px' });
           const ii = h('input', { type: 'text', value: b.icon || '', placeholder: 'mdi:lightbulb' });
           ii.addEventListener('input', () => { setB(b, 'icon', ii.value.trim()); prev.setAttribute('icon', ii.value || 'mdi:help'); });
           d.append(h('div', { class: 'grp' }, this._chk('Pass the click through (the button does not react, the click goes to the card below it)', () => b.pass, (v) => { if (v) b.pass = true; else delete b.pass; this._changed(); }),
             this._row('Icon (mdi:…)', h('div', { class: 'inl' }, ii, prev)),
-            this._txt('Text', () => b.text, (v) => setB(b, 'text', v), { ph: 'empty = no text' }),
+            this._txt('Text', () => b.text, (v) => { setB(b, 'text', v); if (b.thSpec && !/^\s*\[\[\[/.test(String(v))) delete b.thSpec; }, { ph: 'empty = no text, or a template [[[ … ]]]', nospin: true }),
+            window.McdTemplateHelper ? h('div', { style: 'margin:-2px 0 8px' }, h('button', { class: 'tb', title: 'Build the text by clicking – entity state or attribute, rounding, unit, value translation…', onclick: () => {
+              const TH = window.McdTemplateHelper;
+              const nz = (t) => String(t).replace(/let v = (?:st;|s\.state;(?: \/\* [^*]*\*\/)?)/, 'let v = V;');
+              const spec = b.thSpec && b.text && nz(TH.generate(b.thSpec)) === nz(b.text) ? b.thSpec : undefined;
+              this._thDlg = TH.open({ parent: this.shadowRoot, hass: this._hass, ...this._thE(b.entity || this._effEnt(o, true)), spec, applyLabel: 'Insert into text',
+                onApply: (js, sp) => { this._thDlg = null; b.text = js; b.thSpec = sp; this._btnOpen = i; this._changed(); this._renderSide(); }, onCancel: () => { this._thDlg = null; } });
+            } }, h('ha-icon', { icon: 'mdi:auto-fix' }), 'Template helper')) : null,
             this._txt('Button entity (empty = default)', () => b.entity, (v) => setB(b, 'entity', v.trim()), { list: 'bcd-ent' }),
             this._cardActions(b, () => { this._btnOpen = i; this._renderSide(); }),
             h('div', { class: 'hint' }, 'Without an added action the button does nothing (the entity is used only for colors by state).')),
@@ -7140,9 +9300,115 @@ ha-icon.arr{flex:none;display:flex;--mdc-icon-size:20px;opacity:.75;transition:t
           wrap.append(d);
         });
         const add = h('button', { class: 'tb', onclick: () => { const n = items.length + 1; items.push(newBtn(n)); this._btnOpen = items.length - 1; this._changed(); this._renderSide(); } }, h('ha-icon', { icon: 'mdi:plus' }), 'Add button');
-        wrap.append(add);
+        if (!SD) wrap.append(add);
         wrap._parts = { ent: entRow, lay };
         return wrap;
+      }
+      /* ───── ticker (Crawl / Roll / Activity): settings and the list of items ───── */
+      _tickerForm(o) {
+        const B = (o.ticker = o.ticker || { mode: 'crawl', items: [] });
+        const items = (B.items = Array.isArray(B.items) ? B.items : []);
+        const set = (k, v, redraw) => { if (v === '' || v == null || v === false) delete B[k]; else B[k] = v; this._changed(); if (redraw) this._renderSide(); };
+        const e = this._effEnt(o), mode = B.mode || 'crawl';
+        const sel = (label, opts, cur, fn) => { const s = h('select', {}, opts.map(([v, l]) => h('option', { value: v, selected: cur === v }, l))); s.addEventListener('change', () => fn(s.value)); return this._row(label, s); };
+        const ent = [this._txt('Default entity of the items (empty = card / parent object entity)', () => o.entity, (v) => { if (v) o.entity = v; else delete o.entity; this._changed(); }, { list: 'bcd-ent', hint: e ? 'An item without its own entity uses: ' + e : '' })];
+        const main = h('div', {},
+          sel('Mode', [['crawl', 'Crawl – the items move in an endless loop'], ['roll', 'Roll – the items change one by one (from the bottom up)'], ['activity', 'Activity – a log of changes of the items']], mode, (v) => { B.mode = v; this._changed(); this._renderSide(); }),
+          mode === 'activity' ? sel('Show the log as', [['list', 'List – all records, the newest on the top'], ['crawl', 'Crawl'], ['roll', 'Roll']], ['roll', 'crawl'].includes(B.display) ? B.display : 'list', (v) => { set('display', v === 'list' ? '' : v, true); }) : null);
+        const disp = mode === 'activity' ? (['roll', 'crawl'].includes(B.display) ? B.display : 'list') : mode;
+        if (disp === 'crawl') main.append(h('div', { class: 'g2' }, sel('Direction', [['', 'Left → right'], ['rtl', 'Right → left']], B.dir || '', (v) => set('dir', v)),
+          this._txt('Speed (px per second)', () => B.speed, (v) => set('speed', v.trim()), { ph: '60', spin: true })),
+          h('div', { class: 'g2' }, this._txt('Gap between the items', () => B.gap, (v) => set('gap', v.trim()), { ph: '40px' }), this._txt('Fade the edges (px)', () => B.fade, (v) => set('fade', v.trim()), { ph: '0', spin: true, hint: '0 = sharp edges' })),
+          this._chk('Pause while the mouse is over the object (the object then takes the clicks)', () => !!B.pause, (v) => set('pause', v ? true : '')));
+        else if (disp === 'list') main.append(h('div', { class: 'g2' }, this._txt('Gap between the records', () => B.gap, (v) => set('gap', v.trim()), { ph: '4px' }), this._txt('Side padding', () => B.pad, (v) => set('pad', v.trim()), { ph: '12px' })),
+          sel('Alignment', [['', 'Center'], ['start', 'Left'], ['end', 'Right']], B.justify || '', (v) => set('justify', v)),
+          h('div', { class: 'hint' }, 'The records are listed under each other, the newest on the top. Make the object tall enough for the number of rows you want to see – what does not fit is cut off.'));
+        else main.append(h('div', { class: 'g2' }, this._txt('Show each item for (seconds)', () => B.hold, (v) => set('hold', v.trim()), { ph: '3', spin: true }), this._txt('Change takes (seconds)', () => B.trans, (v) => set('trans', v.trim()), { ph: '0.5', spin: true })),
+          h('div', { class: 'g2' }, sel('Alignment', [['', 'Center'], ['start', 'Left'], ['end', 'Right']], B.justify || '', (v) => set('justify', v)), this._txt('Side padding', () => B.pad, (v) => set('pad', v.trim()), { ph: '12px' })));
+        if (mode === 'activity') main.append(h('div', { class: 'sec' }, 'Activity log'),
+          h('div', { class: 'g2' }, this._txt('Records kept', () => B.max, (v) => set('max', v.trim()), { ph: '10', spin: true }), this._chk('Show the time of the change', () => !!B.time, (v) => set('time', v ? true : '', true))),
+          B.time ? (() => {
+            const T = (B.tmSt = B.tmSt || {}); T.css = T.css || {};
+            return h('div', null, h('div', { class: 'sec' }, 'Look of the time'),
+              h('div', { class: 'g2' }, sel('Position', [['', 'Right of the text'], ['left', 'Left (before the icon)'], ['above', 'Above the text'], ['below', 'Below the text']], T.pos || '', (v) => { if (v) T.pos = v; else delete T.pos; this._changed(); }),
+                sel('Alignment (above / below)', [['', 'Center'], ['start', 'Left'], ['end', 'Right']], T.align || '', (v) => { if (v) T.align = v; else delete T.align; this._changed(); })),
+              h('div', { class: 'g3' }, this._cssTxt('Font size', T, 'font-size', { px: true, nohint: true, ph: '12px' }), this._txt('Distance from the text', () => T.gap, (v) => { if (v.trim()) T.gap = v.trim(); else delete T.gap; this._changed(); }, { ph: '6px' }),
+                this._cssSel('Weight', T, 'font-weight', [['', '(default)'], ['300', 'thin'], ['400', 'normal'], ['600', 'semi-bold'], ['700', 'bold'], ['900', 'extra bold']])),
+              h('div', { class: 'g2' }, this._cssTxt('Font', T, 'font-family', { ph: 'Roboto, sans-serif' }), this._cssSel('Style', T, 'font-style', [['', '(default)'], ['normal', 'normal'], ['italic', 'italic']])),
+              h('div', { class: 'g2' }, this._cssSel('Letter case', T, 'text-transform', [['', '(default)'], ['none', 'no change'], ['uppercase', 'UPPERCASE'], ['lowercase', 'lowercase'], ['capitalize', 'Capitalized']]), this._cssTxt('Letter spacing', T, 'letter-spacing', { px: true, ph: '1px' })),
+              this._cssColor('Time color', T, 'color'));
+          })() : null,
+          this._chk('Add the current values of the items at the start', () => B.seed !== false, (v) => { if (v) delete B.seed; else B.seed = false; this._changed(); }),
+          disp === 'list' ? null : this._chk('The newest record last (otherwise first)', () => !!B.newLast, (v) => set('newLast', v ? true : '')),
+          h('div', { class: 'hint' }, 'A record is added whenever the text of an item changes (and the item is shown). The log lives in the browser – a reload starts it again.'));
+        main.append(this._txt('Text when nothing is shown', () => B.empty, (v) => set('empty', v), { ph: 'empty = nothing', nospin: true }));
+        const wrap = h('div', {});
+        const setB = (b, k, v) => { if (v === '' || v == null) delete b[k]; else b[k] = v; this._changed(); };
+        items.forEach((b, i) => {
+          b.css = b.css || {};
+          const d = h('details', { class: 'item bt', open: this._tkOpen === i });
+          d.addEventListener('toggle', () => { if (d.open) this._tkOpen = i; else if (this._tkOpen === i) this._tkOpen = -1; });
+          const mini = (ic, title, fn) => { const x = h('button', { class: 'tb', title, style: 'padding:2px 6px' }, h('ha-icon', { icon: ic })); x.addEventListener('click', (ev) => { ev.preventDefault(); ev.stopPropagation(); fn(); }); return x; };
+          const move = (dir) => { const j = i + dir; if (j < 0 || j >= items.length) return; [items[i], items[j]] = [items[j], items[i]]; this._tkOpen = j; this._changed(); this._renderSide(); };
+          d.append(h('summary', { style: 'display:flex;align-items:center;gap:6px;cursor:pointer' },
+            h('ha-icon', { icon: /^(\/|https?:|data:)/.test(b.icon || '') ? 'mdi:image' : (b.icon || 'mdi:help') }), h('span', { style: 'flex:1' }, (b.text ? tplResult(b.text, b.thSpec, this._hass, b.entity || this._cfg.entity) : '') || 'Item ' + (i + 1)),
+            mini('mdi:content-copy', 'Duplicate item', () => { const cp = clone(b); cp.id = 'i' + (items.length + 1); items.splice(i + 1, 0, cp); this._tkOpen = i + 1; this._changed(); this._renderSide(); }),
+            mini('mdi:arrow-up', 'Move up', () => move(-1)), mini('mdi:arrow-down', 'Move down', () => move(1)),
+            mini('mdi:delete', 'Remove item', () => { items.splice(i, 1); this._tkOpen = -1; this._changed(); this._renderSide(); })));
+          const isImg = /^(\/|https?:|data:)/.test(b.icon || '');
+          const prev = isImg ? h('img', { src: b.icon, style: 'height:28px' }) : h('ha-icon', { icon: b.icon || 'mdi:help', style: '--mdc-icon-size:28px' });
+          const ii = h('input', { type: 'text', value: b.icon || '', placeholder: 'mdi:alert  or  /local/icon.png' });
+          ii.addEventListener('input', () => setB(b, 'icon', ii.value.trim()));
+          ii.addEventListener('change', () => { this._tkOpen = i; this._renderSide(); });
+          const lib = this._assetsOn && this._assetsOn() ? this._assetsBtn({ kind: 'all', title: 'Images and icons', onPick: (u) => { b.icon = u; this._tkOpen = i; this._changed(); this._renderSide(); } }) : null;
+          const cond = b.cond || {}, OPS = [['', 'always'], ['eq', 'is'], ['ne', 'is not'], ['has', 'contains'], ['gt', 'is above'], ['lt', 'is below'], ['notempty', 'is not empty'], ['empty', 'is empty'], ['avail', 'is available (not unavailable / unknown)'], ['unavail', 'is unavailable / unknown'], ['combo', 'a combination of several entities (all / any)']];
+          const setC = (k, v) => { b.cond = Object.assign({}, b.cond || {}); if (v === '' || v == null) delete b.cond[k]; else b.cond[k] = v; if (!b.cond.op) delete b.cond; this._changed(); };
+          const opS = h('select', {}, OPS.map(([v, l]) => h('option', { value: v, selected: (cond.op || '') === v }, l))); opS.addEventListener('change', () => { setC('op', opS.value); this._tkOpen = i; this._renderSide(); });
+          d.append(h('div', { class: 'grp' },
+            this._row('Icon (mdi:… or an image)', h('div', { class: 'inl' }, ii, prev, lib)),
+            this._txt('Text', () => b.text, (v) => { setB(b, 'text', v); if (b.thSpec && !/^\s*\[\[\[/.test(String(v))) delete b.thSpec; }, { ph: 'empty = no text, or a template [[[ … ]]]', nospin: true }),
+            window.McdTemplateHelper ? h('div', { style: 'margin:-2px 0 8px' }, h('button', { class: 'tb', title: 'Build the text by clicking – entity state or attribute, rounding, unit, value translation…', onclick: () => {
+              const TH = window.McdTemplateHelper;
+              const nz = (t) => String(t).replace(/let v = (?:st;|s\.state;(?: \/\* [^*]*\*\/)?)/, 'let v = V;');
+              const spec = b.thSpec && b.text && nz(TH.generate(b.thSpec)) === nz(b.text) ? b.thSpec : undefined;
+              this._thDlg = TH.open({ parent: this.shadowRoot, hass: this._hass, ...this._thE(b.entity || this._effEnt(o, true)), spec, applyLabel: 'Insert into text',
+                onApply: (js, sp) => { this._thDlg = null; b.text = js; b.thSpec = sp; this._tkOpen = i; this._changed(); this._renderSide(); }, onCancel: () => { this._thDlg = null; } });
+            } }, h('ha-icon', { icon: 'mdi:auto-fix' }), 'Template helper')) : null,
+            this._txt('Item entity (empty = default)', () => b.entity, (v) => setB(b, 'entity', v.trim()), { list: 'bcd-ent' }),
+            (() => {
+              const T = (b.trendSt = b.trendSt || {});
+              const sv = (k, v) => { if (v === '' || v == null) delete T[k]; else T[k] = v; this._changed(); };
+              const row = (d, lab, ic0, col0) => h('div', { class: 'g2' }, this._txt(lab + ' – icon', () => T[d + 'Icon'] === undefined ? ic0 : T[d + 'Icon'], (v) => { T[d + 'Icon'] = v.trim(); this._changed(); }, { ph: ic0 || 'mdi:… (empty = none)', nospin: true }), this._row(lab + ' – color', this._colorBox(T[d + 'Color'] || col0, (v) => sv(d + 'Color', v))));
+              return h('div', null, this._chk('Show a trend arrow after the text (rising / falling number)', () => !!b.trend, (v) => { if (v) b.trend = true; else delete b.trend; this._tkOpen = i; this._changed(); this._renderSide(); }),
+                b.trend ? h('div', null, row('up', 'Rising', 'mdi:arrow-up', '#4caf50'), row('down', 'Falling', 'mdi:arrow-down', '#f44336'), row('same', 'Unchanged', '', ''),
+                  h('div', { class: 'g2' }, this._txt('Icon size', () => T.size, (v) => sv('size', v.trim()), { ph: '18px' }), this._txt('A change of at least', () => T.thr, (v) => sv('thr', v.trim()), { ph: 'empty = as “record only a change of at least”', spin: true })),
+                  h('div', { class: 'hint' }, 'Compares the first number in the text with its previous value (Activity: with the previous record of the item; Crawl / Roll: with the last value seen since the page was loaded). “Unchanged” is used by Activity records only.')) : null);
+            })(),
+            mode === 'activity' ? this._txt('Activity: record only a change of at least', () => b.minChg, (v) => setB(b, 'minChg', v.trim()), { ph: '0 = every change', spin: true, hint: 'For a number in the text (e.g. a pressure that jitters ±0.1): a smaller change than this is not recorded. It is compared with the last recorded value.' }) : null,
+            this._chk('Hide the whole item (icon too) while its text is empty', () => !!b.hideEmpty, (v) => { if (v) b.hideEmpty = true; else delete b.hideEmpty; this._tkOpen = i; this._changed(); this._renderSide(); }),
+            h('div', { class: 'sec' }, 'Show the item only when…'),
+            cond.op === 'combo' ? h('div', null, this._row('Condition', opS),
+              this._row('The item is shown when', (() => { const j = h('select', {}, [['and', 'ALL of these hold'], ['or', 'ANY of these holds']].map(([v, l]) => h('option', { value: v, selected: (cond.join || 'and') === v }, l))); j.addEventListener('change', () => { setC('join', j.value === 'and' ? '' : j.value); }); return j; })()),
+              ...(Array.isArray(cond.conds) && cond.conds.length ? cond.conds : [{ e: '', op: 'eq', v: 'on' }]).map((q, qi, arr) => { const sq = (k, v) => { const L = (Array.isArray(cond.conds) && cond.conds.length ? cond.conds : arr).map((x) => Object.assign({}, x)); L[qi][k] = v; cond.conds = L; setC('conds', L); };
+                return h('div', { class: 'g3' }, this._txt('Entity', () => q.e, (v) => sq('e', v.trim()), { list: 'bcd-ent', nospin: true }),
+                  this._row('State', (() => { const o = h('select', {}, [['eq', 'is'], ['ne', 'is not'], ['gt', 'is above'], ['lt', 'is below']].map(([v, l]) => h('option', { value: v, selected: (q.op || 'eq') === v }, l))); o.addEventListener('change', () => sq('op', o.value)); return o; })()),
+                  h('div', { class: 'inl', style: 'gap:6px;align-items:flex-end' }, this._txt('Value', () => q.v, (v) => sq('v', v.trim()), { nospin: true, ph: 'on' }), h('button', { class: 'tb danger', title: 'Remove', onclick: () => { const L = arr.filter((_, k) => k !== qi); setC('conds', L.length ? L : ''); this._tkOpen = i; this._renderSide(); } }, '✕'))); }),
+              h('button', { class: 'tb', onclick: () => { const L = (Array.isArray(cond.conds) && cond.conds.length ? cond.conds : [{ e: '', op: 'eq', v: 'on' }]).concat([{ e: '', op: 'eq', v: 'on' }]); setC('conds', L); this._tkOpen = i; this._renderSide(); } }, h('ha-icon', { icon: 'mdi:plus' }), 'Add entity'),
+              h('div', { class: 'hint' }, 'The value can be a list separated by commas (is “on, heat” = either). The item is hidden when the condition does not hold.')) : h('div', null,
+            h('div', { class: 'g2' }, this._row('The entity (or attribute)', opS), cond.op && !['notempty', 'empty', 'avail', 'unavail'].includes(cond.op) ? this._txt('Value', () => cond.val, (v) => setC('val', v), { nospin: true }) : null),
+            cond.op ? h('div', { class: 'g2' }, this._txt('Entity (empty = the item entity)', () => cond.entity, (v) => setC('entity', v.trim()), { list: 'bcd-ent' }), this._txt('Attribute (empty = the state)', () => cond.attr, (v) => setC('attr', v.trim()), { nospin: true })) : null),
+            this._cardActions(b, () => { this._tkOpen = i; this._renderSide(); }),
+            h('div', { class: 'hint' }, 'Without an added action the item does nothing.')),
+            h('div', { class: 'grp' }, h('div', { class: 'sec' }, 'Text and icon'),
+              h('div', { class: 'g3' }, this._cssTxt('Font size', b, 'font-size', { px: true, nohint: true }), this._txt('Icon size', () => b.icon_size, (v) => setB(b, 'icon_size', v.trim()), { ph: '18px' }),
+                this._cssSel('Weight', b, 'font-weight', [['', '(default)'], ['300', 'thin'], ['400', 'normal'], ['600', 'semi-bold'], ['700', 'bold'], ['900', 'extra bold']])),
+              h('div', { class: 'g2' }, this._cssTxt('Font', b, 'font-family', { ph: 'Roboto, sans-serif' }), this._cssSel('Style', b, 'font-style', [['', '(default)'], ['normal', 'normal'], ['italic', 'italic']])),
+              h('div', { class: 'g2' }, this._cssSel('Letter case', b, 'text-transform', [['', '(default)'], ['none', 'no change'], ['uppercase', 'UPPERCASE'], ['lowercase', 'lowercase'], ['capitalize', 'Capitalized']]), this._cssTxt('Letter spacing', b, 'letter-spacing', { px: true, ph: '1px' })),
+              this._cssColor('Text color', b, 'color'), this._row('Icon color', this._colorBox(b.icon_color || '', (v) => setB(b, 'icon_color', v)))));
+          wrap.append(d);
+        });
+        wrap.append(h('button', { class: 'tb', onclick: () => { const n = items.length + 1; items.push(newTick(n)); this._tkOpen = items.length - 1; this._changed(); this._renderSide(); } }, h('ha-icon', { icon: 'mdi:plus' }), 'Add item'));
+        return { ent, main, items: wrap };
       }
       /* ───── countdown: settings (timer.* timer, fill direction) ───── */
       _cdForm(o, s) {
@@ -7233,9 +9499,16 @@ ha-icon.arr{flex:none;display:flex;--mdc-icon-size:20px;opacity:.75;transition:t
             h('div', { class: 'hint' }, 'Empty radius = the circle fits into the object box. With a set radius the object box adapts to the arc. The rotation center (cross) is set separately with the “Center X / Y” fields at the object position.'),
             this._chk('Rounded track ends (background)', () => s.arcCap !== 'butt', (v) => set('arcCap', v ? '' : 'butt')),
             this._chk('Rounded progress ends (fill)', () => (s.progCap || s.arcCap || 'round') !== 'butt', (v) => set('progCap', v ? 'round' : 'butt')),
-            this._row('Thumb placement at the end of the fill', (() => { const x = h('select', {}, [['', 'end – leading edge of the thumb at the value'], ['center', 'center – in the middle of the rounded end'], ['start', 'start – at the start of the rounding']].map(([v, l]) => h('option', { value: v, selected: (s.thumbPos || '') === v }, l))); x.addEventListener('change', () => set('thumbPos', x.value)); return x; })()),
+            s.cd ? null : this._row('Thumb placement at the end of the fill', (() => { const x = h('select', {}, [['', 'end – leading edge of the thumb at the value'], ['center', 'center – in the middle of the rounded end'], ['start', 'start – at the start of the rounding']].map(([v, l]) => h('option', { value: v, selected: (s.thumbPos || '') === v }, l))); x.addEventListener('change', () => set('thumbPos', x.value)); return x; })()),
             SD ? null : h('button', { class: 'tb', title: 'Turns the object box into a square matching the arc (the box center stays in place)', onclick: () => { this._boxForArc(o); this._changed(); this._renderSide(); } }, h('ha-icon', { icon: 'mdi:fit-to-page-outline' }), 'Fit the box to the arc'));
-        } else layP.push(this._row('Orientation', orient, h('div', { class: 'hint' }, 'When the orientation changes, width and height are swapped.')));
+        } else {
+          layP.push(this._row('Orientation', orient, h('div', { class: 'hint' }, 'When the orientation changes, width and height are swapped.')));
+          /* ends of a straight slider – the same switches as at the arc; until one is touched they follow the "Rounding" value */
+          const by = (k) => (s[k] ? s[k] === 'round' : parseFloat(s.radius) > 0);
+          layP.push(
+            this._chk('Rounded track ends (background)', () => by('capTrack'), (v) => set('capTrack', v ? 'round' : 'butt')),
+            this._chk('Rounded progress ends (fill)', () => by('capProg'), (v) => set('capProg', v ? 'round' : 'butt')));
+        }
         if (!s.cd) layP.push(this._chk('Reverse direction', () => s.flipped, (v) => set('flipped', v)));
         if (!s.cd) extraP.push(this._chk('Inverse value', () => s.inverse, (v) => set('inverse', v)));
         const num2 = (label, k, ph) => this._txt(label, () => s[k], (v) => set(k, v.trim()), { ph });
@@ -7333,9 +9606,9 @@ ha-icon.arr{flex:none;display:flex;--mdc-icon-size:20px;opacity:.75;transition:t
               const TH = window.McdTemplateHelper;
               const nz = (t) => String(t).replace(/let v = (?:st;|s\.state;(?: \/\* [^*]*\*\/)?)/, 'let v = V;');
               const spec = it.thSpec && it.text && nz(TH.generate(it.thSpec)) === nz(it.text) ? it.thSpec : undefined;
-              this._thDlg = TH.open({ parent: this.shadowRoot, hass: this._hass, ...this._thE(this._cfg.entity), spec, applyLabel: 'Insert into text',
+              this._thDlg = TH.open({ parent: this.shadowRoot, hass: this._hass, cardEntity: this._effEnt(o) || '', dynEnt: true, spec, applyLabel: 'Insert into text',
                 onApply: (js, sp) => { this._thDlg = null; it.text = js; it.thSpec = sp; this._changed(); this._renderSide(); }, onCancel: () => { this._thDlg = null; } });
-            } }, h('ha-icon', { icon: 'mdi:auto-fix' }), 'Template helper'), h('div', { class: 'hint' }, 'A template without a selected entity uses the entity of the whole card' + (this._cfg.entity ? ' (' + this._cfg.entity + ')' : '') + ', not the slider entity.')) : null,
+            } }, h('ha-icon', { icon: 'mdi:auto-fix' }), 'Template helper'), h('div', { class: 'hint' }, 'A template without a selected entity uses the entity of this slider' + (this._effEnt(o) ? ' (' + this._effEnt(o) + ')' : '') + ' – own or inherited from the group, also an entity chosen by a Select.')) : null,
             ...(s.cd ? [h('div', { class: 'g2' }, this._txt('Position X', () => it.dx, (v) => U('dx', pn(v)), { ph: '0', spin: true, unit: 'px' }), this._txt('Position Y', () => it.dy, (v) => U('dy', pn(v)), { ph: '0', spin: true, unit: 'px' })), h('div', { class: 'hint' }, 'Offset of the text from its place according to alignment (0 = no offset).'), this._row('Alignment', (() => { const x = h('select', {}, [['', 'Center'], ['left', 'Left'], ['right', 'Right']].map(([v, l]) => h('option', { value: v, selected: (it.align || '') === v }, l))); x.addEventListener('change', () => U('align', x.value)); return x; })(), h('div', { class: 'hint' }, 'Left / right is calculated from the object size: the text aligns to its edge.'))] : [
             h('div', { class: 'g2' }, this._txt(s.cd ? 'X offset from center' : 'X placement', () => it.x, (v) => U('x', v.trim()), { ph: s.cd ? '0' : 'center', spin: !!s.cd, unit: s.cd ? 'px' : undefined }), this._txt(s.cd ? 'Y offset from center' : 'Y placement', () => it.y, (v) => U('y', v.trim()), { ph: s.cd ? '0' : 'center', spin: !!s.cd, unit: s.cd ? 'px' : undefined })),
             h('div', { class: 'hint' }, 'Position of the text center from the top-left corner of the object (e.g. 20, 20px or 50%). Empty = object center (for an arc, the circle center).'),
@@ -7504,22 +9777,23 @@ ha-icon.arr{flex:none;display:flex;--mdc-icon-size:20px;opacity:.75;transition:t
       _dataDlg(svc, data0, apply, tgt0) {
         const go = () => {
           const AH = window.McdActionHelper; if (!AH) { alert('The data helper could not be loaded (the file magic-cards-action.js must be in the same folder as magic-cards.js).'); return; }
-          const selects = []; walk(this._cfg.objects, (q) => { if (q.kind === 'select') selects.push({ id: q.id, name: q.name || q.id, entity: q.entity || '', pairs: selPairs(q) }); });
+          const selects = []; walk(this._cfg.objects, (q) => { if (q.kind === 'select') selects.push({ id: q.id, name: q.name || q.id, entity: q.entity || '', pairs: selPairs(q, this._hass) }); });
           AH.open({ parent: this.shadowRoot, hass: this._hass, service: svc, data: data0, selects, entity: this._effEnt(this._o || this._cfg), target: tgt0, onApply: apply });
         };
         if (window.McdActionHelper) go(); else window.__mcdAhLoad().then(go);
       }
       /* "entity by selection" helper: returns a template [[[ … ]]] with an entity ID by the state of another entity (input_select, select, input_text…) */
       /* ───── shared modal window ───── */
-      _modal(maxW) {
+      _modal(maxW, opts) {
+        const sticky = !!(opts && opts.sticky); /* sticky: closes only by its own buttons (a click outside or Esc does nothing) */
         const dlg = h('dialog', { style: `padding:0;border:0;border-radius:14px;max-width:min(${maxW || 760}px,96vw);width:100%;max-height:90vh;overflow:hidden;background:var(--card-background-color,#fff);color:var(--primary-text-color,#212121);box-shadow:0 10px 40px rgba(0,0,0,.4)` });
         const close = () => { try { dlg.close(); } catch (e) { /* */ } dlg.remove(); };
-        dlg.addEventListener('cancel', (e) => { e.stopPropagation(); close(); });
-        dlg.addEventListener('keydown', (e) => { e.stopPropagation(); if (e.key === 'Escape') { e.preventDefault(); close(); } });
+        dlg.addEventListener('cancel', (e) => { e.stopPropagation(); if (sticky) { e.preventDefault(); return; } close(); });
+        dlg.addEventListener('keydown', (e) => { e.stopPropagation(); if (e.key === 'Escape') { e.preventDefault(); if (!sticky) close(); } });
         /* a click outside the window closes it only when both the mouse press and release happened on the backdrop (selecting text and releasing the mouse outside the window does not close it) */
         let downOnBg = false;
         dlg.addEventListener('pointerdown', (e) => { downOnBg = e.target === dlg; });
-        dlg.addEventListener('click', (e) => { if (e.target === dlg && downOnBg) close(); downOnBg = false; });
+        dlg.addEventListener('click', (e) => { if (!sticky && e.target === dlg && downOnBg) close(); downOnBg = false; });
         const head = (title, icon) => h('div', { style: 'display:flex;align-items:center;gap:8px;padding:12px 16px;border-bottom:1px solid var(--divider-color,#ddd)' },
           icon ? h('ha-icon', { icon }) : null, h('b', { style: 'flex:1;font-size:16px' }, title), h('button', { class: 'tb', title: 'Close', onclick: close }, '✕'));
         this.shadowRoot.append(dlg);
@@ -7559,11 +9833,11 @@ ha-icon.arr{flex:none;display:flex;--mdc-icon-size:20px;opacity:.75;transition:t
           h('div', { style: 'display:flex;height:min(70vh,620px)' }, side, body),
           h('div', { style: 'padding:8px 16px;border-top:1px solid var(--divider-color,#ddd);display:flex;gap:8px;align-items:center' },
             h('span', { class: 'hint', style: 'flex:1;margin:0' }, 'Help v' + H.version + ' · the same content is also in the web manual (docs on GitHub).'),
-            h('button', { class: 'tb', onclick: () => { M.close(); this._libDlg('mine'); } }, h('ha-icon', { icon: 'mdi:storefront-outline' }), 'Library')));
+            h('button', { class: 'tb', onclick: () => { M.close(); this._libDlg('mine'); } }, h('ha-icon', { icon: 'mdi:storefront-outline' }), 'Card Library')));
         draw();
       }
       /* ───── template library: My / Import / Export (magic-cards-library.js) ───── */
-      async _libDlg(tab, arg) {
+      async _libDlg(tab, arg, target) {
         if (!window.MagicCardsLibrary) {
           const M = this._modal(520); M.show();
           M.dlg.replaceChildren(M.head('Template library', 'mdi:storefront-outline'), h('div', { style: 'padding:16px' }, 'Loading library…'));
@@ -7571,9 +9845,173 @@ ha-icon.arr{flex:none;display:flex;--mdc-icon-size:20px;opacity:.75;transition:t
           if (!ok) { M.dlg.replaceChildren(M.head('Template library', 'mdi:storefront-outline'), h('div', { style: 'padding:16px' }, 'The file magic-cards-library.js could not be loaded. Check that it is in the same folder as magic-cards.js.')); return; }
           M.close();
         }
-        window.MagicCardsLibrary.open(this, { h, clone, walk, isObj, normalize, mergeView, hasViews, gridOn, KIND_LABEL, thEff, VERSION: '2.9.134' }, tab || 'mine', arg || '');
+        window.MagicCardsLibrary.open(this, { h, clone, walk, isObj, normalize, mergeView, hasViews, gridOn, KIND_LABEL, thEff, VERSION: '2026.12.193' }, tab || 'mine', arg || '', target || null);
       }
       _exDlg() { return this._libDlg('examples'); }
+      /* library of images and icons stored on the server (integration magic_cards_assets); opts = { kind, title, onPick(url) } */
+      /* the integration is installed when HA lists its domain among the loaded components */
+      _assetsOn() { const c = this._hass && this._hass.config && this._hass.config.components; return !!(c && c.indexOf('magic_cards_assets') >= 0); }
+      /* "Library…" button under an image field; nothing at all when the integration is not installed */
+      _assetsBtn(opts) {
+        if (!this._assetsOn()) return null;
+        return h('div', { style: 'margin:-2px 0 8px' }, h('button', { class: 'tb', title: 'Pick an image or an SVG icon stored on the server, or import a new one', onclick: () => this._assetsDlg(opts) }, 'Library…'));
+      }
+      /* Shape object: crops the object box to the outline (the picture stays in place; X / Y / width / height change) */
+      async _shapeFit(o) {
+        const S = isObj(o.shp) ? o.shp : null, css = o.css || {}; if (!S || !S.d) return;
+        const px = (v) => { const m = /^\s*(-?\d+(?:\.\d+)?)(?:px)?\s*$/.exec(String(v == null ? '' : v)); return m ? parseFloat(m[1]) : null; };
+        const W = px(css.width), H = px(css.height), L = css.left === undefined || css.left === '' ? 0 : px(css.left), T = css.top === undefined || css.top === '' ? 0 : px(css.top);
+        const say = (t) => { try { this._toast ? this._toast(t) : alert(t); } catch (e) { /* */ } };
+        if (W == null || H == null || L == null || T == null) { say('The object needs a width, height, X and Y in px to be fitted (not %, auto or a grid cell).'); return; }
+        if (!window.MagicCardsSvg && window.__mcdSvgLoad) await window.__mcdSvgLoad();
+        if (!window.MagicCardsSvg || !window.MagicCardsSvg.fitShape) return;
+        const vw = +S.vw > 0 ? +S.vw : W, vh = +S.vh > 0 ? +S.vh : H, pad = Math.ceil((parseFloat(S.sw) || 0) / 2) + (S.sc && parseFloat(S.sw) > 0 ? 1 : 0);
+        const kx = S.keep ? Math.min(W / vw, H / vh) : W / vw, ky = S.keep ? kx : H / vh, ox = S.keep ? (W - vw * kx) / 2 : 0, oy = S.keep ? (H - vh * ky) / 2 : 0;
+        const r = window.MagicCardsSvg.fitShape(S, pad / (kx || 1)); if (!r) return;
+        const f = (n) => Math.round(n * 100) / 100;
+        o.css = Object.assign({}, css, { left: f(L + ox + (r.bx - pad / (kx || 1)) * kx) + 'px', top: f(T + oy + (r.by - pad / (ky || 1)) * ky) + 'px', width: f(r.vw * kx) + 'px', height: f(r.vh * ky) + 'px' });
+        o.shp = Object.assign({}, S, { d: r.d, vw: r.vw, vh: r.vh }); if (r.src) o.shp.src = r.src;
+        this._changed(); this._renderSide(); this._updateStage();
+      }
+      /* the card without the object o, with the place of o in it (card px) – the background for tracing a shape / aligning the vacuum map */
+      _underlay(o) {
+        const m = this._measId(o.id), z = this._zoom || 1, sr = this._stage && this._stage.isConnected ? this._stage.getBoundingClientRect() : null;
+        const cfg = this._pcfg(), hide = (l) => (l || []).forEach((k) => { if (k && k.id === o.id) k.hidden = true; if (k && k.children) hide(k.children); }); hide(cfg.objects);
+        const el = document.createElement('magic-cards'); el._noPopupHide = true; el.setConfig(cfg); if (this._hass) el.hass = this._hass;
+        return { el, W: Math.round(sr ? sr.width / z : this._cw0()), H: Math.round(sr ? sr.height / z : 300), x: m ? m.x : 0, y: m ? m.y : 0 };
+      }
+      /* Shape object: opens the SVG editor in the shape mode over the part of the card under the object */
+      async _shapeDlg(o) {
+        if (!o) return;
+        if (!this._stage || !this._stage.isConnected || this._mode !== 'design') { this._mode = 'design'; this._build(); await new Promise((r) => setTimeout(r, 900)); }
+        const m = this._measId(o.id), css = o.css || {}, z = this._zoom || 1;
+        const w = Math.max(8, Math.round(m ? m.w : num(css.width, 120))), hh = Math.max(8, Math.round(m ? m.h : num(css.height, 120)));
+        const underlay = () => this._underlay(o);
+        if (!window.MagicCardsSvg && window.__mcdSvgLoad) await window.__mcdSvgLoad();
+        if (!window.MagicCardsSvg) { const M = this._modal(520); M.show(); M.dlg.replaceChildren(M.head('Shape', 'mdi:vector-curve'), h('div', { style: 'padding:16px' }, 'The file magic-cards-svg.js could not be loaded. Check that it is in the same folder as magic-cards.js.')); return; }
+        const S = isObj(o.shp) ? o.shp : {};
+        window.MagicCardsSvg.open(this, { h }, { shape: { w, h: hh, d: S.d, vw: S.vw, vh: S.vh, src: S.src, underlay, onApply: (d, vw, vh, src) => { o.shp = Object.assign({}, o.shp || {}, { d, vw, vh }); if (src) o.shp.src = src; else delete o.shp.src; this._changed(); this._renderSide(); } } });
+      }
+      async _svgDlg(opts) {
+        if (!window.MagicCardsSvg) {
+          const M = this._modal(520); M.show();
+          M.dlg.replaceChildren(M.head('SVG editor', 'mdi:vector-curve'), h('div', { style: 'padding:16px' }, 'Loading…'));
+          const ok = window.__mcdSvgLoad ? await window.__mcdSvgLoad() : false;
+          if (!ok) { M.dlg.replaceChildren(M.head('SVG editor', 'mdi:vector-curve'), h('div', { style: 'padding:16px' }, 'The file magic-cards-svg.js could not be loaded. Check that it is in the same folder as magic-cards.js.')); return; }
+          M.close();
+        }
+        window.MagicCardsSvg.open(this, { h }, opts || {});
+      }
+      async _assetsDlg(opts) {
+        if (!window.MagicCardsAssets) {
+          const M = this._modal(520); M.show();
+          M.dlg.replaceChildren(M.head('Images, icons and shapes', 'mdi:image-multiple-outline'), h('div', { style: 'padding:16px' }, 'Loading…'));
+          const ok = window.__mcdAssetsLoad ? await window.__mcdAssetsLoad() : false;
+          if (!ok) { M.dlg.replaceChildren(M.head('Images and icons', 'mdi:image-multiple-outline'), h('div', { style: 'padding:16px' }, 'The file magic-cards-assets.js could not be loaded. Check that it is in the same folder as magic-cards.js.')); return; }
+          M.close();
+        }
+        window.MagicCardsAssets.open(this, { h }, opts || {});
+      }
+      /* ───── Shape ↔ library of the integration Magic Cards Assets Library (www/magic-cards/shapes/*.json) ───── */
+      async _shapeToLib(o) {
+        const S = isObj(o.shp) ? o.shp : null; if (!S || !S.d) return;
+        if (!window.MagicCardsAssets && window.__mcdAssetsLoad) await window.__mcdAssetsLoad();
+        if (!window.MagicCardsAssets) { this._assetsDlg({}); return; }
+        const css = o.css || {}, geo = { d: S.d, vw: S.vw, vh: S.vh }, look = {};
+        if (S.keep) geo.keep = true; if (S.eo === false) geo.eo = false;
+        if (S.src && Array.isArray(S.src.shapes) && S.src.shapes.length && !S.src.shapes.some((q) => q && q.t === 'raw')) geo.src = JSON.parse(JSON.stringify(S.src));
+        ['grad', 'sc', 'sw'].forEach((k) => { if (S[k] !== undefined && S[k] !== '') look[k] = S[k]; });
+        if (css.color) look.color = css.color;
+        ['icon_shadow', 'anim', 'anim_dur', 'anim_when'].forEach((k) => { if (o[k] !== undefined && o[k] !== '') look[k] = o[k]; });
+        const data = { magic_cards_shape: 1, w: Math.round(num(css.width, 0)) || undefined, h: Math.round(num(css.height, 0)) || undefined, shp: geo, look };
+        window.MagicCardsAssets.saveShape(this, { h }, { name: o.name && o.name !== 'Shape' ? o.name : 'My shape', data });
+      }
+      _shapeFromLib(o) {
+        this._assetsDlg({ kind: 'shapes', title: 'Shapes', onPick: async (url, it, opt) => {
+          let doc; try { const r = await fetch(url + '?t=' + Math.round(it.mtime || 0)); doc = await r.json(); } catch (e) { doc = null; }
+          if (!doc || !doc.magic_cards_shape || !isObj(doc.shp) || typeof doc.shp.d !== 'string') { const M = this._modal(420); M.show(); M.dlg.replaceChildren(M.head('Shape', 'mdi:vector-curve'), h('div', { style: 'padding:16px' }, 'This file is not a Magic Cards shape.')); return; }
+          const had = !!(isObj(o.shp) && o.shp.d), old = o.shp || {}, g = doc.shp, L = isObj(doc.look) ? doc.look : {}, ns = { d: g.d, vw: g.vw, vh: g.vh };
+          if (g.keep) ns.keep = true; if (g.eo === false) ns.eo = false; if (g.src && Array.isArray(g.src.shapes)) ns.src = g.src;
+          o.css = o.css || {};
+          if (opt && opt.look) {
+            ['grad', 'sc', 'sw'].forEach((k) => { if (L[k] !== undefined) ns[k] = L[k]; });
+            if (L.color) o.css.color = L.color; else delete o.css.color;
+            ['icon_shadow', 'anim', 'anim_dur', 'anim_when'].forEach((k) => { if (L[k] !== undefined) o[k] = L[k]; else delete o[k]; });
+          } else ['grad', 'sc', 'sw'].forEach((k) => { if (old[k] !== undefined) ns[k] = old[k]; });
+          /* a new object: the box gets the proportions of the loaded shape (the width stays) */
+          if (!had && +g.vw > 0 && +g.vh > 0 && /^[\d.]+(px)?$/.test(String(o.css.width || '')) ) o.css.height = Math.max(1, Math.round(num(o.css.width) * g.vh / g.vw)) + 'px';
+          o.shp = ns; this._changed(); this._renderSide(); this._renderOverlay && this._renderOverlay();
+        } });
+      }
+      /* ───── schedule helper: an image address by date / time of day / weekday (a template [[[ … ]]] with the rules inside) ───── */
+      _schedBody(sp) {
+        const J = JSON.stringify, R = (sp.rules || []).filter((r) => r && r.src);
+        let c = 'let r = null; ';
+        if (sp.mode === 'time') c += 'const v = d.getHours() * 60 + d.getMinutes(); ';
+        else if (sp.mode === 'day') c += 'const v = d.getDay(); ';
+        else c += 'const v = (d.getMonth() + 1) * 100 + d.getDate(); ';
+        c += 'const R = ' + J(R.map((r) => sp.mode === 'day' ? [r.days || [], r.src] : [+r.from || 0, +r.to || 0, r.src])) + '; ';
+        if (sp.mode === 'day') c += 'for (const x of R) { if (x[0].includes(v)) { r = x[1]; break; } } ';
+        else c += 'for (const x of R) { if (x[0] <= x[1] ? (v >= x[0] && v <= x[1]) : (v >= x[0] || v <= x[1])) { r = x[2]; break; } } ';
+        return c + 'return r || ' + J(sp.def || '') + ';';
+      }
+      _schedGen(sp) { return '[[[ /*sch:' + JSON.stringify(sp).replace(/\*\//g, '* /') + '*/ const d = new Date(); ' + this._schedBody(sp) + ' ]]]'; }
+      _schedParse(src) { const m = /\/\*sch:([\s\S]*?)\*\//.exec(String(src || '')); if (!m) return null; try { const v = JSON.parse(m[1]); return v && Array.isArray(v.rules) ? v : null; } catch (e) { return null; } }
+      _schedDlg(cur, apply, title) {
+        const sp = Object.assign({ mode: 'date', rules: [], def: '' }, this._schedParse(cur) || {});
+        sp.rules = (sp.rules || []).map((r) => Object.assign({}, r));
+        const M = this._modal(780);
+        const MON = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'], DAYN = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+        const pad = (n) => (n < 10 ? '0' : '') + n;
+        const sel = (opts, v, fn) => { const x = h('select', {}, opts.map(([a, l]) => h('option', { value: a, selected: String(a) === String(v) }, l))); x.addEventListener('change', () => fn(x.value)); return x; };
+        const md = (v, fn) => { /* date (month + day) coded as month*100+day */
+          const mo = Math.floor((+v || 101) / 100) || 1, da = (+v || 101) % 100 || 1;
+          return h('span', { style: 'display:inline-flex;gap:4px' }, sel(MON.map((n, i) => [i + 1, n]), mo, (x) => fn((+x) * 100 + da)), sel(Array.from({ length: 31 }, (_, i) => [i + 1, String(i + 1)]), da, (x) => fn(mo * 100 + (+x))));
+        };
+        const tm = (v, fn) => { const t = +v || 0, x = h('input', { type: 'time', value: pad(Math.floor(t / 60)) + ':' + pad(t % 60) }); x.addEventListener('change', () => { const q = /^(\d+):(\d+)/.exec(x.value); if (q) fn(+q[1] * 60 + +q[2]); }); return x; };
+        const body = h('div', { style: 'padding:12px 16px;overflow:auto;max-height:72vh' }), pre = h('div', { class: 'hint', style: 'margin:8px 0' });
+        const nowD = () => new Date();
+        let simStr = '';
+        const simDate = () => { if (!simStr) return nowD(); const q = /^(\d+)-(\d+)-(\d+)(?:T(\d+):(\d+))?/.exec(simStr); return q ? new Date(+q[1], +q[2] - 1, +q[3], +(q[4] || 12), +(q[5] || 0)) : nowD(); };
+        const evalNow = () => { try { return new Function('d', this._schedBody(sp))(simDate()) || ''; } catch (e) { return ''; } };
+        const upd = () => { const v = evalNow(); pre.textContent = 'On ' + (simStr ? simStr.replace('T', ' ') : 'now') + ' this gives: ' + (v || '(nothing – set a default image)'); };
+        const imgRow = (get, set, label) => {
+          const inp = h('input', { type: 'text', value: get() || '', placeholder: '/local/image.jpg', style: 'flex:1;min-width:0' });
+          inp.addEventListener('input', () => { set(inp.value.trim()); upd(); });
+          const lib = this._assetsOn() ? h('button', { class: 'tb', title: 'Pick from the Assets Library', onclick: () => this._assetsDlg({ kind: 'images', title: 'Images', onPick: (u) => { inp.value = u; set(u); upd(); } }) }, 'Library…') : null;
+          return h('div', { style: 'display:flex;gap:6px;align-items:center;flex:1;min-width:200px' }, inp, lib);
+        };
+        const draw = () => {
+          const rows = sp.rules.map((r, i) => {
+            let when;
+            if (sp.mode === 'time') when = h('span', { style: 'display:inline-flex;gap:6px;align-items:center' }, 'from', tm(r.from, (v) => { r.from = v; upd(); }), 'to', tm(r.to, (v) => { r.to = v; upd(); }));
+            else if (sp.mode === 'day') when = h('span', { style: 'display:inline-flex;gap:8px;flex-wrap:wrap' }, DAYN.map((n, k) => { const c = h('input', { type: 'checkbox', checked: (r.days || []).includes(k) }); c.addEventListener('change', () => { const a = new Set(r.days || []); if (c.checked) a.add(k); else a.delete(k); r.days = [...a].sort(); upd(); }); return h('label', { style: 'display:inline-flex;gap:3px;align-items:center;font-size:12px' }, c, n.slice(0, 3)); }));
+            else when = h('span', { style: 'display:inline-flex;gap:6px;align-items:center;flex-wrap:wrap' }, 'from', md(r.from, (v) => { r.from = v; upd(); }), 'to', md(r.to, (v) => { r.to = v; upd(); }));
+            return h('div', { style: 'display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:6px 0;border-bottom:1px solid var(--divider-color,#ddd)' },
+              r.name !== undefined ? h('input', { type: 'text', value: r.name, placeholder: 'name', style: 'width:80px', oninput: (e) => { r.name = e.target.value; } }) : null,
+              when, imgRow(() => r.src, (v) => { r.src = v; }), h('button', { class: 'tb danger', title: 'Remove rule', onclick: () => { sp.rules.splice(i, 1); draw(); } }, '✕'));
+          });
+          const addR = () => sp.rules.push(sp.mode === 'time' ? { from: 360, to: 1080, src: '' } : sp.mode === 'day' ? { days: [6, 0], src: '' } : { from: 101, to: 101, src: '' });
+          const seasons = [['Spring', 320, 620], ['Summer', 621, 922], ['Autumn', 923, 1220], ['Winter', 1221, 319]];
+          body.replaceChildren(
+            h('div', { class: 'hint' }, 'The image changes by date or time. The first rule that matches is used; if none matches, the default image is used. It is evaluated when the dashboard loads (reload the page to see the change at the turn of a period).'),
+            h('div', { style: 'margin:10px 0' }, h('b', {}, 'Change by: '), sel([['date', 'Date (every year)'], ['time', 'Time of day'], ['day', 'Day of the week']], sp.mode, (v) => { sp.mode = v; sp.rules = []; draw(); })),
+            ...rows,
+            h('div', { style: 'display:flex;gap:8px;flex-wrap:wrap;margin:10px 0' },
+              h('button', { class: 'tb', onclick: () => { addR(); draw(); } }, '+ Add rule'),
+              sp.mode === 'date' ? h('button', { class: 'tb', title: 'Four rules for the northern hemisphere (spring 20 Mar – 20 Jun …)', onclick: () => { seasons.forEach(([n, f, t]) => sp.rules.push({ name: n, from: f, to: t, src: '' })); draw(); } }, '+ 4 seasons') : null,
+              sp.mode === 'time' ? h('button', { class: 'tb', title: 'Day 06:00–18:00 and night', onclick: () => { sp.rules.push({ name: 'Day', from: 360, to: 1079, src: '' }, { name: 'Night', from: 1080, to: 359, src: '' }); draw(); } }, '+ Day / night') : null,
+              sp.mode === 'day' ? h('button', { class: 'tb', title: 'Weekdays and weekend', onclick: () => { sp.rules.push({ name: 'Weekdays', days: [1, 2, 3, 4, 5], src: '' }, { name: 'Weekend', days: [6, 0], src: '' }); draw(); } }, '+ Weekdays / weekend') : null),
+            h('div', { style: 'display:flex;gap:8px;align-items:center;flex-wrap:wrap' }, h('b', {}, 'Default image:'), imgRow(() => sp.def, (v) => { sp.def = v; })),
+            h('div', { style: 'margin-top:10px;display:flex;gap:8px;align-items:center;flex-wrap:wrap' }, h('b', {}, 'Try another date / time:'), (() => { const x = h('input', { type: 'datetime-local', value: simStr }); x.addEventListener('change', () => { simStr = x.value; upd(); }); return x; })(), h('button', { class: 'tb', onclick: () => { simStr = ''; draw(); } }, 'Now')),
+            pre,
+            h('div', { style: 'display:flex;justify-content:flex-end;gap:8px;margin-top:8px' }, h('button', { class: 'tb', onclick: M.close }, 'Cancel'),
+              h('button', { class: 'tb pri', onclick: () => { if (!sp.rules.some((r) => r.src) && !sp.def) { pre.textContent = 'Add at least one image.'; return; } M.close(); apply(this._schedGen(sp)); } }, 'Use')));
+          upd();
+        };
+        M.dlg.replaceChildren(M.head(title || 'Image by date / time', 'mdi:calendar-clock'), body);
+        draw(); M.show();
+      }
       _dynEntDlg(cur, apply) {
         let sp = null; const mm = /\/\*dyn:([\s\S]*?)\*\//.exec(String(cur || '')); if (mm) { try { sp = JSON.parse(mm[1]); } catch (e) { sp = null; } }
         const ids = Object.keys((this._hass && this._hass.states) || {}).sort();
@@ -7583,7 +10021,7 @@ ha-icon.arr{flex:none;display:flex;--mdc-icon-size:20px;opacity:.75;transition:t
         /* Select objects without an entity on this card */
         const sels = []; walk(this._cfg.objects, (q) => { if (q.kind === 'select' && !q.entity) sels.push(q); });
         const selObj = () => sels.find((q) => q.id === sp.oid);
-        const opts = () => { if (sp.kind === 'sel') { const q = selObj(); return q ? selPairs(q).map((p) => p[0]) : []; } const st = this._hass && this._hass.states && this._hass.states[sp.src]; return st && st.attributes && Array.isArray(st.attributes.options) ? st.attributes.options.map(String) : []; };
+        const opts = () => { if (sp.kind === 'sel') { const q = selObj(); return q ? selPairs(q, this._hass).map((p) => p[0]) : []; } const st = this._hass && this._hass.states && this._hass.states[sp.src]; return st && st.attributes && Array.isArray(st.attributes.options) ? st.attributes.options.map(String) : []; };
         const gen = () => {
           const J = (v) => JSON.stringify(v), meta = '/*dyn:' + JSON.stringify(sp).replace(/\*\//g, '* /') + '*/';
           const head = sp.kind === 'sel' ? `const s = String((window.__mcdSel || {})[${J(sp.oid)}] ?? '').trim();` : `const s = String(states[${J(sp.src)}]?.state ?? '').trim();`;
@@ -7593,7 +10031,7 @@ ha-icon.arr{flex:none;display:flex;--mdc-icon-size:20px;opacity:.75;transition:t
           else {
             const M = {}; (sp.map || []).forEach(([a, b]) => { if (String(a).trim() !== '' && String(b).trim() !== '') M[String(a).trim()] = String(b).trim(); });
             /* for a Select object the value can also be written by its displayed name */
-            const q = sp.kind === 'sel' ? selObj() : null, N = {}; if (q) selPairs(q).forEach(([v, n]) => { if (n !== v) N[v] = n; });
+            const q = sp.kind === 'sel' ? selObj() : null, N = {}; if (q) selPairs(q, this._hass).forEach(([v, n]) => { if (n !== v) N[v] = n; });
             ret = Object.keys(N).length ? `const M = ${J(M)}, N = ${J(N)}; return M[s] || M[N[s]] || ${J(sp.def || '')};` : `const M = ${J(M)}; return M[s] || ${J(sp.def || '')};`;
           }
           return `[[[ ${meta} ${head} ${ret} ]]]`;
@@ -7636,6 +10074,8 @@ ha-icon.arr{flex:none;display:flex;--mdc-icon-size:20px;opacity:.75;transition:t
         this.shadowRoot.append(dlg); draw(); dlg.showModal();
       }
       /* entity for the template helper: the dynamic entity is not written into the template (the template uses "entity" = the currently selected one), the preview shows the current one */
+      /* the Tabs objects of the card (for the Template helper: the active tab as a source) */
+      _tabsInfo() { const L = []; walk(this._cfg.objects, (q) => { if (q && q.kind === 'group' && q.group && q.group.dir === 'tabs') L.push({ id: q.id, name: q.name || q.id, tabs: (q.children || []).filter((c) => c && !c.hidden).reverse().map((c) => ({ id: c.id, name: String((c.tab && c.tab.name) || c.name || c.id), value: String((c.tab && c.tab.value) || '') })) }); }); return L; }
       _thE(e) { const raw = String(e || ''); const dyn = DYN_RE.test(raw); return { cardEntity: dyn ? dynEval(raw, this._hass) : raw, dynEnt: dyn }; }
       _effEnt(o, raw) {
         if (o === this._cfg) return !raw && DYN_RE.test(this._cfg.entity || '') ? dynEval(this._cfg.entity, this._hass) : (this._cfg.entity || '');
@@ -7669,10 +10109,10 @@ ha-icon.arr{flex:none;display:flex;--mdc-icon-size:20px;opacity:.75;transition:t
         box.append(h('div', { class: 'hint', style: 'margin-bottom:6px' }, 'Window size: if you do not enter the width and height, they are taken from the card. The window content is always this card.'), ed);
         return box;
       }
-      _actionEd(label, o, key) {
+      _actionEd(label, o, key, st) {
         const a = o[key] || {};
         const wrap = h('div', { class: 'item' }, h('div', { class: 'sec' }, label));
-        const sel = h('select', {}, ACTIONS.map((x) => h('option', { value: x, selected: (a.action || '') === x }, ACTION_LBL[x])));
+        const sel = h('select', {}, ACTIONS.filter((x) => x !== 'magic-live' || o.kind === 'camera' || a.action === 'magic-live').map((x) => h('option', { value: x, selected: (a.action || '') === x }, ACTION_LBL[x]))); /* “Show Camera live in…” only for a Camera object */
         sel.addEventListener('change', () => { if (!sel.value) delete o[key]; else { o[key] = { action: sel.value }; if (sel.value === 'magic-keypad') o[key].key = '1'; } this._changed(); this._renderSide2(); });
         wrap.append(this._row('Action', sel));
         const act = a.action || '';
@@ -7683,12 +10123,42 @@ ha-icon.arr{flex:none;display:flex;--mdc-icon-size:20px;opacity:.75;transition:t
           ks.addEventListener('change', () => { o[key].key = ks.value; this._changed(); });
           wrap.append(this._row('Key', ks), h('div', { class: 'hint' }, 'Builds your own keypad from ordinary objects. The entered code is shown in a text object with the template [[[ return keypad.dots ]]]. What “Enter” does is set in the Card tab, section “Keypad”; while the card is locked, “Enter” checks the PIN.'));
         }
+        if (act === 'magic-state') {
+          const defs = this._cfg.state_defs || [];
+          const ss = h('select', {}, [h('option', { value: '', selected: !a.state }, '— pick a card state —'), ...defs.map((d) => h('option', { value: d.id, selected: a.state === d.id }, d.name || d.id))]);
+          ss.addEventListener('change', () => { if (ss.value) o[key].state = ss.value; else delete o[key].state; this._changed(); });
+          const ms = h('select', {}, [['toggle', 'Toggle (on / off)'], ['on', 'Switch on'], ['off', 'Switch off']].map(([v, l]) => h('option', { value: v, selected: (a.mode || 'toggle') === v }, l)));
+          ms.addEventListener('change', () => { if (ms.value === 'toggle') delete o[key].mode; else o[key].mode = ms.value; this._changed(); });
+          wrap.append(this._row('Card state', ss), this._row('Action', ms), h('div', { class: 'hint' }, defs.length
+            ? 'Shows the chosen card state (its grid, card size and object settings) regardless of its condition, until it is switched off. Switching it off returns the card to the normal states. The choice is not remembered after a reload. Card states are defined in the Card tab, “Card states”.'
+            : 'The card has no card states yet. Add one in the Card tab, section “Card states”, and set in it what should change (e.g. a taller card with one more grid row).'));
+        }
         if (act === 'magic-lock') wrap.append(h('div', { class: 'hint' }, 'Locks the card at once (the card lock must be set up with a PIN in the Card tab, section “Card lock”).'));
         if (act === 'magic-page') {
           const vs = (this._full && hasViews(this._full) ? this._full.views : (hasViews(this._cfg) ? this._cfg.views : []));
           const ps = h('select', {}, [['next', 'Next view'], ['prev', 'Previous view'], ...vs.map((v) => [v.id, 'View: ' + (v.name || v.id)])].map(([v, l]) => h('option', { value: v, selected: (a.page || 'next') === v }, l)));
           ps.addEventListener('change', () => { if (ps.value === 'next') delete o[key].page; else o[key].page = ps.value; this._changed(); });
           wrap.append(this._row('Switch to', ps), vs.length ? null : h('div', { class: 'hint' }, 'The card has no other views yet – add them with the “+ View” button at the top of the editor.'));
+        }
+        if (act === 'magic-tab') {
+          const tabsObjs = []; walk(this._cfg.objects, (x) => { if (x.kind === 'group' && (x.group || {}).dir === 'tabs') tabsObjs.push(x); });
+          const pagesOf = (x) => (x.children || []).filter((c) => c && !c.hidden).reverse().map((c) => [c.id, 'Tab: ' + ((c.tab && c.tab.name) || c.name || c.id)]);
+          const tgt = a.target && tabsObjs.find((x) => x.id === a.target);
+          const pg = tgt ? pagesOf(tgt) : [].concat(...tabsObjs.map((x) => pagesOf(x).map(([v, l]) => [v, l + (tabsObjs.length > 1 ? ' (' + (x.name || x.id) + ')' : '')])));
+          const ts = h('select', {}, [['', 'The Tabs object this object is in (or the first on the card)'], ...tabsObjs.map((x) => [x.id, x.name || x.id])].map(([v, l]) => h('option', { value: v, selected: (a.target || '') === v }, l)));
+          ts.addEventListener('change', () => { if (ts.value) o[key].target = ts.value; else delete o[key].target; delete o[key].tab; this._changed(); this._renderSide2(); });
+          const ps = h('select', {}, [['next', 'Next tab'], ['prev', 'Previous tab'], ...pg].map(([v, l]) => h('option', { value: v, selected: (a.tab || 'next') === v }, l)));
+          ps.addEventListener('change', () => { if (ps.value === 'next') delete o[key].tab; else o[key].tab = ps.value; this._changed(); });
+          wrap.append(this._row('Tabs object', ts), this._row('Switch to', ps),
+            this._chk('After the last tab go to the first (and back)', () => a.wrap !== false, (v) => { if (v) delete o[key].wrap; else o[key].wrap = false; this._changed(); }),
+            tabsObjs.length ? null : h('div', { class: 'hint' }, 'The card has no Tabs object yet – add one with the “+ Tabs” button.'));
+        }
+        if (act === 'magic-live') {
+          const tg = []; walk(this._cfg.objects, (x) => { if (x.kind === 'camera' && x !== o && (x.camera || {}).liveTarget) tg.push(x); });
+          const ls = h('select', {}, [h('option', { value: '', selected: !a.camera }, '— pick the live target camera —'), ...tg.map((x) => h('option', { value: x.id, selected: a.camera === x.id }, (x.name || x.id) + ' (' + x.id + ')'))]);
+          if (a.camera && !tg.some((x) => x.id === a.camera)) ls.append(h('option', { value: a.camera, selected: true }, a.camera + ' (not a live target any more)'));
+          ls.addEventListener('change', () => { if (ls.value) o[key].camera = ls.value; else delete o[key].camera; this._changed(); });
+          wrap.append(this._row('Show live in', ls), h('div', { class: 'hint' }, tg.length ? 'Shows this camera live in the chosen Camera object. If that object is in another tab, the tab is opened; a click anywhere (or Esc) stops the live view and returns to the previous tab.' : 'No camera is marked as a live target yet. Add a Camera object (e.g. in a hidden tab) and turn on “This camera is a live target” in its settings.'));
         }
         if (act === 'magic-popup') {
           const MP = window.MagicCardsPopup;
@@ -7753,6 +10223,9 @@ ha-icon.arr{flex:none;display:flex;--mdc-icon-size:20px;opacity:.75;transition:t
       _build() { const rs = this._scrollSave(); this._build0(); rs(); }
       _build0() {
         this._built = true; this._pos = {};
+        /* the canvas reads the real card size by itself when the editor opens (the card may not be rendered yet – a few retries) */
+        if (!this._autoMeas) { this._autoMeas = true; const tryM = (n) => { let t = ''; try { t = this._measureReal(true); } catch (e) { /* */ } if (t.startsWith('The real card has')) { this._measTxt = t; if (this._measMsg) this._measMsg.textContent = t; } else if (n < 6) setTimeout(() => tryM(n + 1), 400); }; setTimeout(() => tryM(0), 200); }
+        { const lw = this._layW() || 0; if (!window.__mcEditLayOn || window.__mcEditLayW !== lw) { window.__mcEditLayOn = true; window.__mcEditLayW = lw; window.dispatchEvent(new CustomEvent('mc-edit-lay', { detail: lw })); } }
         if ((window.__mcEditState || '') !== (this._st || '')) { window.__mcEditState = this._st || ''; window.dispatchEvent(new CustomEvent('mc-edit-state', { detail: this._st || '' })); }
         { const F = this._full || this._cfg, ct = F.theme_base ? (this._th || F.theme_base) : ''; if ((window.__mcEditTheme || '') !== ct) { window.__mcEditTheme = ct; window.dispatchEvent(new CustomEvent('mc-edit-theme', { detail: ct })); } }
         if (this._st && !(this._cfg.state_defs || []).some((d) => d.id === this._st)) this._st = '';
@@ -7763,9 +10236,13 @@ ha-icon.arr{flex:none;display:flex;--mdc-icon-size:20px;opacity:.75;transition:t
         const dlVals = Object.keys(CSS_HELP).filter((k) => CSS_HELP[k].v).map((k) => h('datalist', { id: 'bcd-v-' + k }, CSS_HELP[k].v.map((v) => h('option', { value: v }))));
         const modes = h('div', { class: 'nav' }, ...[['card', 'mdi:cog', 'Card'], ['design', 'mdi:pencil-ruler', 'Design']].map(([k, ic, l]) =>
           h('button', { class: 'mode' + (this._mode === k ? ' on' : ''), onclick: () => { this._mode = k; this._build(); } }, h('ha-icon', { icon: ic }), l)),
-          h('button', { class: 'mode', style: 'flex:0 0 auto', title: 'My templates, import and export of objects and cards (.json files)', onclick: () => this._libDlg('mine') }, h('ha-icon', { icon: 'mdi:storefront-outline' }), 'Library'),
+          h('button', { class: 'mode', style: 'flex:0 0 auto', title: 'My templates, import and export of objects and cards (.json files)', onclick: () => this._libDlg('mine') }, h('ha-icon', { icon: 'mdi:storefront-outline' }), 'Card Library'),
+          h('button', { class: 'mode', style: 'flex:0 0 auto', title: 'Draw an SVG icon or picture (with animations), edit one from the library, save it back', onclick: () => this._svgDlg({}) }, h('ha-icon', { icon: 'mdi:vector-curve' }), 'SVG editor'),
+          ...(this._assetsOn() ? [h('button', { class: 'mode', style: 'flex:0 0 auto', title: 'Images, SVG icons and shapes stored on the server – import, search, rename, export, delete', onclick: () => this._assetsDlg({ kind: 'all', title: 'Assets Library' }) }, h('ha-icon', { icon: 'mdi:image-multiple-outline' }), 'Assets Library')] : []),
           h('button', { class: 'mode', style: 'flex:0 0 auto', title: 'Guide to what you are currently editing', onclick: () => this._helpDlg() }, h('ha-icon', { icon: 'mdi:help-circle-outline' }), 'Help'),
-          ...([(() => { const L = { narrow: 'Preview: narrow', normal: 'Preview: regular' }; const b = h('button', { class: 'mode', style: 'flex:0 0 auto', title: 'Width of the card preview in the Home Assistant window: narrow (2/3 of the regular width, the editor is wider) or regular (half / half). The preview directly in the editor (canvas) is not affected.' }, h('ha-icon', { icon: 'mdi:page-layout-sidebar-right' }), L[this._prevMode()]); this._pvBtn = b; b.style.display = this._hostDlg() ? '' : 'none';
+          ...(this._isFs() ? [['Save', 'mdi:content-save', 'save'], ['Cancel', 'mdi:close', 'cancel']].map(([l, ic, k]) => h('button', { class: 'mode' + (k === 'save' ? ' on' : ''), style: 'flex:0 0 auto', title: k === 'save' ? 'Save the card (the same as the Save button of the Home Assistant window)' : 'Close the editor without saving (the same as Cancel in the Home Assistant window)', onclick: () => this._fsDlg(k) }, h('ha-icon', { icon: ic }), l)) : []),
+          ...(this.requestFullscreen ? this._fsButtons() : []),
+          ...([(() => { const L = { narrow: 'Preview: narrow', normal: 'Preview: regular' }; const b = h('button', { class: 'mode', style: 'flex:0 0 auto', title: 'Width of the card preview in the Home Assistant window: narrow (2/3 of the regular width, the editor is wider) or regular (half / half). The preview directly in the editor (canvas) is not affected.' }, h('ha-icon', { icon: 'mdi:page-layout-sidebar-right' }), L[this._prevMode()]); this._pvBtn = b; b.style.display = this._hostDlg() && !this._isFs() ? '' : 'none'; /* the width of the HA preview column means nothing in the half / full screen */
             b.addEventListener('click', () => { const o = ['narrow', 'normal'], n = o[(o.indexOf(this._prevMode()) + 1) % 2]; try { localStorage.setItem('mcd-prev', n); } catch (e) { /* */ } this._applyPrev(); this._fitPrev(); b.lastChild.textContent = L[n]; }); return b; })()]));
         /* card as a popup: hidden on the dashboard, opened by magic-cards-popup (content "Magic Cards card") */
         const C0 = this._cfg;
@@ -7783,15 +10260,72 @@ ha-icon.arr{flex:none;display:flex;--mdc-icon-size:20px;opacity:.75;transition:t
         { const stb = this._stBar(); if (stb) modes.append(h('div', { class: 'navgap' }), stb); }
         { const lyb = this._layBar(); if (lyb) modes.append(h('div', { class: 'navgap' }), lyb); }
         { const thb = this._thBar(); if (thb) modes.append(h('div', { class: 'navgap' }), thb); } /* the state preview is also in the left column, below the buttons with a gap */
-        root.replaceChildren(h('style', { textContent: ED_CSS }), this._dlEnt, this._dlTmr, ...dlVals, h('div', { class: 'shell' }, modes, h('div', { class: 'shellmain' }, ...(this._mode === 'card' && this._st ? [] : [pop, this._viewBar()]), ...[window.__mcdThFail && !window.McdTemplateHelper ? h('div', { class: 'hint', style: 'color:var(--error-color);margin-bottom:8px' }, 'The file magic-cards-template.js is missing in the card folder – the template helper is not available.') : null, noteBox].filter(Boolean), body)));
+        root.replaceChildren(h('style', { textContent: ED_CSS }), this._dlEnt, this._dlTmr, ...dlVals, h('div', { class: 'shell' }, modes, h('div', { class: 'shellmain' }, ...(this._mode === 'card' && this._st ? [] : [pop, this._viewBar()]), ...[window.__mcdThFail && !window.McdTemplateHelper ? h('div', { class: 'hint', style: 'color:var(--error-color);margin-bottom:8px' }, 'The file magic-cards-template.js is missing in the card folder – the template helper is not available.') : null, noteBox].filter(Boolean), body), this._fsPrev()));
         this._fillEntities(); this._thPaint();
-        if (this._mode === 'design') { this._applyStage(); this._renderOverlay(); this._renderSide(); }
+        if (this._mode === 'design') { this._applyStage(); this._renderOverlay(); this._renderSide(); this._zoomFit(); }
+      }
+      /* when the designer is opened the canvas zoom is chosen so that the whole card fits (once per opening; the zoom can be changed by hand afterwards) */
+      _zoomFit(n) {
+        if (this._zoomDone) return;
+        n = n || 0;
+        const cw = this._cw && this._cw.clientWidth;
+        if (!cw || !this._stage || !this._stage.isConnected) { if (n < 10) setTimeout(() => this._zoomFit(n + 1), 150); return; }
+        if (n < 2) { setTimeout(() => this._zoomFit(n + 1), 200); return; } /* the real height of a card without a fixed height is known only after the preview is drawn */
+        this._zoomDone = true;
+        const dv = DEVICES.find((x) => x[0] === this._dev && x[2]);
+        const W = Math.max(this._cw0(), dv ? dv[2] : 0), H = this._autoH || this._ch0() || 1;
+        const fs = false;
+        const f = Math.min(1, (cw - 24) / Math.max(W, 1), fs ? 1 : (Math.round(window.innerHeight * 0.6) - 44) / Math.max(H, 1));
+        if (!(f < 0.98) && !fs) return;
+        const z = f < 0.98 ? Math.max(0.25, Math.floor(f * 20) / 20) : 1;
+        if (z === this._zoom) return;
+        this._iz = 1; this._zoom = z; this._build();
+      }
+      /* the zoom of the canvas window (set by the selection / by the fit); Ctrl + wheel zooms only the content inside the window (this._iz), this._zoom is the effective zoom */
+      _zb() { return Math.round(this._zoom / (this._iz || 1) * 1000) / 1000; }
+      /* Space + drag (or the middle button) moves the zoomed canvas content inside its window */
+      _spKeys(on) {
+        if (!this._spD) {
+          const typing = (e) => { const t = (e.composedPath && e.composedPath()[0]) || e.target; return !!t && (/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName) || t.isContentEditable); };
+          this._spD = (e) => { if (e.key === 'Alt' && this._cw && this._cwOver) { this._cw.classList.add('rotm'); e.preventDefault(); } if (e.code !== 'Space' || !this._cwOver || typing(e)) return; e.preventDefault(); if (!this._space) { this._space = true; if (this._cw) this._cw.style.cursor = 'grab'; } };
+          this._spU = (e) => { if ((e.key === 'Alt' || e.type === 'blur') && this._cw) { this._cw.classList.remove('rotm'); if (e.key === 'Alt') e.preventDefault(); } if (e.code !== 'Space' && e.type !== 'blur') return; this._space = false; if (this._cw) this._cw.style.cursor = ''; };
+        }
+        const f = on ? 'addEventListener' : 'removeEventListener';
+        document[f]('keydown', this._spD, true); document[f]('keyup', this._spU, true); window[f]('blur', this._spU);
+      }
+      _panStart(e) {
+        e.preventDefault(); e.stopPropagation();
+        const cw = this._cw, x0 = e.clientX, y0 = e.clientY, sl = cw.scrollLeft, st = cw.scrollTop, cur = cw.style.cursor;
+        cw.style.cursor = 'grabbing';
+        const mv = (ev) => { cw.scrollLeft = sl - (ev.clientX - x0); cw.scrollTop = st - (ev.clientY - y0); };
+        const up = () => { window.removeEventListener('pointermove', mv, true); window.removeEventListener('pointerup', up, true); window.removeEventListener('pointercancel', up, true); cw.style.cursor = this._space ? 'grab' : (cur === 'grabbing' ? '' : cur); };
+        window.addEventListener('pointermove', mv, true); window.addEventListener('pointerup', up, true); window.addEventListener('pointercancel', up, true);
+      }
+      _wheelZoom(e) {
+        if (!(e.ctrlKey || e.metaKey) || !this._stage || !this._cw) return;
+        e.preventDefault();
+        const z0 = this._zoom || 1, zb = this._zb(), sr = this._stage.getBoundingClientRect();
+        const sx = (e.clientX - sr.left) / z0, sy = (e.clientY - sr.top) / z0; /* the point of the card under the cursor */
+        let iz = (this._iz || 1) * (e.deltaY < 0 ? 1.12 : 1 / 1.12);
+        iz = Math.max(0.25 / zb, Math.min(6 / zb, iz)); if (Math.abs(iz - 1) < 0.03) iz = 1;
+        const z1 = zb * iz; if (Math.abs(z1 - z0) < 0.0005) return;
+        this._iz = iz; this._zoom = z1;
+        this._applyStage(); this._renderOverlay();
+        const nr = this._stage.getBoundingClientRect(); /* keep the point under the cursor in place */
+        this._cw.scrollLeft += nr.left + sx * z1 - e.clientX; this._cw.scrollTop += nr.top + sy * z1 - e.clientY;
       }
 
       _buildDesign(body) {
         this._selBtns = [];
-        const tb = h('div', { class: 'bar' },
-          [...Object.keys(KIND_LABEL).filter((k) => k !== 'circle').map((k) => [KIND_LABEL[k], h('button', { class: 'tb', onclick: () => this._add(k) }, h('ha-icon', { icon: KIND_ICON[k] }), '+ ' + KIND_LABEL[k])]), ['Countdown', h('button', { class: 'tb', onclick: () => this._add('slider', 'countdown') }, h('ha-icon', { icon: 'mdi:timer-sand' }), '+ Countdown')]].sort((a, b) => a[0].localeCompare(b[0])).map((x) => x[1]));
+        /* one "+ Object" button with a menu (icon + name), the list is alphabetical; a popover in the top layer so it also lies above the HA dialog */
+        const kinds = [...Object.keys(KIND_LABEL).filter((k) => k !== 'circle').map((k) => [KIND_LABEL[k], KIND_ICON[k], () => this._add(k)]), ['Countdown', 'mdi:timer-sand', () => this._add('slider', 'countdown')], ['Tabs', 'mdi:tab', () => this._add('group', 'tabs')]].sort((a, b) => a[0].localeCompare(b[0]));
+        const menu = h('div', { class: 'objmenu', popover: 'auto' }, kinds.map(([l, ic, fn]) => h('button', { type: 'button', class: 'om', onclick: () => { try { menu.hidePopover(); } catch (e) { /* */ } fn(); } }, h('ha-icon', { icon: ic }), l)));
+        const addB = h('button', { class: 'tb addobj', title: 'Add an object', onclick: () => {
+          const r = addB.getBoundingClientRect(); menu.style.left = Math.round(r.left) + 'px'; menu.style.top = Math.round(r.bottom + 4) + 'px';
+          try { menu.togglePopover(); } catch (e) { /* */ }
+          const mr = menu.getBoundingClientRect(); if (mr.bottom > window.innerHeight - 8) menu.style.maxHeight = Math.max(160, window.innerHeight - mr.top - 12) + 'px';
+        } }, h('ha-icon', { icon: 'mdi:plus' }), 'Object', h('ha-icon', { icon: 'mdi:menu-down' }));
+        const tb = h('div', { class: 'bar' }, addB, menu);
         this._undoB = h('button', { class: 'tb', title: 'Undo (Ctrl+Z)', onclick: () => this._undo() }, h('ha-icon', { icon: 'mdi:undo' }));
         this._redoB = h('button', { class: 'tb', title: 'Redo (Ctrl+Y)', onclick: () => this._redo() }, h('ha-icon', { icon: 'mdi:redo' }));
         this._rec(); this._histBtns();
@@ -7799,8 +10333,8 @@ ha-icon.arr{flex:none;display:flex;--mdc-icon-size:20px;opacity:.75;transition:t
           this._undoB, this._redoB,
           h('button', { class: 'tb', title: 'Export the selected objects (or the whole card) as a .json template for sharing', onclick: () => this._libDlg('export', (this._ms && this._ms.size > 1) || this._sel ? 'selection' : 'card') }, h('ha-icon', { icon: 'mdi:export-variant' }), 'Export'),
           h('label', { class: 'hint', style: 'display:flex;align-items:center;gap:4px' }, h('input', { type: 'checkbox', checked: this._asChild, onchange: (e) => { this._asChild = e.target.checked; } }), 'add to selected'),
-          (() => { const s = h('select', { style: 'width:auto', title: 'Zoom' }, [0.5, 0.75, 1, 1.5, 2].map((z) => h('option', { value: z, selected: this._zoom === z }, Math.round(z * 100) + ' %')));
-            s.addEventListener('change', () => { this._zoom = +s.value; this._applyStage(); this._renderOverlay(); }); return s; })(),
+          (() => { const s = h('select', { style: 'width:auto', title: 'Zoom' }, [0.25, 0.5, 0.75, 1, 1.5, 2].concat([0.25, 0.5, 0.75, 1, 1.5, 2].includes(this._zb()) ? [] : [this._zb()]).sort((a, b) => a - b).map((z) => h('option', { value: z, selected: this._zb() === z }, Math.round(z * 100) + ' %')));
+            s.addEventListener('change', () => { this._iz = 1; this._zoom = +s.value; this._applyStage(); this._renderOverlay(); }); return s; })(),
           (() => {
             const s = h('select', { style: 'width:auto', title: 'Preview on device: width of the space for the card on the dashboard (approximate). Stored only in this browser, does not change the card.' },
               DEVICES.map(([k, l, w]) => h('option', { value: k, selected: (this._dev || '') === k }, (k ? '📱 ' : '') + l + (w && !/px\)/.test(l) ? ' (' + w + ' px)' : ''))));
@@ -7828,12 +10362,15 @@ ha-icon.arr{flex:none;display:flex;--mdc-icon-size:20px;opacity:.75;transition:t
             return h('label', { class: 'hint', style: 'display:flex;align-items:center;gap:4px' }, 'preview height', i);
           })(),
           (() => {
-            const msg = h('span', { class: 'hint' }), b = h('button', { class: 'tb', title: 'Reads the actual size of this card on the dashboard (behind the editor window) and sets it as the preview size so the canvas matches the real card.', onclick: () => { msg.textContent = this._measureReal(); } }, h('ha-icon', { icon: 'mdi:ruler' }), 'size from dashboard');
+            const msg = h('span', { class: 'hint' }), b = h('button', { class: 'tb', title: 'Reads the actual size of this card on the dashboard (behind the editor window) and sets it as the preview size so the canvas matches the real card.', onclick: () => { msg.textContent = this._measTxt = this._measureReal(); } }, h('ha-icon', { icon: 'mdi:ruler' }), 'size from dashboard');
+            msg.textContent = this._measTxt || ''; this._measMsg = msg;
             return h('span', { style: 'display:flex;align-items:center;gap:6px;flex-wrap:wrap' }, b, msg);
           })(),
           h('label', { class: 'hint', style: 'display:flex;align-items:center;gap:4px', title: 'Shows the cells of the card grid as dashed lines on the canvas (in grid mode)' }, h('input', { type: 'checkbox', checked: this._glOn(), onchange: (e) => { try { localStorage.setItem('mcd-gl', e.target.checked ? '1' : '0'); } catch (x) { /* */ } this._renderOverlay(); } }), 'grid lines'),
           (() => { const s = h('select', { style: 'width:auto', title: 'Grid' }, [1, 5, 10, 20].map((g) => h('option', { value: g, selected: this._grid === g }, 'grid ' + g + 'px')));
             s.addEventListener('change', () => { this._grid = +s.value; }); return s; })());
+        /* the first row: + Object, Undo, Redo, Export, size from dashboard, grid lines + grid; the rest stays in the second row */
+        { const kk = [...tb2.children]; if (kk.length === 11) [0, 1, 2, 8, 9, 10].forEach((n) => tb.append(kk[n])); }
         this._prev = document.createElement('magic-cards');
         this._prev._noPopupHide = true; /* in the editor the popup card is drawn normally */
         this._prev.setConfig(this._pcfg());
@@ -7845,6 +10382,10 @@ ha-icon.arr{flex:none;display:flex;--mdc-icon-size:20px;opacity:.75;transition:t
         this._zw = h('div', { class: 'zoomwrap' }, this._stage);
         this._cw = h('div', { class: 'canvaswrap', tabindex: '0' }, this._zw);
         this._cw.addEventListener('keydown', (e) => this._key(e));
+        this._cw.addEventListener('wheel', (e) => this._wheelZoom(e), { passive: false });
+        this._cw.addEventListener('pointerenter', () => { this._cwOver = true; });
+        this._cw.addEventListener('pointerleave', () => { this._cwOver = false; });
+        this._cw.addEventListener('pointerdown', (e) => { if (e.button === 1 || (e.button === 0 && this._space)) this._panStart(e); }, true); /* the capture phase: before the objects and the selection rectangle react */
         /* click / drag anywhere on the empty canvas (also outside the card): clears the selection or draws a selection rectangle */
         this._cw.addEventListener('pointerdown', (e) => {
           if (e.button !== 0) return;
@@ -7862,7 +10403,9 @@ ha-icon.arr{flex:none;display:flex;--mdc-icon-size:20px;opacity:.75;transition:t
           try { localStorage.setItem('bcd-canvas-h', String(Math.round(hh))); } catch (e) { /* no storage */ }
         }).observe(this._cw);
         this._side = h('div', {});
-        body.append(tb, tb2, this._cw, h('div', { class: 'hint', style: 'margin:2px 0 6px' }, 'Fine nudge: select an object and use the arrows (1 px, Shift = 10 px, Alt = 0.5 px). Shift/Ctrl+click or dragging a rectangle over the empty canvas selects multiple objects (they move together). Ctrl+D duplicates, Ctrl+C / Ctrl+V copies and pastes a layer, Delete removes an object, locked layers do not move.'), this._side);
+        const nudge = h('div', { class: 'hint', style: 'margin:2px 0 6px' }, 'Fine nudge: select an object and use the arrows (1 px, Shift = 10 px, Alt = 0.5 px). Shift/Ctrl+click or dragging a rectangle over the empty canvas selects multiple objects (they move together). Ctrl+D duplicates, Ctrl+C / Ctrl+V copies and pastes a layer, Delete removes an object, locked layers do not move. Dragging a handle: Shift keeps the proportions, Ctrl resizes from the center (Ctrl+Shift = both). Hold Alt: the corners turn into rotation handles (Alt + Shift = 15° steps).');
+        this._nudgeHint = nudge;
+        body.append(tb, tb2, this._cw, nudge, this._side);
       }
 
       _nudge(o, d) {
@@ -7893,6 +10436,7 @@ ha-icon.arr{flex:none;display:flex;--mdc-icon-size:20px;opacity:.75;transition:t
           if (!d) return;
           e.preventDefault();
           this._multiTargets().forEach((x) => this._nudge(x, d));
+          this._autoFit([...this._ms]);
           this._changed(); return;
         }
         const o = this._layer(this._o); if (!o) return;
@@ -7905,6 +10449,7 @@ ha-icon.arr{flex:none;display:flex;--mdc-icon-size:20px;opacity:.75;transition:t
         if (!d) return;
         e.preventDefault();
         this._nudge(o, d);
+        this._autoFit([o.id]);
         this._syncPos(); this._changed();
       }
       _delMulti() {
@@ -7965,15 +10510,36 @@ ha-icon.arr{flex:none;display:flex;--mdc-icon-size:20px;opacity:.75;transition:t
       }
       /* alignment of the selected objects (only those with a position in px) */
       _alignMulti(mode) {
-        const ob = this._multiTargets().filter((o) => o.css.left != null && o.css.top != null && o.css.width != null && o.css.height != null && [o.css.left, o.css.top, o.css.width, o.css.height].every((v) => /^-?\d+(\.\d+)?(px)?$/.test(String(v).trim())));
-        if (ob.length < 2) { this._note = ['Objects with a position and size in px can be aligned (not in % or anchored right/bottom).']; this._build(); return; }
-        const R = ob.map((o) => ({ o, l: num(o.css.left), t: num(o.css.top), w: num(o.css.width), h: num(o.css.height) }));
+        /* only objects that really sit by X / Y: not the ones in a grid cell (area by ID) or in a row / column group – their left / top is ignored, so moving them only shifts the frame */
+        const freeXY = (o) => { const f = this._find(o.id), par = f && f.parent; if (par) { const d = (par.group || {}).dir; return !(d === 'row' || d === 'column' || (d === 'grid' && !o.abs)); } return !(this._gon() && !o.abs); };
+        const all = this._multiTargets(), skipped = all.filter((o) => !freeXY(o)).length;
+        if (skipped && all.length - skipped < 2) { this._note = ['Aligning by X / Y works only for objects placed absolutely. The selected objects are positioned by the grid / the row or column layout of their group (set their alignment in “Size and position” – vertical / horizontal alignment).']; this._build(); return; }
+        /* the size: from the settings when it is in px, otherwise the measured size on the canvas (e.g. a camera with only a width + aspect ratio, or a size in %) */
+        const pxv = (v) => v != null && /^-?\d+(\.\d+)?(px)?$/.test(String(v).trim());
+        const sizeOf = (o) => { const m = (this._msR || {})[o.id]; const w = pxv(o.css.width) ? num(o.css.width) : m ? m.w : null, h = pxv(o.css.height) ? num(o.css.height) : m ? m.h : null; return w != null && h != null ? { w, h } : null; };
+        const ob = all.filter(freeXY).filter((o) => pxv(o.css.left) && pxv(o.css.top) && sizeOf(o));
+        if (ob.length < 2) { this._note = ['Objects placed by left / top in px can be aligned (not the ones anchored right / bottom or positioned in %).']; this._build(); return; }
+        const R = ob.map((o) => ({ o, l: num(o.css.left), t: num(o.css.top), w: sizeOf(o).w, h: sizeOf(o).h }));
         const L = Math.min(...R.map((r) => r.l)), Rr = Math.max(...R.map((r) => r.l + r.w)), T = Math.min(...R.map((r) => r.t)), B = Math.max(...R.map((r) => r.t + r.h));
         R.forEach((r) => {
-          if (mode === 'l') r.o.css.left = L + 'px'; else if (mode === 'r') r.o.css.left = (Rr - r.w) + 'px'; else if (mode === 'c') r.o.css.left = Math.round((L + Rr) / 2 - r.w / 2) + 'px';
-          else if (mode === 't') r.o.css.top = T + 'px'; else if (mode === 'b') r.o.css.top = (B - r.h) + 'px'; else if (mode === 'm') r.o.css.top = Math.round((T + B) / 2 - r.h / 2) + 'px';
+          if (mode === 'l') r.o.css.left = L + 'px'; else if (mode === 'r') r.o.css.left = Math.round(Rr - r.w) + 'px'; else if (mode === 'c') r.o.css.left = Math.round((L + Rr) / 2 - r.w / 2) + 'px';
+          else if (mode === 't') r.o.css.top = T + 'px'; else if (mode === 'b') r.o.css.top = Math.round(B - r.h) + 'px'; else if (mode === 'm') r.o.css.top = Math.round((T + B) / 2 - r.h / 2) + 'px';
         });
         this._changed();
+      }
+      /* object in a card state: the same sections as in the base (the selection “+ Add setting…”), only the difference from the base is stored in the state (the same shape as an object state by entity) */
+      _objStateFull(real) {
+        const st = this._st;
+        walk(this._cfg.objects, (x) => { if (x === real || !x.states) return; Object.keys(x.states).forEach((k) => { const v = x.states[k]; if (v && !Object.keys(v).length) delete x.states[k]; }); if (!Object.keys(x.states).length) delete x.states; });
+        real.states = real.states || {};
+        const sd = (real.states[st] = real.states[st] || {});
+        this._sdSyncs = [];
+        const saved = Object.assign({}, this._pos), savedMsg = this._imgMsg;
+        const sub = this._props(this._ostLayer(real, sd), { state: true, pfx: 'cs_', sd, cs: true });
+        this._pos = saved; this._imgMsg = savedMsg;
+        return h('div', { class: 'props' }, h('div', { class: 'sec' }, 'Object “' + (real.name || real.id) + '“ in this state'),
+          h('div', { class: 'hint', style: 'margin-bottom:8px' }, 'The sections are the same as in the base – add them with “+ Add setting…”. Only the difference from the base is stored in this state; the base and the other states stay as they are. The position and size can also be changed on the canvas.'),
+          sub);
       }
       /* object in the card state preview: the position and size are stored for the current state */
       _objStatePos(real) {
@@ -7984,7 +10550,10 @@ ha-icon.arr{flex:none;display:flex;--mdc-icon-size:20px;opacity:.75;transition:t
           h('div', { class: 'hint', style: 'margin-bottom:8px' }, 'You change the object position and size by dragging on the canvas, with the arrows or here. It applies only in this state; the base and the other states stay as they were.'),
           h('div', { class: 'g2' }, this._cssTxt('X (left)', o, 'left', { px: true, pos: true, nohint: true }), this._cssTxt('Y (top)', o, 'top', { px: true, pos: true, nohint: true })),
           h('div', { class: 'g2' }, this._cssTxt('Width', o, 'width', { px: true, pos: true, nohint: true }), this._cssTxt('Height', o, 'height', { px: true, pos: true, nohint: true })),
-          h('div', { class: 'g2' }, this._anchorTxt('X (right)', o, 'right', 'left'), this._anchorTxt('Y (bottom)', o, 'bottom', 'top')));
+          h('div', { class: 'g2' }, this._anchorTxt('X (right)', o, 'right', 'left'), this._anchorTxt('Y (bottom)', o, 'bottom', 'top')),
+          /* show / hide in this state (hidden in the base + visible here = an object only for this state) */
+          this._cssSel('Visibility in this state', o, 'visibility', [['', '(as in the base)'], ['visible', 'visible'], ['hidden', 'hidden – not shown, not clickable']]),
+          this._cssTxt('Opacity in this state', o, 'opacity', { ph: '1', hint: '0 = invisible, 1 = fully visible.' }));
       }
       _multiPanel() {
         const n = this._ms.size;
@@ -8011,6 +10580,18 @@ ha-icon.arr{flex:none;display:flex;--mdc-icon-size:20px;opacity:.75;transition:t
         const W = pxv(so.width) || this._cw0(), z = this._zoom;
         let H = pxv(so.height) || this._ch0();
         /* without a set height the card grows with the grid content – the canvas stretches with it (the real card height is measured) */
+        /* a height in % (the card fills its place on the dashboard) with a grid: the real card grows with the content (_fit), so the canvas does too – the content height is measured with the host collapsed */
+        const relH = !pxv(so.height) && this._cfg.height != null && isRelDim(this._cfg.height) && this._gon() && !(this._cfg.grid_options && this._cfg.grid_options.rows);
+        if (relH && this._prev && this._prev._cur && this._prev._cur.shadowRoot) {
+          const g0 = this._prev._cur.shadowRoot.querySelector('ha-card > div');
+          if (g0) {
+            const ph = this._prevHost.style.height; this._prevHost.style.height = '0px';
+            const need = Math.ceil(g0.scrollHeight); this._prevHost.style.height = ph;
+            if (need > H) H = need;
+          }
+          if (Math.abs((this._autoH || 0) - H) > 0.5) { this._autoH = H; requestAnimationFrame(() => this._applyStage && this._applyStage()); }
+          else if (!this._relT) this._relT = setTimeout(() => { this._relT = 0; if (this._applyStage && this._stage && this._stage.isConnected) this._applyStage(); }, 150); /* the preview is redrawn a moment after a change – measure once more */
+        }
         if (!pxv(so.height) && (this._cfg.height == null || String(this._cfg.height).trim() === '' || String(this._cfg.height).trim() === 'auto') && gridOn(this._cfg)) {
           H = Math.max(H, this._ph());
           const pe = this._prev && this._prev._cur, nat = pe && pe.offsetHeight ? pe.offsetHeight : 0;
@@ -8034,9 +10615,10 @@ ha-icon.arr{flex:none;display:flex;--mdc-icon-size:20px;opacity:.75;transition:t
         if (this._prev) { this._prev.style.height = isRelDim(this._cfg.height) ? '100%' : ''; this._prev.style.width = isRelDim(this._cfg.width) ? '100%' : ''; } /* the % dimensions of the card in the preview are computed from the host */
         this._ov.style.setProperty('--hs', 10 / z + 'px');
         if (this._cw) {
-          const hh = this._cwH || Math.min(H * z + 44, Math.round(window.innerHeight * 0.6));
+          const zb = this._zb(), hh = this._cwH || Math.min(H * zb + 44, Math.round(window.innerHeight * 0.6));
           this._cwAuto = hh; this._cw.style.height = Math.round(hh) + 'px';
         }
+        if (this._fpWin) this._fpApply();
       }
       _updateStage() {
         if (!this._prev) return;
@@ -8072,28 +10654,34 @@ ha-icon.arr{flex:none;display:flex;--mdc-icon-size:20px;opacity:.75;transition:t
       }
       /* live preview of the card in the grid designer window (scaled to the width of the left panel) */
       _gdPreview(slot) {
-        const cfg = this._pcfg(), w0 = parseFloat(cfg.width) > 0 ? parseFloat(cfg.width) : this._pw();
+        const cfg = this._pcfg(), w0 = this._cw0(); /* the same width as on the canvas (a % width is taken from the preview width) */
         const el = document.createElement('magic-cards'); el._noPopupHide = true; el.style.cssText = 'display:block';
         el.setConfig(cfg); if (this._hass) el.hass = this._hass;
         const inner = h('div', { style: 'position:absolute;left:0;top:0;transform-origin:0 0;pointer-events:none;width:' + w0 + 'px' }, el);
-        const wrap = h('div', { style: 'position:relative;overflow:hidden;border-radius:8px;border:1px solid var(--divider-color,#ddd);box-sizing:border-box;max-width:100%;height:60px;background:' + (this._thBgCss() || 'var(--card-background-color,#fff)') }, inner);
+        const wrap = h('div', { style: 'position:relative;overflow:hidden;border-radius:8px;border:1px solid var(--divider-color,#ddd);box-sizing:border-box;max-width:100%;'+(slot._pvs?'width:'+slot._pvs[0]+'px;height:'+slot._pvs[1]+'px;':'height:60px;')+'background:' + (this._thBgCss() || 'var(--card-background-color,#fff)') }, inner);
         slot.replaceChildren(h('div', { class: 'hint', style: 'margin:0 0 4px' }, 'Live preview (' + Math.round(w0) + ' px)'), wrap);
         const fit = () => {
           if (!wrap.isConnected) return; const w = inner.offsetWidth, hh = inner.offsetHeight; if (!w || !hh) return;
-          const k = Math.min(1, 322 / w, 260 / hh); inner.style.transform = 'scale(' + k + ')'; wrap.style.width = Math.ceil(w * k + 2) + 'px'; wrap.style.height = Math.ceil(hh * k + 2) + 'px';
+          const k = Math.min(1, 322 / w, 260 / hh); inner.style.transform = 'scale(' + k + ')'; wrap.style.width = Math.ceil(w * k + 2) + 'px'; wrap.style.height = Math.ceil(hh * k + 2) + 'px'; slot._pvs = [Math.ceil(w * k + 2), Math.ceil(hh * k + 2)]; /* the next redraw starts at this size, the panel does not jump */
         };
         [60, 300, 800, 1600].forEach((t) => setTimeout(fit, t));
       }
       /* the cells of the card grid as white dashed lines on the canvas (by the real, computed size of the tracks) */
       _glOn() { try { return localStorage.getItem('mcd-gl') !== '0'; } catch (e) { return true; } }
-      _gridLines() {
-        if (!this._glOn()) return;
+      /* the element of an object in the preview (searched through the nested cards) */
+      _fieldEl(id) {
+        const deep = (root) => { const el = root.getElementById ? root.getElementById(id) : null; if (el) return el; for (const n of root.querySelectorAll('*')) { if (n.shadowRoot) { const r = deep(n.shadowRoot); if (r) return r; } } return null; };
+        try { return deep(this._prev._cur.shadowRoot); } catch (e) { return null; }
+      }
+      /* the grid cells as dashed lines: of the main card, or (with el = the element of a Grid group) of that group */
+      _gridLines(el) {
+        if (!this._glOn()) return true;
         try {
           const deep = (root) => { const el = root.getElementById ? root.getElementById('container') : null; if (el) return el; for (const n of root.querySelectorAll('*')) { if (n.shadowRoot) { const r = deep(n.shadowRoot); if (r) return r; } } return null; };
-          const g = deep(this._prev._cur.shadowRoot); if (!g) return;
-          const cs = getComputedStyle(g); if (cs.display !== 'grid') return;
+          const g = deep(el || this._prev._cur.shadowRoot); if (!g) return false;
+          const cs = getComputedStyle(g); if (cs.display !== 'grid') return false;
           const cols = cs.gridTemplateColumns.split(/\s+/).map(parseFloat).filter((v) => !isNaN(v)), rows = cs.gridTemplateRows.split(/\s+/).map(parseFloat).filter((v) => !isNaN(v));
-          if (!cols.length || !rows.length) return;
+          if (!cols.length || !rows.length) return false;
           const cg = parseFloat(cs.columnGap) || 0, rg = parseFloat(cs.rowGap) || 0, r = g.getBoundingClientRect(), sr = this._stage.getBoundingClientRect(), z = this._zoom || 1;
           const k = g.offsetWidth ? r.width / g.offsetWidth : z; /* the real scale on the screen */
           const ox = (r.left - sr.left) / z + ((parseFloat(cs.borderLeftWidth) || 0) + (parseFloat(cs.paddingLeft) || 0)) * k / z, oy = (r.top - sr.top) / z + ((parseFloat(cs.borderTopWidth) || 0) + (parseFloat(cs.paddingTop) || 0)) * k / z;
@@ -8108,12 +10696,20 @@ ha-icon.arr{flex:none;display:flex;--mdc-icon-size:20px;opacity:.75;transition:t
             y += (rh + rg) * f;
           });
           this._ov.append(box);
-        } catch (e) { /* */ }
+          return true;
+        } catch (e) { return false; }
+      }
+      /* an object that is not in any area of the grid of the shown state (it is placed by X / Y) */
+      _unplaced(o) {
+        const c = this._cfg, g = (this._st && c.states && c.states[this._st] && c.states[this._st].grid) || c.grid;
+        if (!g || !Array.isArray(g.areas)) return false;
+        return !new Set(g.areas.join(' ').split(/\s+/)).has(o.id);
       }
       _renderOverlay() {
         if (!this._ov) return;
         this._pruneMs();
-        this._ov.replaceChildren();
+        /* the old overlay stays until the new one is complete (a redraw of the card during a drag would otherwise blink the frames and the grid) */
+        const prevKids = [...this._ov.childNodes]; let miss = false; this._msR = {};
         const gridMode = this._gon();
         let wantM = gridMode;
         /* the field of an object in a group lives in a nested card (its own shadow root) – searched in depth */
@@ -8128,17 +10724,24 @@ ha-icon.arr{flex:none;display:flex;--mdc-icon-size:20px;opacity:.75;transition:t
           const lk = !!(plk || o.locked);
           const oc = this._st ? Object.assign({}, o.css, (((o.states || {})[this._st]) || {}).css || {}) : o.css;
           const isPx = (v) => v == null || v === '' || /^-?\d+(\.\d+)?(px)?$/.test(String(v).trim());
-          const fixedG = gridMode && top && !o.abs;
+          const unpl = gridMode && top && this._unplaced(o);
+          const fixedG = gridMode && top && !o.abs && !unpl;
           const hasMar = !!top && !gridMode && !flow && Object.keys(oc).some((k) => /^margin(-(top|left))?$/.test(k) && String(oc[k]).trim() !== '' && !/^0(px)?(\s+0(px)?)*$/.test(String(oc[k]).trim()));
           const posMissing = !!top && !gridMode && !flow && ((oc.left == null && oc.right == null) || (oc.top == null && oc.bottom == null));
-          const needM = !!flow || top && (fixedG || posMissing || hasMar || !isPx(oc.width) || !isPx(oc.height) || oc.width == null || oc.height == null || oc.bottom != null || oc.right != null);
+          const needM = !!flow || top && (fixedG || posMissing || hasMar || !isPx(oc.width) || !isPx(oc.height) || !oc.width || !oc.height || oc.bottom != null || oc.right != null) || (!top && !gridMode && ((oc.bottom != null && oc.top == null) || (oc.right != null && oc.left == null) || !isPx(oc.width) || !isPx(oc.height) || !isPx(oc.left) || !isPx(oc.top))); /* an object in a group placed by Bottom / Right: its frame is measured, not computed from Top / Left */
           if (needM) wantM = true;
           const mr = needM ? meas(o.id) : null;
-          if ((fixedG || flow) && !mr) return;
-          const x = mr ? mr.x : ox + num(oc.left), y = mr ? mr.y : oy + num(oc.top), w = mr ? mr.w : num(oc.width, 40), hh = mr ? mr.h : num(oc.height, 40);
+          if ((fixedG || flow) && !mr) { miss = true; return; }
+          if (mr && flow && mr.w < 1 && mr.h < 1) return; /* a page of Tabs that is not shown (display: none) has no frame, nor do its objects */
+          let x = mr ? mr.x : ox + num(oc.left), y = mr ? mr.y : oy + num(oc.top), w = mr ? mr.w : num(oc.width, 40), hh = mr ? mr.h : num(oc.height, 40);
+          /* aspect-ratio with only one side set: the other side follows the ratio (the measured box can be shorter than the picture in a real HA) */
+          { const am = /^\s*([\d.]+)\s*(?:\/\s*([\d.]+))?\s*$/.exec(String(oc['aspect-ratio'] || '')); const ar = am ? parseFloat(am[1]) / (am[2] ? parseFloat(am[2]) : 1) : 0;
+            if (ar > 0 && isFinite(ar)) { const hasW = oc.width != null && oc.width !== '', hasH = oc.height != null && oc.height !== '';
+              if (hasW && !hasH && w > 0) hh = w / ar; else if (hasH && !hasW && hh > 0) w = hh * ar; } }
           const b = h('div', { 'data-id': o.id, class: 'bx' + (this._ms.size > 1 ? (this._ms.has(o.id) ? ' msel' : '') : (o.id === this._sel ? ' sel' : '')) + (lk ? ' lk' : ''), title: (lk ? '🔒 ' : '') + (o.name || o.id),
             style: `left:${x}px;top:${y}px;width:${w}px;height:${hh}px;` + (oc.transform && !mr ? `transform:${oc.transform};transform-origin:${oc['transform-origin'] || '50% 50%'};` : '') });
-          const fixed = (gridMode && top && !o.abs) || lk || !!flow;
+          const fixed = (gridMode && top && !o.abs && !unpl) || lk || !!flow;
+          if (this._ms.size > 1 && this._ms.has(o.id) && !fixed) this._msR[o.id] = { x, y, w, h: hh }; /* for the common frame of the selection */
           if (!lk) b.addEventListener('pointerdown', (e) => {
             e.stopPropagation(); e.preventDefault();
             if (e.shiftKey || e.ctrlKey || e.metaKey) { this._select(o.id, true); return; }
@@ -8148,7 +10751,7 @@ ha-icon.arr{flex:none;display:flex;--mdc-icon-size:20px;opacity:.75;transition:t
               const x0 = e.clientX, y0 = e.clientY, up = (ev) => { window.removeEventListener('pointerup', up, true); if (Math.abs(ev.clientX - x0) < 4 && Math.abs(ev.clientY - y0) < 4) { this._selOpen = this._selOpen === o.id ? null : o.id; this._updateStage(); this._renderSide(); } };
               window.addEventListener('pointerup', up, true);
             }
-            if (!inMulti) this._select(o.id);
+            if (!inMulti) { this._cvSel = true; try { this._select(o.id); } finally { this._cvSel = false; } } /* a click on the canvas: only the layer with this object stays expanded */
             if (posMissing && mr) { const L = this._layer(o); L.css = L.css || {}; this._fillPos(o, L.css, mr); }
             if (!fixed || inMulti) this._startDrag(e, this._layer(o), 'move', inMulti);
           });
@@ -8158,7 +10761,7 @@ ha-icon.arr{flex:none;display:flex;--mdc-icon-size:20px;opacity:.75;transition:t
           }
           if (o.id === this._sel && !this._ms.size && !fixed) ['nw', 'n', 'ne', 'e', 'se', 's', 'sw', 'w'].forEach((d) => {
             const hd = h('div', { class: 'hd ' + d });
-            hd.addEventListener('pointerdown', (e) => { e.stopPropagation(); e.preventDefault(); this._startDrag(e, this._layer(o), d); });
+            hd.addEventListener('pointerdown', (e) => { e.stopPropagation(); e.preventDefault(); if (e.altKey && d.length === 2) this._startRotate(e, this._layer(o)); else this._startDrag(e, this._layer(o), d); });
             b.append(hd);
           });
           /* object in a grid: the position is given by the cell, but the size (width / height) can be changed by dragging; an empty width / height = fills the cell */
@@ -8168,16 +10771,38 @@ ha-icon.arr{flex:none;display:flex;--mdc-icon-size:20px;opacity:.75;transition:t
             b.append(hd);
           });
           this._ov.append(b);
+          if (o.kind === 'group' && (o.group || {}).dir === 'grid' && gridOn({ grid: o.group.grid })) { const fe = this._fieldEl(o.id); if (fe) this._gridLines(fe); } /* the grid of a Grid group is drawn like the card grid */
           draw(o.children, x, y, false, lk, o.kind === 'group' && (o.group || {}).dir !== 'free');
         });
-        if (gridMode) this._gridLines();
+        if (gridMode && this._gridLines() === false) miss = true;
         draw(this._cfg.objects, 0, 0, true, false);
+        /* several objects selected: one frame around all of them – drag the corners (proportionally) or the sides (X / Y) to resize them together */
+        if (this._ms.size > 1) {
+          const ids = new Set(this._multiTargets().map((q) => q.id)), R = Object.keys(this._msR).filter((k) => ids.has(k)).map((k) => this._msR[k]);
+          if (R.length > 1) {
+            const X0 = Math.min(...R.map((r) => r.x)), Y0 = Math.min(...R.map((r) => r.y)), X1 = Math.max(...R.map((r) => r.x + r.w)), Y1 = Math.max(...R.map((r) => r.y + r.h));
+            const fr = h('div', { class: 'msbox', style: `left:${X0}px;top:${Y0}px;width:${X1 - X0}px;height:${Y1 - Y0}px` });
+            ['nw', 'n', 'ne', 'e', 'se', 's', 'sw', 'w'].forEach((d) => {
+              const hd = h('div', { class: 'hd ' + d, title: d.length === 2 ? 'Drag to resize all the selected objects together, keeping the proportions' : (d === 'e' || d === 'w' ? 'Drag to change the width of all the selected objects together' : 'Drag to change the height of all the selected objects together') });
+              hd.addEventListener('pointerdown', (e) => { e.stopPropagation(); e.preventDefault(); this._startScaleMulti(e, d, { x: X0, y: Y0, w: X1 - X0, h: Y1 - Y0 }); });
+              fr.append(hd);
+            });
+            this._ov.append(fr);
+          }
+        }
         /* handles of the main card (width / height) at the canvas edge; in a state the card size changes in the state changes */
         if (!this._st) ['e', 's', 'se'].forEach((d) => {
           const hd = h('div', { class: 'hd card ' + d, title: d === 'e' ? 'Drag to change the card width' : d === 's' ? 'Drag to change the card height' : 'Drag to change the card width and height' });
           hd.addEventListener('pointerdown', (e) => { e.stopPropagation(); e.preventDefault(); this._startCardDrag(e, d); });
           this._ov.append(hd);
         });
+        const newKids = [...this._ov.childNodes].filter((n) => !prevKids.includes(n));
+        if (miss && prevKids.length && (this._ovTry = (this._ovTry || 0) + 1) <= 12) {
+          newKids.forEach((n) => n.remove()); /* the card is not laid out yet – keep the old frames and try again on the next frame */
+          requestAnimationFrame(() => this._renderOverlay && this._ov && this._ov.isConnected && this._renderOverlay());
+          return;
+        }
+        this._ovTry = 0; prevKids.forEach((n) => n.remove());
         if (wantM) {
           if (this._ovSkip) this._ovSkip = false;
           else { clearTimeout(this._ovT); this._ovT = setTimeout(() => { this._ovSkip = true; this._renderOverlay(); }, 250); }
@@ -8244,6 +10869,64 @@ ha-icon.arr{flex:none;display:flex;--mdc-icon-size:20px;opacity:.75;transition:t
         };
         window.addEventListener('pointermove', mv); window.addEventListener('pointerup', up); window.addEventListener('pointercancel', up);
       }
+      /* resizing all the selected objects together by the common frame: corners keep the proportions, the sides change only X or Y */
+      _startScaleMulti(e, mode, box) {
+        try { this._cw.focus({ preventScroll: true }); } catch (er) { /* */ }
+        const z = this._zoom, g = this._grid || 1, sn = (v) => Math.round(v / g) * g, isPx = (v) => v == null || v === '' || /^-?\d+(\.\d+)?(px)?$/.test(String(v).trim());
+        const T = this._multiTargets().filter((q) => this._msR[q.id]).map((q) => {
+          const c = q.css, r = this._msR[q.id], am = /^\s*([\d.]+)\s*(?:\/\s*([\d.]+))?\s*$/.exec(String(c['aspect-ratio'] || '')), hasAR = !!am && parseFloat(am[1]) > 0;
+          const hasW = c.width != null && c.width !== '', hasH = c.height != null && c.height !== '';
+          return { q, c, r, l: num(c.left), t: num(c.top), rt: num(c.right), b: num(c.bottom), uR: c.left == null && c.right != null, uB: c.top == null && c.bottom != null,
+            byW: hasAR && hasW && !hasH, byH: hasAR && hasH && !hasW, wOk: !(hasW && !isPx(c.width)), hOk: !(hasH && !isPx(c.height)), pxL: isPx(c.left) && isPx(c.right), pxT: isPx(c.top) && isPx(c.bottom) };
+        });
+        if (!T.length) return;
+        const e0 = mode.includes('e'), w0 = mode.includes('w'), n0 = mode.includes('n'), s0 = mode.includes('s'), corner = mode.length === 2;
+        const ax = e0 ? box.x : w0 ? box.x + box.w : box.x, ay = s0 ? box.y : n0 ? box.y + box.h : box.y;
+        let moved = false;
+        const mv = (ev) => {
+          const dx = (ev.clientX - e.clientX) / z, dy = (ev.clientY - e.clientY) / z; moved = true;
+          let sx = e0 ? (box.w + dx) / box.w : w0 ? (box.w - dx) / box.w : 1, sy = s0 ? (box.h + dy) / box.h : n0 ? (box.h - dy) / box.h : 1;
+          if (corner) { const k = Math.abs(sx - 1) >= Math.abs(sy - 1) ? sx : sy; sx = sy = k; }
+          sx = Math.max(0.05, sx); sy = Math.max(0.05, sy);
+          T.forEach((o) => {
+            const { c, r } = o, nx = ax + (r.x - ax) * sx, ny = ay + (r.y - ay) * sy;
+            let nw = r.w * sx, nh = r.h * sy;
+            if (o.byW) { nw = r.w * (e0 || w0 ? sx : sy); nh = r.h * (e0 || w0 ? sx : sy); } else if (o.byH) { nh = r.h * (n0 || s0 ? sy : sx); nw = r.w * (n0 || s0 ? sy : sx); }
+            if (o.pxL) { if (o.uR) c.right = sn(o.rt - ((nx - r.x) + (nw - r.w))) + 'px'; else c.left = sn(o.l + (nx - r.x)) + 'px'; }
+            if (o.pxT) { if (o.uB) c.bottom = sn(o.b - ((ny - r.y) + (nh - r.h))) + 'px'; else c.top = sn(o.t + (ny - r.y)) + 'px'; }
+            if (o.wOk && !o.byH) c.width = Math.max(1, sn(nw)) + 'px';
+            if (o.hOk && !o.byW) c.height = Math.max(1, sn(nh)) + 'px';
+          });
+          this._schedule();
+        };
+        const up = () => {
+          window.removeEventListener('pointermove', mv); window.removeEventListener('pointerup', up); window.removeEventListener('pointercancel', up);
+          if (moved) { this._autoFit([...this._ms]); this._emit(); this._renderOverlay(); }
+        };
+        window.addEventListener('pointermove', mv); window.addEventListener('pointerup', up); window.addEventListener('pointercancel', up);
+      }
+      /* Alt + a corner handle: rotates the whole object around its center (the cross); Shift = steps of 15° */
+      _startRotate(e, o) {
+        try { this._cw.focus({ preventScroll: true }); } catch (er) { /* */ }
+        const css = o.css, bx = e.target && e.target.closest && e.target.closest('.bx'); if (!bx) return;
+        const c = bx.querySelector('.ctr'), r = (c || bx).getBoundingClientRect(), px = r.left + r.width / 2, py = r.top + r.height / 2;
+        const RX = /rotate\((-?[\d.]+)deg\)/, m0 = RX.exec(css.transform || ''), r0 = m0 ? parseFloat(m0[1]) : 0;
+        const ang = (ev) => Math.atan2(ev.clientY - py, ev.clientX - px) * 180 / Math.PI, a0 = ang(e);
+        let moved = false;
+        const mv = (ev) => {
+          let v = r0 + ang(ev) - a0; if (ev.shiftKey) v = Math.round(v / 15) * 15;
+          v = Math.round((((v + 180) % 360 + 360) % 360 - 180) * 10) / 10; moved = true;
+          let t = css.transform || '';
+          if (RX.test(t)) t = t.replace(RX, v === 0 ? '' : `rotate(${v}deg)`); else if (v !== 0) t = `rotate(${v}deg) ` + t;
+          t = t.trim(); if (t) css.transform = t; else delete css.transform;
+          this._schedule(); this._renderOverlay();
+        };
+        const up = () => {
+          window.removeEventListener('pointermove', mv); window.removeEventListener('pointerup', up); window.removeEventListener('pointercancel', up);
+          if (moved) { this._emit(); this._renderOverlay(); this._renderSide(); }
+        };
+        window.addEventListener('pointermove', mv); window.addEventListener('pointerup', up); window.addEventListener('pointercancel', up);
+      }
       _startDrag(e, o, mode, multi) {
         try { this._cw.focus({ preventScroll: true }); } catch (er) { /* */ }
         const z = this._zoom, g = this._grid || 1, css = o.css;
@@ -8252,6 +10935,7 @@ ha-icon.arr{flex:none;display:flex;--mdc-icon-size:20px;opacity:.75;transition:t
         const useB = css.top == null && css.bottom != null, useR = css.left == null && css.right != null;
         const sn = (v) => Math.round(v / g) * g;
         let moved = false;
+        const AR = (() => { const m = /^\s*([\d.]+)\s*(?:\/\s*([\d.]+))?\s*$/.exec(String(css['aspect-ratio'] || '')); if (!m || mode === 'move') return null; const r = parseFloat(m[1]) / (m[2] ? parseFloat(m[2]) : 1); if (!(r > 0)) return null; const hw = css.width != null && css.width !== '', hh0 = css.height != null && css.height !== ''; return { r, byW: hw && !hh0, byH: hh0 && !hw }; })();
         /* moving multiple selected objects together: each remembers its start position */
         const T = multi && mode === 'move' ? this._multiTargets().map((x) => ({ css: x.css, l: num(x.css.left), t: num(x.css.top), r: num(x.css.right), b: num(x.css.bottom), uB: x.css.top == null && x.css.bottom != null, uR: x.css.left == null && x.css.right != null })) : null;
         const mv = (ev) => {
@@ -8268,18 +10952,32 @@ ha-icon.arr{flex:none;display:flex;--mdc-icon-size:20px;opacity:.75;transition:t
           else {
             if (bxEl && (useB || useR) && !s.fx) { s.fx = 1; s.l = bxEl.offsetLeft; s.t = bxEl.offsetTop; delete css.bottom; delete css.right; }
             let l = s.l, t = s.t, w = s.w, hh = s.h;
-            if (mode.includes('e')) w = Math.max(1, sn(s.w + dx));
-            if (mode.includes('s')) hh = Math.max(1, sn(s.h + dy));
-            if (mode.includes('w')) { w = Math.max(1, sn(s.w - dx)); l = s.l + (s.w - w); }
-            if (mode.includes('n')) { hh = Math.max(1, sn(s.h - dy)); t = s.t + (s.h - hh); }
+            const cen = ev.ctrlKey || ev.metaKey, k2 = cen ? 2 : 1; /* Ctrl: the box grows / shrinks to both sides (from its center) */
+            if (mode.includes('e')) w = Math.max(1, sn(s.w + k2 * dx));
+            if (mode.includes('s')) hh = Math.max(1, sn(s.h + k2 * dy));
+            if (mode.includes('w')) { w = Math.max(1, sn(s.w - k2 * dx)); l = s.l + (s.w - w); }
+            if (mode.includes('n')) { hh = Math.max(1, sn(s.h - k2 * dy)); t = s.t + (s.h - hh); }
+            if (ev.shiftKey && !(AR && (AR.byW || AR.byH)) && s.w > 0 && s.h > 0) { /* Shift: keep the proportions of the box (a corner follows the bigger change, a side scales the other dimension too) */
+              const hz = mode.includes('e') || mode.includes('w'), vt = mode.includes('n') || mode.includes('s'), kx = w / s.w, ky = hh / s.h;
+              const k = hz && vt ? (Math.abs(kx - 1) >= Math.abs(ky - 1) ? kx : ky) : hz ? kx : ky;
+              w = Math.max(1, Math.round(s.w * k)); hh = Math.max(1, Math.round(s.h * k));
+              l = mode.includes('w') ? s.l + (s.w - w) : s.l; t = mode.includes('n') ? s.t + (s.h - hh) : s.t;
+            }
+            if (cen) { l = Math.round(s.l + (s.w - w) / 2); t = Math.round(s.t + (s.h - hh) / 2); }
+            if (AR && (AR.byW || AR.byH)) { /* aspect ratio set and only one dimension given: keep it that way – the other follows the ratio (writing both would make CSS ignore the ratio) */
+              const horiz = mode.includes('e') || mode.includes('w'), vert = mode.includes('n') || mode.includes('s');
+              if (AR.byW) { if (!horiz && vert) w = Math.max(1, Math.round(hh * AR.r)); const nh = w / AR.r; l = mode.includes('w') ? s.l + (s.w - w) : s.l; t = mode.includes('n') ? s.t + s.h - nh : s.t; css.left = l + 'px'; css.top = Math.round(t) + 'px'; css.width = w + 'px'; delete css.height; }
+              else { if (!vert && horiz) hh = Math.max(1, Math.round(w / AR.r)); const nw = hh * AR.r; l = mode.includes('w') ? s.l + (s.w - nw) : s.l; t = mode.includes('n') ? s.t + (s.h - hh) : s.t; css.left = Math.round(l) + 'px'; css.top = t + 'px'; css.height = hh + 'px'; delete css.width; }
+            } else {
             css.left = l + 'px'; css.top = t + 'px'; css.width = w + 'px'; css.height = hh + 'px';
-            if (o.kind === 'image' && !o.manualH && o.ratio > 0) { const nh = Math.max(1, Math.round(w * o.ratio)); if (mode.includes('n')) css.top = (s.t + s.h - nh) + 'px'; css.height = nh + 'px'; }
+            if (o.kind === 'image' && !o.manualH && o.ratio > 0 && !css['aspect-ratio']) { const nh = Math.max(1, Math.round(w * o.ratio)); if (mode.includes('n')) css.top = (s.t + s.h - nh) + 'px'; css.height = nh + 'px'; }
+            }
           }
           this._syncPos(); this._schedule();
         };
         const up = () => {
           window.removeEventListener('pointermove', mv); window.removeEventListener('pointerup', up); window.removeEventListener('pointercancel', up);
-          if (moved) { this._emit(); if (T) this._renderOverlay(); }
+          if (moved) { const fit = this._autoFit(this._ms.size > 1 ? [...this._ms] : [o.id]); this._emit(); if (T || fit) this._renderOverlay(); if (fit) { this._syncPos(); this._schedule(); } if (AR && (AR.byW || AR.byH)) this._ovLate(); }
           else if (multi && !(e.shiftKey || e.ctrlKey || e.metaKey)) this._select(o.id); /* a click without a drag on an object from the selection = selects only that one */
         };
         window.addEventListener('pointermove', mv); window.addEventListener('pointerup', up); window.addEventListener('pointercancel', up);
@@ -8296,9 +10994,65 @@ ha-icon.arr{flex:none;display:flex;--mdc-icon-size:20px;opacity:.75;transition:t
         this._renderSide0();
         rs();
       }
+      /* floating window with the layers: position, size and on / off are remembered in the browser */
+      _flState(set) {
+        let st = this._flS;
+        if (!st) { try { st = JSON.parse(localStorage.getItem('mcd2-layers-float') || 'null'); } catch (e) { st = null; } st = this._flS = Object.assign({ on: false, x: null, y: 90, w: 340, h: 420 }, st || {}); }
+        if (set) { Object.assign(st, set); try { localStorage.setItem('mcd2-layers-float', JSON.stringify(st)); } catch (e) { /* no storage */ } }
+        return st;
+      }
+      _flHide() { if (this._fl) this._fl.host.style.display = 'none'; }
+      _flClamp() {
+        const F = this._fl; if (!F) return; const st = this._flState(), W = window.innerWidth, H = window.innerHeight;
+        st.w = Math.max(260, Math.min(st.w, W - 8)); st.h = Math.max(140, Math.min(st.h, H - 8));
+        if (st.x == null) st.x = Math.max(8, W - st.w - 16);
+        st.x = Math.max(0, Math.min(st.x, W - Math.min(st.w, 120))); st.y = Math.max(0, Math.min(st.y, H - 40));
+        const s = F.host.style; s.left = st.x + 'px'; s.top = st.y + 'px'; s.width = st.w + 'px'; s.height = st.h + 'px';
+      }
+      _flPanel(tree, tools) {
+        let F = this._fl;
+        if (!F) {
+          const host = document.createElement('div'), sr = host.attachShadow({ mode: 'open' });
+          host.setAttribute('popover', 'manual'); /* the top layer: above the modal dialog of Home Assistant, and (being inside the editor) it stays clickable */
+          host.style.cssText = 'position:fixed;inset:auto;margin:0;padding:0;z-index:2147483000;box-sizing:border-box;background:var(--card-background-color,#fff);color:var(--primary-text-color,#212121);border:1px solid var(--divider-color,#8884);border-radius:10px;box-shadow:0 6px 24px rgba(0,0,0,.35);overflow:hidden;resize:both;min-width:260px;min-height:140px;font-family:var(--paper-font-body1_-_font-family,Roboto,sans-serif)';
+          const st = document.createElement('style'), head = h('div', { class: 'flh' }, h('ha-icon', { icon: 'mdi:layers-outline' }), h('span', {}, 'Layers'), h('span', { style: 'flex:1' })), body = h('div', { class: 'flb' });
+          head.append(h('ha-icon', { icon: 'mdi:drag', style: 'opacity:.5' }));
+          sr.append(st, h('div', { class: 'flx' }, head, body));
+          this.shadowRoot.append(host);
+          F = this._fl = { host, sr, st, head, body };
+          head.addEventListener('pointerdown', (e) => {
+            if (e.button !== 0 || e.target.closest('button')) return;
+            e.preventDefault(); const S = this._flState(), x0 = e.clientX, y0 = e.clientY, ox = S.x, oy = S.y;
+            const mv = (ev) => { S.x = ox + ev.clientX - x0; S.y = oy + ev.clientY - y0; this._flClamp(); };
+            const up = () => { document.removeEventListener('pointermove', mv, true); document.removeEventListener('pointerup', up, true); document.removeEventListener('pointercancel', up, true); this._flState({}); this._flState({ x: S.x, y: S.y }); };
+            document.addEventListener('pointermove', mv, true); document.addEventListener('pointerup', up, true); document.addEventListener('pointercancel', up, true);
+          });
+          F.ro = new ResizeObserver(() => { if (host.style.display === 'none') return; const r = host.getBoundingClientRect(); if (r.width > 50 && (Math.abs(r.width - this._flS.w) > 2 || Math.abs(r.height - this._flS.h) > 2)) this._flState({ w: Math.round(r.width), h: Math.round(r.height) }); });
+          F.ro.observe(host);
+          this._flWin = () => this._flClamp(); window.addEventListener('resize', this._flWin);
+        }
+        if (!F.host.isConnected) { this.shadowRoot.append(F.host); } /* the editor rebuilds its shadow DOM (import, undo …) and drops the window – put it back */
+        const css = [...this.shadowRoot.querySelectorAll('style')].map((x) => x.textContent).join('\n');
+        F.st.textContent = css + '\n.flx{display:flex;flex-direction:column;height:100%}.flh{display:flex;align-items:center;gap:8px;padding:6px 10px;cursor:move;touch-action:none;user-select:none;-webkit-user-select:none;font-size:13px;font-weight:600;border-bottom:1px solid var(--divider-color,#8884);background:color-mix(in srgb,var(--primary-color,#03a9f4) 10%,transparent);--mdc-icon-size:18px}.flb{flex:1;min-height:0;overflow:auto;padding:8px}.flb .tree{max-height:none;border:0;margin:0}.flb .treetb{position:sticky;top:0}';
+        F.body.replaceChildren(tools, tree);
+        F.host.style.display = ''; this._flClamp();
+        try { if (F.host.showPopover && !F.host.matches(':popover-open')) F.host.showPopover(); } catch (e) { /* older browser: stays a fixed layer */ }
+      }
+      _flSync() {
+        const F = this._fl; if (!F) return;
+        const ok = !!(this._side && this._side.isConnected) && !(this._isFs() && this._fsLay); /* full screen: the layers are in the right column – no floating copy */
+        if (!ok) { if (F.host.style.display !== 'none') this._flHide(); return; }
+        if (this._flState().on && this._side.children.length) {
+          if (!F.host.isConnected) this.shadowRoot.append(F.host);
+          if (F.host.style.display === 'none') { F.host.style.display = ''; this._flClamp(); }
+          try { if (F.host.showPopover && !F.host.matches(':popover-open')) F.host.showPopover(); } catch (e) { /* */ }
+        }
+      }
       _renderSide0() {
         this._pos = {}; this._pruneMs();
         const tree = h('div', { class: 'tree' });
+        /* after the editor opens all groups in the layers are collapsed (the layer you work with is expanded by clicking an object on the canvas) */
+        if (!this._collInit) { this._collInit = true; const a = new Set(); walk(this._cfg.objects, (x) => { if ((x.children || []).length) a.add(x.id); }); this._coll = a; if (this._sel) this._expandTo(this._sel); }
         const draw = (list, d) => {
           for (let i = list.length - 1; i >= 0; i--) {
             const o = list[i];
@@ -8308,13 +11062,14 @@ ha-icon.arr{flex:none;display:flex;--mdc-icon-size:20px;opacity:.75;transition:t
             const cp = h('ha-icon', { class: 'cp', icon: 'mdi:content-duplicate', title: 'Duplicate the object with all its settings (Ctrl+D)' });
             cp.addEventListener('pointerdown', (e) => e.stopPropagation());
             cp.addEventListener('click', (e) => { e.stopPropagation(); this._dup(o.id); });
-            const lck = h('ha-icon', { class: 'lck' + (o.locked ? ' on' : ''), icon: o.locked ? 'mdi:lock' : 'mdi:lock-open-variant-outline', title: o.locked ? 'Unlock the layer' : 'Lock the layer (it cannot be moved or resized with the mouse)' });
+            const lck = h('ha-icon', { class: 'lck' + (o.locked ? ' on' : ''), icon: o.locked ? 'mdi:lock' : 'mdi:lock-open-variant-outline', title: o.locked ? 'Unlock the layer' : 'Lock the layer (it cannot be moved or resized with the mouse) – with several layers selected it locks all of them' });
             lck.addEventListener('pointerdown', (e) => e.stopPropagation());
             lck.addEventListener('click', (e) => { e.stopPropagation(); this._toggleLock(o); });
             const mkIb = (icon, title, fn, cls, off) => { const x = h('ha-icon', { class: 'ib ' + (cls || '') + (off ? ' off' : ''), icon, title }); x.addEventListener('pointerdown', (e) => e.stopPropagation()); x.addEventListener('click', (e) => { e.stopPropagation(); if (!off) fn(); }); return x; };
             const cc = mkIb('mdi:content-copy', 'Copy the layer to the clipboard (Ctrl+C) – it can be pasted into another layer, to the top level and into another card', () => this._copy(o.id));
             const cv = mkIb('mdi:content-paste', o.locked ? 'The layer is locked' : 'Paste the copied layer inside this layer', () => this._paste('child', o.id), '', !this._clip() || !!o.locked || !!this._st);
             const up = mkIb('mdi:arrow-up', 'One layer up (forward)', () => this._order(1, o.id), '', i >= list.length - 1);
+            const sa = (o.children || []).length ? mkIb('mdi:select-group', 'Select everything in this group (also: double-click the row)', () => this._selChildren(o)) : null;
             const dn = mkIb('mdi:arrow-down', 'One layer down (backward)', () => this._order(-1, o.id), '', i <= 0);
             const vw = d === 0 && hasViews(this._cfg) ? mkIb(o.view === '*' ? 'mdi:layers-triple' : 'mdi:layers-outline', o.view === '*' ? 'The object is on all views – click to keep it only on this one' : 'Show the object on all views', () => { if (o.view === '*') { if (this._view === 'main') delete o.view; else o.view = this._view; } else o.view = '*'; this._emit(); this._renderSide(); }, o.view === '*' ? 'on' : '') : null;
             const dl = mkIb('mdi:delete', o.locked ? 'Unlock the layer so it can be removed' : 'Remove the object', () => this._del(o.id), 'dng', !!o.locked || !!this._st);
@@ -8323,11 +11078,20 @@ ha-icon.arr{flex:none;display:flex;--mdc-icon-size:20px;opacity:.75;transition:t
             const chv = nk ? h('ha-icon', { class: 'chv', icon: coll ? 'mdi:chevron-right' : 'mdi:chevron-down', title: coll ? 'Expand the group' : 'Collapse the group' }) : null;
             if (chv) { chv.addEventListener('pointerdown', (e) => e.stopPropagation()); chv.addEventListener('click', (e) => { e.stopPropagation(); if (coll) this._coll.delete(o.id); else this._coll.add(o.id); this._renderSide(); }); }
             const cnt = coll ? h('span', { class: 'cnt' }, ' (' + this._countDesc(o) + (this._countDesc(o) === 1 ? ' object)' : ' objects)')) : null;
-            const r = h('div', { class: 'tr' + (this._ms.size > 1 ? (this._ms.has(o.id) ? ' msel' : '') : (o.id === this._sel ? ' sel' : '')) + (o.hidden || o.edhide ? ' hid' : ''), style: `padding-left:${8 + d * 26}px` },
-              chv || h('span', { class: 'chs' }), eye, h('ha-icon', { icon: o.kind === 'slider' && o.slider && o.slider.cd ? 'mdi:timer-sand' : KIND_ICON[o.kind] }), h('span', { class: 'nm' }, o.name || o.id, cnt), vw, cp, cc, cv, lck, up, dn, dl);
-            r.addEventListener('click', (ev) => { this._select(o.id, ev.shiftKey || ev.ctrlKey || ev.metaKey); try { this._cw.focus({ preventScroll: true }); } catch (er) { /* */ } });
+            const gl = Array.from({ length: d }, (_, k) => `linear-gradient(var(--divider-color,#8886),var(--divider-color,#8886))`).join(','), gp = Array.from({ length: d }, (_, k) => `${16 + k * 26}px 0`).join(',');
+            const r = h('div', { class: 'tr' + (this._ms.size > 1 ? (this._ms.has(o.id) ? ' msel' : '') : (o.id === this._sel ? ' sel' : '')) + (o.hidden || o.edhide ? ' hid' : ''), style: `padding-left:${8 + d * 26}px` + (d ? `;background-image:${gl};background-position:${gp};background-size:1px 100%;background-repeat:no-repeat` : '') },
+              chv || h('span', { class: 'chs' }), eye, h('ha-icon', { icon: o.kind === 'slider' && o.slider && o.slider.cd ? 'mdi:timer-sand' : o.kind === 'group' && (o.group || {}).dir === 'tabs' ? 'mdi:tab' : KIND_ICON[o.kind] }), h('span', { class: 'nm' }, o.name || o.id, cnt), sa, vw, cp, cc, cv, lck, up, dn, dl);
+            r.addEventListener('click', (ev) => {
+              if (ev.shiftKey && !ev.ctrlKey && !ev.metaKey) { /* Shift + click: everything from the anchor (the last row clicked without Shift) to this row, as the rows are listed */
+                const ids = [...tree.querySelectorAll('.tr[data-id]')].map((x) => x.dataset.id), a0 = ids.indexOf(this._lyAnchor || this._sel), b0 = ids.indexOf(o.id);
+                if (a0 >= 0 && b0 >= 0) this._setMulti(ids.slice(Math.min(a0, b0), Math.max(a0, b0) + 1).filter((x) => !this._isLocked(x) || x === o.id), o.id);
+                else { this._select(o.id); this._lyAnchor = o.id; }
+              } else { this._select(o.id, ev.ctrlKey || ev.metaKey); this._lyAnchor = o.id; } /* Ctrl + click: one layer at a time */
+              try { this._cw.focus({ preventScroll: true }); } catch (er) { /* */ }
+            });
             /* moving layers with the mouse: drag a row above / below another (row edge) or into a group (middle of the group row) */
             r.dataset.id = o.id;
+            if ((o.children || []).length) r.addEventListener('dblclick', (e) => { e.stopPropagation(); this._selChildren(o); }); /* double-click on a group row = select everything in it */
             if (!this._st && !this._isLocked(o.id)) r.addEventListener('pointerdown', (e) => this._treeDrag(e, o.id, tree));
             tree.append(r);
             if (o.children && !coll) draw(o.children, d + 1);
@@ -8336,18 +11100,31 @@ ha-icon.arr{flex:none;display:flex;--mdc-icon-size:20px;opacity:.75;transition:t
         if (!this._cfg.objects.length) tree.append(h('div', { class: 'tr hint', style: 'display:flex;align-items:center;gap:8px;flex-wrap:wrap' }, 'No objects yet. Add them with the buttons above, or',
           h('button', { class: 'tb', onclick: () => this._exDlg() }, h('ha-icon', { icon: 'mdi:lightbulb-on-outline' }), 'start with an example')));
         draw(this._cfg.objects, 0);
-        const parts = [tree];
+        const tbtn = (icon, title, fn) => { const b = h('button', { class: 'tb', title, style: 'padding:2px 8px' }, h('ha-icon', { icon })); b.addEventListener('click', fn); return b; };
+        const grpIds = () => { const a = []; walk(this._cfg.objects, (x) => { if ((x.children || []).length) a.push(x.id); }); return a; };
+        const flOn = this._flState().on;
+        const tools = h('div', { class: 'treetb', style: 'display:flex;gap:6px;align-items:center;margin:0 0 4px' },
+          tbtn('mdi:unfold-less-horizontal', 'Collapse all groups', () => { this._coll = new Set(grpIds()); this._renderSide(); }),
+          tbtn('mdi:unfold-more-horizontal', 'Expand all groups', () => { this._coll = new Set(); this._renderSide(); }),
+          h('span', { style: 'flex:1' }),
+          tbtn(flOn ? 'mdi:dock-window' : 'mdi:window-restore', flOn ? 'Dock the layers back under the canvas' : 'Detach the layers into a floating window that you can move next to the preview', () => { this._flState({ on: !flOn }); this._renderSide(); }));
+        const parts = [], lay = [], fsL = this._isFs() ? this._fsLay : null; /* full screen: the layers live in the right column under the canvas */
+        if (flOn && !fsL) {
+          this._flPanel(tree, tools);
+          parts.push(h('div', { class: 'hint', style: 'margin:0 0 8px;display:flex;align-items:center;gap:8px' }, h('ha-icon', { icon: 'mdi:window-restore' }), 'The layers are in a floating window.', h('button', { class: 'tb', onclick: () => { this._flState({ on: false }); this._renderSide(); } }, 'Dock back')));
+        } else { this._flHide(); (fsL ? lay : parts).push(tools, tree); }
         if (!this._st && this._clip()) {
           const pb = h('button', { class: 'tb', title: 'Paste the copied layer to the top level (outside other objects); Ctrl+V pastes next to the selected layer', style: 'margin:4px 0' }, h('ha-icon', { icon: 'mdi:content-paste' }), 'Paste the layer to the top level (' + (this._clip().o.name || this._clip().o.id) + ')');
           pb.addEventListener('click', () => this._paste('root'));
-          parts.push(pb);
+          (fsL ? lay : parts).push(pb);
         }
         const o = this._o, st = !!this._st;
-        const cardForm = () => (st ? [this._cardStateForm()] : []);
+        const cardForm = () => (st ? [h('div', { class: 'sec', style: 'margin:18px 0 4px;padding-top:10px;border-top:2px solid var(--divider-color,#8884)' }, 'The whole card in this state'), this._cardStateForm()] : []);
         if (this._ms.size > 1) parts.push(this._multiPanel(), ...cardForm());
-        else if (o) parts.push(st ? this._objStatePos(o) : this._props(this._layer(o)), ...cardForm());
+        else if (o) parts.push(st ? (OST_KINDS.includes(o.kind) ? this._objStateFull(o) : this._objStatePos(o)) : this._props(this._layer(o)), ...cardForm());
         else if (st) parts.push(h('div', { class: 'hint', style: 'margin-bottom:6px' }, 'Select an object on the canvas or in the list and move it if it should have a different position or size in this state. Below are the settings of the card itself in this state.'), this._cardStateForm());
         else parts.push(h('div', { class: 'hint' }, 'Select an object on the canvas or in the list. The settings of the card itself are in the “Card” tab.'));
+        if (fsL) fsL.replaceChildren(...lay);
         this._side.replaceChildren(...parts);
       }
 
@@ -8358,7 +11135,7 @@ ha-icon.arr{flex:none;display:flex;--mdc-icon-size:20px;opacity:.75;transition:t
         const dz = col(), ent = col(), cssL = col(), rest = col(), xtra = col();
         /* v2: below the canvas the rectangle has only the Entity and a settings selection; the individual blocks are marked and added as needed */
         const SDo = SO && opts && opts.sd; /* editing an object state: also a settings selection (only those the state changes are shown) */
-        const PK = !this._st && (!SO || !!SDo);
+        const PK = (!this._st || !!(opts && opts.cs)) && (!SO || !!SDo);
         const tg = (id, label, el, core) => { if (el && PK) { el.dataset.blk = id; el.dataset.blkl = label; if (core && !SO) el.dataset.core = '1'; } return el; };
         const head = SO ? null : h('div', { class: 'g2' }, this._nameId(o, 'name'), this._nameId(o, 'id'));
         const inGrid = this._gon() && (() => { const ff = this._find(o.id); return !!ff && !ff.parent; })();
@@ -8371,7 +11148,7 @@ ha-icon.arr{flex:none;display:flex;--mdc-icon-size:20px;opacity:.75;transition:t
               s.addEventListener('change', () => this._setPlacement(real, s.value === 'abs')); return s; })()) : null;
           /* rectangle: order of the Design section – overflow, transition, size, position, center, radius, rotation, z-index, opacity, colors, border, shadow, ripple, blending */
           const isBox = PK;
-          const ovSel = tg('overflow', 'Overflow (clip content)', o.kind === 'image' || o.kind === 'card' || o.kind === 'slider' || o.kind === 'buttons' || o.kind === 'group' || o.kind === 'select' || o.kind === 'lyrics' || o.kind === 'graph' || o.kind === 'pager' || o.kind === 'switch' || o.kind === 'keypad' ? null : this._cssSel('Overflow', o, 'overflow', [['', '(default)'], ['visible', 'visible'], ['hidden', 'hidden'], ['auto', 'auto']]));
+          const ovSel = tg('overflow', 'Overflow (clip content)', o.kind === 'image' || o.kind === 'card' || o.kind === 'slider' || o.kind === 'buttons' || o.kind === 'select' || o.kind === 'lyrics' || o.kind === 'media' || o.kind === 'graph' || o.kind === 'pager' || o.kind === 'switch' || o.kind === 'keypad' ? null : this._cssSel('Overflow', o, 'overflow', o.kind === 'group' ? (() => { const pf = this._find(o.id), pg = pf && pf.parent && pf.parent.kind === 'group' && (pf.parent.group || {}).dir === 'tabs'; return [['', '(default)'], ['visible', 'visible – the content may overflow the group'], ['hidden', pg ? 'hidden – clipped at the edge of the tab area (a tab page always fills the whole area – to clip at your own box, put the objects into an inner Group with its own size and set Overflow there)' : 'hidden – the content is clipped at the group edge (including shadows: for rounded content set the same Radius on the group, otherwise a square corner of the shadow shows)'], ['auto', 'auto – shows scrollbars when needed']]; })() : [['', '(default)'], ['visible', 'visible'], ['hidden', 'hidden'], ['auto', 'auto']]));
           const trEl = o.kind === 'pager' || o.kind === 'switch' || o.kind === 'keypad' || isCdAny ? null : o.kind === 'graph' ? tg('ganim', 'Graph drawing animation', this._graphAnimForm(o)) : tg('transition', 'Transition', this._cssTxt('Transition', o, 'transition', { ph: 'all 0.2s ease', hint: 'Smooth transition when the look changes (e.g. on a state or hover), written as a CSS transition: property, duration, easing – e.g. all 0.2s ease. It applies to the change into the given look: if you set it in a state, it applies on the transition into that state, if in the base, on the return.' }));
           if (isBox) body.append(...[ovSel, trEl].filter(Boolean));
           let geo = null, geoB = null;
@@ -8381,21 +11158,23 @@ ha-icon.arr{flex:none;display:flex;--mdc-icon-size:20px;opacity:.75;transition:t
             h('div', { class: 'g2' }, this._cssSel('Vertical alignment (align-self)', o, 'align-self', ALN), this._cssSel('Horizontal alignment (justify-self)', o, 'justify-self', ALN)),
             h('div', { class: 'g2' }, this._cssTxt('Width (empty = fills the cell)', o, 'width', { px: true }), this._cssTxt('Height (empty = fills the cell)', o, 'height', { px: true })),
             h('div', { class: 'g2' }, this._cssTxt('Min. width', o, 'min-width', { px: true, ph: '–' }), this._cssTxt('Min. height', o, 'min-height', { px: true, ph: '–' })),
+            h('div', { class: 'g2' }, this._cssTxt('Max. width', o, 'max-width', { px: true, ph: '–' }), this._cssTxt('Max. height', o, 'max-height', { px: true, ph: '–' })),
             this._cssTxt('Aspect ratio', o, 'aspect-ratio', { ph: '1 / 1', hint: 'E.g. 1 / 1 keeps the object square – the width follows the height (or the other way round).' }),
             this._cssTxt('Outer margin (margin)', o, 'margin', { px: true, ph: '0 or 4px 8px' })];
           if (inGrid && !(real && real.abs)) {
             if (PK) { /* v2: the same blocks as outside the grid – Size and position (+ placement, alignment, margin) and Radius / rotation / opacity */
               const gp = gridParts();
               geo = h('div', {}, placeSel, h('div', { class: 'hint', style: 'margin-bottom:6px' }, `The object is in the grid in area “${o.id}” (by ID); areas are defined in the Card tab.`), ...gp.slice(1));
-              geoB = h('div', {}); tg('geo', 'Size and position', geo); tg('shape', o.kind === 'buttons' ? 'z-index, opacity' : o.kind === 'slider' || o.kind === 'switch' || o.kind === 'keypad' || o.kind === 'text' || o.kind === 'card' || o.kind === 'group' ? 'Rotation, z-index, opacity' : 'Rounding, rotation, opacity', geoB);
+              geoB = h('div', {}); tg('geo', 'Size and position', geo, o.kind === 'resolution' || (o.kind === 'group' && (o.group || {}).dir === 'tabs')); tg('shape', o.kind === 'buttons' ? 'z-index, opacity' : o.kind === 'slider' || o.kind === 'switch' || o.kind === 'keypad' || o.kind === 'text' || o.kind === 'card' ? 'Rotation, z-index, opacity' : 'Rounding, rotation, opacity', geoB);
               body.append(geo, geoB);
             } else body.append(...gridParts());
           }
           else if (isBox) { /* size, position and center = one common block, without a hint */
             geo = h('div', {}, h('div', { class: 'g2' }, this._cssTxt('Width', o, 'width', { px: true, pos: true, nohint: true }), this._cssTxt('Height', o, 'height', { px: true, pos: true, nohint: true })),
               h('div', { class: 'g2' }, this._cssTxt('X (left)', o, 'left', { px: true, pos: true, nohint: true }), this._cssTxt('Y (top)', o, 'top', { px: true, pos: true, nohint: true })),
-              h('div', { class: 'g2' }, this._anchorTxt('X (right)', o, 'right', 'left'), this._anchorTxt('Y (bottom)', o, 'bottom', 'top')));
-            geoB = h('div', {}); tg('geo', 'Size and position', geo); tg('shape', o.kind === 'buttons' ? 'z-index, opacity' : o.kind === 'slider' || o.kind === 'switch' || o.kind === 'keypad' || o.kind === 'text' || o.kind === 'card' || o.kind === 'group' ? 'Rotation, z-index, opacity' : 'Rounding, rotation, opacity', geoB);
+              h('div', { class: 'g2' }, this._anchorTxt('X (right)', o, 'right', 'left'), this._anchorTxt('Y (bottom)', o, 'bottom', 'top')),
+              o.kind === 'image' || o.kind === 'camera' ? this._aspectRow(o) : null);
+            geoB = h('div', {}); tg('geo', 'Size and position', geo, o.kind === 'resolution' || (o.kind === 'group' && (o.group || {}).dir === 'tabs')); tg('shape', o.kind === 'buttons' ? 'z-index, opacity' : o.kind === 'slider' || o.kind === 'switch' || o.kind === 'keypad' || o.kind === 'text' || o.kind === 'card' ? 'Rotation, z-index, opacity' : 'Rounding, rotation, opacity', geoB);
             if (placeSel) geo.prepend(placeSel);
             body.append(geo, geoB);
           }
@@ -8419,31 +11198,36 @@ ha-icon.arr{flex:none;display:flex;--mdc-icon-size:20px;opacity:.75;transition:t
           const put = (...k) => (geoB || geo || body).append(...k.filter(Boolean));
           /* button row: radius and rotation are set on the individual buttons / make no sense */
           const BTN = o.kind === 'buttons';
-          put(h('div', { class: BTN ? '' : o.kind === 'slider' || o.kind === 'switch' || o.kind === 'keypad' || o.kind === 'text' || o.kind === 'card' || o.kind === 'group' ? 'g2' : 'g3' }, BTN || o.kind === 'slider' || o.kind === 'switch' || o.kind === 'keypad' || o.kind === 'text' || o.kind === 'card' || o.kind === 'group' ? null : this._cssTxt('Corner radius', o, 'border-radius', { px: true, ph: '12px | 50%', nohint: !!geo }), BTN ? null : this._row('Rotation (°)', ri), this._cssTxt('z-index', o, 'z-index', { nohint: !!geo })),
+          put(h('div', { class: BTN ? '' : o.kind === 'slider' || o.kind === 'switch' || o.kind === 'keypad' || o.kind === 'text' || o.kind === 'card' || o.kind === 'group' ? 'g2' : 'g3' }, BTN || o.kind === 'slider' || o.kind === 'switch' || o.kind === 'keypad' || o.kind === 'text' || o.kind === 'card' ? null : this._cssTxt('Corner radius', o, 'border-radius', { px: true, ph: '12px | 50%', nohint: !!geo, hint: o.kind === 'group' ? 'Rounds the clipping edge of the group (with Overflow = hidden) – use the same radius as the rounded content.' : undefined }), BTN ? null : this._row('Rotation (°)', ri), this._cssTxt('z-index', o, 'z-index', { nohint: !!geo })),
             isBox ? null : ovSel,
             OST_KINDS.includes(o.kind) ? this._cssTxt('Opacity', o, 'opacity', { ph: '1', hint: '0 % = invisible, 100 % = fully visible.', nohint: !!geo }) : null);
+          /* hidden in the base and “visible” in a card state = an object shown only in that state (a hidden object keeps its place and does not take clicks) */
+          put(this._cssSel('Visibility', o, 'visibility', [['', '(visible)'], ['visible', 'visible'], ['hidden', 'hidden – not shown, not clickable']]), this.__visHint ? null : h('div', { class: 'hint' }, 'Hidden keeps the place of the object. To show it only in a card state: set “hidden” here and “visible” in that state.'));
           if (!isBox && trEl) body.append(trEl);
         }
         {
           const body = dz;
           /* the button row and the slider have no own text / icon – colors and ripple are set on the buttons, or in the slider */
-          const own = o.kind === 'buttons' || o.kind === 'slider' || o.kind === 'select' || o.kind === 'lyrics' || o.kind === 'graph' || o.kind === 'gauge' || o.kind === 'camera' || o.kind === 'pager' || o.kind === 'switch' || o.kind === 'keypad';
+          const own = o.kind === 'buttons' || o.kind === 'slider' || o.kind === 'select' || o.kind === 'lyrics' || o.kind === 'media' || o.kind === 'graph' || o.kind === 'gauge' || o.kind === 'camera' || o.kind === 'vacuum' || o.kind === 'ticker' || o.kind === 'pager' || o.kind === 'switch' || o.kind === 'keypad';
           /* the slider draws the track, fill and rounding itself (Slider section) – the object around it is only a transparent box without background, border, rounding and shadow */
           const inText = o.kind === 'box' || o.kind === 'circle' || o.kind === 'text';
-          if (o.kind === 'image') body.append(tg('border', 'Border', this._border(o)), tg('shadow', 'Object shadow (box-shadow)', this._shadow(o)));
+          if (o.kind === 'image') body.append(...[tg('border', 'Border', this._border(o)), tg('shadow', 'Object shadow (box-shadow)', this._shadow(o)), this._st ? null : tg('imgflt', 'Filters', this._imgFilters(o))].filter(Boolean));
           /* a group is only a container – the look (colors, background, border, shadow, ripple, blending) belongs to the objects in it */
-          if (o.kind !== 'slider' && o.kind !== 'text' && o.kind !== 'image' && o.kind !== 'card' && o.kind !== 'group' && o.kind !== 'switch' && o.kind !== 'keypad') body.append(...[own || inText ? null : tg('color', o.kind === 'icon' ? 'Icon color' : 'Text color', this._cssColor(o.kind === 'icon' ? 'Icon color' : 'Text color', o, 'color')), o.kind === 'buttons' ? null : tg('bg', 'Background color', this._background(o)),
+          if (o.kind !== 'slider' && o.kind !== 'text' && o.kind !== 'image' && o.kind !== 'card' && o.kind !== 'group' && o.kind !== 'switch' && o.kind !== 'keypad') body.append(...[own || inText ? null : tg('color', o.kind === 'icon' ? 'Icon color' : o.kind === 'shape' ? 'Fill color' : 'Text color', this._cssColor(o.kind === 'icon' ? 'Icon color' : o.kind === 'shape' ? 'Fill color' : 'Text color', o, 'color')), o.kind === 'buttons' ? null : tg('bg', 'Background color', SDo && ['box', 'circle', 'text', 'icon'].includes(o.kind) ? h('div', {}, this._background(o), this._bgaForm(opts.sd, o)) : this._background(o)),
             o.kind === 'buttons' ? null : tg('border', 'Border', this._border(o)), o.kind === 'buttons' ? null : tg('shadow', 'Object shadow (box-shadow)', this._shadow(o)), ...(PK ? [own || SO ? null : tg('ripple', 'Ripple effect', this._ripple(o)), ...(o.kind === 'pager' ? [] : [tg('blend', 'Blending with the backdrop', this._blend(o))])] : [...(o.kind === 'pager' ? [] : [this._blend(o)]), own || SO ? null : this._ripple(o)])].filter(Boolean));
-          if ((!SO || SDo) && o.kind !== 'buttons' && o.kind !== 'select' && o.kind !== 'lyrics' && o.kind !== 'pager' && o.kind !== 'switch' && o.kind !== 'keypad' && !isCdAny) body.append(tg('mask', 'Mask', this._maskForm(o)));
-          if (!SO && !((this._find(o.id) || {}).parent)) body.append(tg('lockrole', 'Card lock role', this._lockRoleForm(o)));
+          if ((!SO || SDo) && o.kind !== 'buttons' && o.kind !== 'select' && o.kind !== 'lyrics' && o.kind !== 'media' && o.kind !== 'pager' && o.kind !== 'switch' && o.kind !== 'keypad' && !isCdAny) body.append(tg('mask', 'Mask', this._maskForm(o)));
+          if (!SO && ['buttons', 'card', 'group', 'keypad'].includes(o.kind) && !((this._find(o.id) || {}).parent)) body.append(tg('lockrole', 'Card lock role', this._lockRoleForm(o)));
+        }
+        if (o.kind === 'shape') { /* only what makes sense for a shape (the look comes from the fill color, gradient, stroke and shadow); before the shape is drawn only the box */
+          const KEEP = o.shp && o.shp.d ? ['geo', 'overflow', 'shape', 'color', 'act', 'blend', 'transition', 'mask'] : ['geo', 'shape'];
+          for (let i = dz.length - 1; i >= 0; i--) { const n = dz[i]; if (n.dataset && n.dataset.blk && !KEEP.includes(n.dataset.blk)) dz.splice(i, 1); }
         }
         {
           const body = rest;
-          if (SO && o.kind === 'buttons') {
-          /* in a state only the look of the field changes (position, size, opacity…) */
-        } else if (o.kind === 'buttons') {
+        if (o.kind === 'buttons') {
+          /* in a state the same settings as in the object (layout of the row and every button); the list of buttons itself is changed only in the base */
           const bf = this._buttonsForm(o);
-          body.append(bf); ent.append(bf._parts.ent); if (PK) dz.unshift(tg('btnlay', 'Button layout', h('div', {}, ...bf._parts.lay), true)); else dz.unshift(...bf._parts.lay);
+          body.append(bf); if (!SO) ent.append(bf._parts.ent); if (PK) dz.unshift(tg('btnlay', 'Button layout', h('div', {}, ...bf._parts.lay), true)); else dz.unshift(...bf._parts.lay);
         } else if (o.kind === 'slider') {
           const sf = this._sliderForm(o);
           if (PK) { /* v2: in Entity only the entity and "What the slider controls", everything else is separate blocks to add */
@@ -8482,12 +11266,35 @@ ha-icon.arr{flex:none;display:flex;--mdc-icon-size:20px;opacity:.75;transition:t
             body.append(tg('camain', 'Image and refresh', cf2.main, true));
             if (!SO) body.append(tg('act', 'Action (tap / hold)', h('div', {}, this._cardActions(o, () => this._renderSide()), h('div', { class: 'hint' }, 'Without an added action the camera does not react to clicks.'))));
           }
+        } else if (o.kind === 'vacuum') {
+          if (!SO) {
+            const vf = this._vacForm(o);
+            ent.append(...vf.ent);
+            body.append(tg('vcmain', 'Map alignment and background picture', vf.main, true), tg('vclay', 'Walls, floor and rooms', vf.lay, true),
+              tg('vcpath', 'Path', vf.path, true), tg('vcmark', 'Robot and charger', vf.mark, true));
+          }
+        } else if (o.kind === 'ticker') {
+          if (!SO) {
+            const tf = this._tickerForm(o);
+            ent.append(...tf.ent);
+            body.append(tg('tkmain', 'Mode and movement', tf.main, true), tg('tkitems', 'Items (icon, text, condition, action)', tf.items, true));
+          }
         } else if (o.kind === 'graph') {
           if (!SO) {
             const gf = this._graphForm(o);
             ent.append(...gf.ent);
             body.append(tg('grmain', 'Graph data (range, number of values)', gf.main, true), tg('grcol', 'Graph colors (fill, line)', gf.col),
               tg('grdots', 'Dots on the line', gf.dots), tg('grhover', 'Value bubble (mouse / touch)', gf.hover));
+          }
+        } else if (o.kind === 'media') {
+          if (!SO) {
+            const mf = this._mediaForm(o);
+            ent.append(...mf.ent);
+            body.append(tg('mdmain', 'Library and playback', mf.main, true), tg('mdlook', 'Look', mf.look), tg('mdmsg', 'Texts', mf.msg),
+              tg('tcolor', 'Text color', this._cssColor('Text color', o, 'color')),
+              tg('tfont', 'Font size and weight', h('div', { class: 'g2' }, this._cssTxt('Font size', o, 'font-size', { px: true }),
+                this._cssSel('Weight', o, 'font-weight', [['', '(default)'], ['300', 'thin'], ['400', 'normal'], ['600', 'semi-bold'], ['700', 'bold']]))),
+              tg('tfam', 'Font family', this._cssTxt('Font', o, 'font-family')));
           }
         } else if (o.kind === 'lyrics') {
           if (!SO) {
@@ -8511,10 +11318,14 @@ ha-icon.arr{flex:none;display:flex;--mdc-icon-size:20px;opacity:.75;transition:t
               tg('tfam', 'Font family', h('div', { class: 'g2' }, this._cssSel('Text-align', o, 'text-align', [['', '(default)'], ['left', 'left'], ['center', 'center'], ['right', 'right']]), this._cssTxt('Font', o, 'font-family'))),
               tg('tspace', 'Letter spacing and line height', h('div', { class: 'g2' }, this._cssTxt('Letter spacing', o, 'letter-spacing', { px: true }), this._cssTxt('Line height', o, 'line-height'))),
               tg('tpad', 'Padding', this._padding(o)),
-              tg('seltext', 'Text in the select', sf.text), tg('selarrow', 'Arrow', sf.arrow), tg('sellist', 'List look', sf.list), tg('selopts', 'Custom options and names', sf.opts));
+              tg('seltext', 'Text in the select', sf.text), tg('selarrow', 'Arrow', sf.arrow), tg('sellist', 'List look', sf.list), tg('selopts', 'Options (manual list or automatic)', sf.opts));
           } else body.append(...this._stTextBlocks(o, tg));
         } else if (o.kind === 'group') {
-          if (!SO) { const gf = this._groupForm(o); if (PK) dz.unshift(tg('grplay', 'Group layout', gf, true)); else dz.unshift(gf); }
+          if (!SO) {
+            const gf = this._groupForm(o), isT = (o.group || {}).dir === 'tabs';
+            if (PK) { if (isT) dz.unshift(tg('grplay', 'Tab layout', gf, true), tg('tabbtn', 'Buttons', this._tabsStyle(o, 'btn'), true), tg('tabcol', 'Color, Border, Shadow', this._tabsStyle(o, 'colors'), true), tg('tabfont', 'Font', this._tabsStyle(o, 'font'), true), tg('tabanim', 'Animation', this._tabsStyle(o, 'anim'), true)); else dz.unshift(tg('grplay', 'Group layout', gf, true)); }
+            else dz.unshift(...(isT ? [gf, this._tabsStyle(o, 'btn'), this._tabsStyle(o, 'colors'), this._tabsStyle(o, 'font'), this._tabsStyle(o, 'anim')] : [gf]));
+          }
         } else if (o.kind === 'card') {
           body.append(...(SO ? [] : [this._chk('Pass clicks through (the card is display-only, the click goes to the card below it)', () => cardPass(o), (v) => { o.passClick = !!v; this._changed(); })]),
             this._cardYaml(o));
@@ -8559,16 +11370,70 @@ ha-icon.arr{flex:none;display:flex;--mdc-icon-size:20px;opacity:.75;transition:t
             this._imgMsg = h('div', { class: 'hint' }, '');
             if (o.src && !(o.ratio > 0) && !/\[\[\[/.test(o.src)) probe(o.src);
             body.append(this._txt('Image URL (local /local/… or http/https)', () => o.src, (v) => { o.src = v; if (!v) delete o.ratio; this._changed(); if (!/\[\[\[/.test(v)) probe(v); else if (this._imgMsg) this._imgMsg.textContent = ''; }, { ph: '/local/image.png or a template [[[ … ]]]' }),
+              this._assetsBtn({ kind: 'all', title: 'Images and icons', onPick: (u) => { o.src = u; delete o.ratio; this._changed(); this._updateStage(); this._renderSide(); } }),
               this._imgMsg,
               window.McdTemplateHelper ? h('div', { style: 'margin:-2px 0 8px' }, h('button', { class: 'tb', title: 'Build the image address by clicking – e.g. the entity_picture attribute of a player', onclick: () => {
                 const TH = window.McdTemplateHelper;
                 const nz = (t) => String(t).replace(/let v = (?:st;|s\.state;(?: \/\* [^*]*\*\/)?)/, 'let v = V;');
                 const spec = o.thSpec && o.src && nz(TH.generate(o.thSpec)) === nz(o.src) ? o.thSpec : undefined;
-                this._thDlg = TH.open({ parent: this.shadowRoot, hass: this._hass, ...this._thE(this._effEnt(o, true)), spec, applyLabel: 'Insert as the image URL',
+                this._thDlg = TH.open({ parent: this.shadowRoot, hass: this._hass, ...this._thE(this._effEnt(o, true)), spec, pickImage: this._assetsOn() ? (cb) => this._assetsDlg({ kind: 'images', title: 'Images', onPick: cb }) : null, tabs: this._tabsInfo(), applyLabel: 'Insert as the image URL',
                   onApply: (js, sp) => { this._thDlg = null; o.src = js; o.thSpec = sp; delete o.ratio; this._changed(); this._renderSide(); }, onCancel: () => { this._thDlg = null; } });
               } }, h('ha-icon', { icon: 'mdi:auto-fix' }), 'Template helper (URL from entity)')) : null,
+              h('div', { style: 'margin:-2px 0 8px' }, h('button', { class: 'tb', title: 'Change the image by date (seasons), time of day or day of the week', onclick: () => this._schedDlg(o.src, (js) => { o.src = js; delete o.thSpec; delete o.ratio; this._changed(); this._renderSide(); }, 'Image by date / time') }, h('ha-icon', { icon: 'mdi:calendar-clock' }), 'Schedule helper (by date / time)')),
               this._chk('Manual height (otherwise calculated from the image size)', () => o.manualH, (v) => { if (v) o.manualH = true; else { delete o.manualH; if (imgAutoH(o)) this._syncPos(); } this._changed(); this._renderSide(); }),
-              this._row('Fit', (() => { const s = h('select', {}, ['cover', 'contain', 'fill', 'none'].map((x) => h('option', { value: x, selected: (o.fit || 'cover') === x }, x))); s.addEventListener('change', () => { o.fit = s.value; this._changed(); }); return s; })()));
+              (() => {
+                const sel = (opts, cur, fn) => { const x = h('select', {}, opts.map(([v, l]) => h('option', { value: v, selected: (cur || '') === v }, l))); x.addEventListener('change', () => fn(x.value)); return x; };
+                const setK = (k, v) => { if (v === '' || v == null) delete o[k]; else o[k] = v; this._changed(); };
+                const sld = (label, key, min, max, dflt, unit, hint) => {
+                  const has = () => o[key] != null && o[key] !== '', cur = has() ? +o[key] : dflt;
+                  const rg = h('input', { type: 'range', min, max, step: 1, value: cur, style: 'flex:1;min-width:0' });
+                  const lab = h('span', { class: 'hint', style: 'min-width:54px;text-align:right' }, has() ? cur + ' ' + unit : 'auto');
+                  rg.addEventListener('input', () => { lab.textContent = rg.value + ' ' + unit; setK(key, +rg.value); if (key === 'ix' || key === 'iy') delete o.pos; });
+                  const rs = h('button', { class: 'tb danger', title: 'Restore defaults', onclick: () => { setK(key, ''); rg.value = dflt; lab.textContent = 'auto'; } }, '\u2715');
+                  return this._row(label, h('div', { class: 'inl' }, rg, lab, rs), hint ? h('div', { class: 'hint' }, hint) : null);
+                };
+                return h('div', {},
+                  h('div', { class: 'g2' },
+                    this._row('Fit', sel([['cover', 'Fill (cover)'], ['contain', 'Whole image (contain)'], ['fill', 'Stretch (100 % \u00d7 100 %)'], ['none', 'Original size']], o.fit || 'cover', (v) => { o.fit = v; this._changed(); })),
+                    this._row('Position', sel([['center', 'Center'], ['top', 'Top'], ['bottom', 'Bottom'], ['left', 'Left'], ['right', 'Right'], ['top left', 'Top left'], ['top right', 'Top right'], ['bottom left', 'Bottom left'], ['bottom right', 'Bottom right']], o.pos || 'center', (v) => { delete o.ix; delete o.iy; setK('pos', v === 'center' ? '' : v); this._renderSide2 ? this._renderSide2() : this._renderSide(); }))),
+                  sld('Image opacity', 'iopacity', 0, 100, 100, '%', '100 % = fully visible.'),
+                  sld('Image blur', 'blur', 0, 40, 0, 'px', '0 = sharp.'),
+                  sld('Image size', 'zoom', 10, 400, 100, '%', 'In % of the object width, scales around the chosen position (center by default). Empty = by Fit.'),
+                  sld('X offset (horizontal)', 'ix', 0, 100, 50, '%', '0 % = left edge of the image at the left edge of the object, 50 % = center, 100 % = right edge.'),
+                  sld('Y offset (vertical)', 'iy', 0, 100, 50, '%', '0 % = top edge, 50 % = center, 100 % = bottom edge.'));
+              })());
+          } else if (o.kind === 'shape') {
+            /* free shape: the outline is drawn in the SVG editor (o.shp = { d, vw, vh }); the look = color, gradient, stroke and shadow like the other objects */
+            const S = isObj(o.shp) ? o.shp : {}, has = !!S.d;
+            const setS = (k, v) => { o.shp = Object.assign({}, o.shp || {}); if (v === '' || v == null) delete o.shp[k]; else o.shp[k] = v; this._changed(); };
+            if (!SO) body.append(tg('shpmain', 'Shape', h('div', {},
+              h('div', { class: 'hint' }, has ? 'Edit the outline in the editor. When the object is resized the shape is stretched with it (or keeps its proportions).' : 'First set the size and position of the object, then press Create shape. The part of the card under the object is shown as a background so you can trace it.'),
+              h('div', { style: 'display:flex;gap:6px;flex-wrap:wrap;margin:6px 0' },
+                h('button', { class: 'tb', style: 'background:var(--primary-color);color:#fff;border-color:var(--primary-color)', onclick: () => this._shapeDlg(o) }, h('ha-icon', { icon: 'mdi:vector-curve', style: '--mdc-icon-size:16px' }), has ? ' Edit shape…' : ' Create shape…'),
+                has ? h('button', { class: 'tb', title: 'Make the object box exactly as big as the outline (the shape stays where it is)', onclick: () => this._shapeFit(o) }, 'Fit to the shape') : null,
+                this._assetsOn() ? h('button', { class: 'tb', title: 'Pick a shape stored in the Assets Library (outline, layers and optionally the look)', onclick: () => this._shapeFromLib(o) }, h('ha-icon', { icon: 'mdi:folder-open-outline', style: '--mdc-icon-size:16px' }), ' From library…') : null,
+                has && this._assetsOn() ? h('button', { class: 'tb', title: 'Save this shape (outline, layers and look) to the Assets Library', onclick: () => this._shapeToLib(o) }, h('ha-icon', { icon: 'mdi:content-save-outline', style: '--mdc-icon-size:16px' }), ' Save to library…') : null,
+                has ? h('button', { class: 'tb danger', onclick: () => { delete o.shp; this._changed(); this._renderSide(); } }, 'Remove the shape') : null),
+              has ? this._chk('Keep proportions (do not stretch with the object)', () => !!S.keep, (v) => setS('keep', v ? true : '')) : null,
+              has ? this._chk('Even-odd fill (overlapping parts make holes)', () => S.eo !== false, (v) => { o.shp = Object.assign({}, o.shp); if (v) delete o.shp.eo; else o.shp.eo = false; this._changed(); }) : null), true));
+            if (has) {
+              if (!SO) {
+                const setG = (k, v) => { o.shp = Object.assign({}, o.shp); o.shp.grad = Object.assign({}, o.shp.grad || {}, { [k]: v }); this._changed(); };
+                body.append(
+                  tg('shpgrad', 'Gradient fill', h('div', {},
+                    this._chk('Use a gradient instead of the plain color', () => !!S.grad, (v) => { o.shp = Object.assign({}, o.shp); if (v) o.shp.grad = { c1: 'rgba(66, 165, 245, 1)', c2: 'rgba(233, 30, 99, 1)', a: 90 }; else delete o.shp.grad; this._changed(); this._renderSide(); }),
+                    S.grad ? h('div', {}, h('div', { class: 'g2' }, this._row('Color 1', this._colorBox(S.grad.c1 || '', (v) => setG('c1', v))), this._row('Color 2', this._colorBox(S.grad.c2 || '', (v) => setG('c2', v)))),
+                      h('div', { class: 'g2' }, this._row('Middle color (optional)', this._colorBox(S.grad.c3 || '', (v) => setG('c3', v))), this._txt('Angle (0 = left to right, 90 = top to bottom)', () => S.grad.a, (v) => setG('a', v), { ph: '90', spin: true, unit: '°' }))) : null)),
+                  tg('shpstroke', 'Stroke (outline)', h('div', {}, this._txt('Stroke width', () => S.sw, (v) => setS('sw', v.trim()), { ph: '0 = no stroke', spin: true, unit: 'px' }), this._row('Stroke color', this._colorBox(S.sc || '', (v) => setS('sc', v))))));
+              }
+              body.append(
+                tg('ishadow', 'Shape shadow (drop-shadow / SVG)', this._shadow(o, { text: true, inset: true, spread: true, label: 'Shape shadow', get: () => o.icon_shadow || '', set: (v) => { if (v) o.icon_shadow = v; else delete o.icon_shadow; this._changed(); } })),
+                tg('ianim', 'Shape animation', h('div', {}, h('div', { class: 'g2' },
+                this._row('Animation', (() => { const sl = h('select', {}, h('option', { value: '' }, SO ? '(as base)' : '(none)'), ...(SO ? [h('option', { value: 'none', selected: o.anim === 'none' }, 'No animation')] : []), ...Object.keys(ANIMS).map((k) => h('option', { value: k, selected: o.anim === k }, ANIMS[k].label))); sl.addEventListener('change', () => { if (sl.value) o.anim = sl.value; else { delete o.anim; delete o.anim_dur; delete o.anim_when; } this._changed(); this._renderSide(); }); return sl; })()),
+                o.anim && ANIMS[o.anim] ? this._txt('Cycle duration (s)', () => o.anim_dur, (v) => { if (v === '' || isNaN(parseFloat(v))) delete o.anim_dur; else o.anim_dur = String(parseFloat(v)); this._changed(); }, { ph: String(ANIMS[o.anim].dur) + 's', spin: true, unit: 's' }) : null),
+                o.anim && ANIMS[o.anim] ? this._chk('Animate only when the entity is active (on, open, playing…)', () => o.anim_when === 'active', (v) => { if (v) o.anim_when = 'active'; else delete o.anim_when; this._changed(); }) : null,
+                o.anim && ANIMS[o.anim] ? h('div', { class: 'hint' }, 'Speed: smaller number = faster. With “only when active” the shape (or the card) must have an entity assigned.') : null)));
+            }
           } else {
             body.append(this._area('Text / HTML / [[[ JS template ]]]', () => o.text, (v) => { if (v === '') delete o.text; else o.text = v; this._changed(); },
               { hint: 'A template can also be used: [[[ return entity.state ]]]' }), this._helpBtn('text'));
@@ -8585,7 +11450,7 @@ ha-icon.arr{flex:none;display:flex;--mdc-icon-size:20px;opacity:.75;transition:t
             if (g.length) rest.push(tg(o.kind === 'icon' ? 'icon' : o.kind === 'image' ? 'image' : 'text', o.kind === 'icon' ? 'Icon' : o.kind === 'image' ? 'Image' : 'Text', h('div', {}, ...g), o.kind !== 'box' && o.kind !== 'circle'));
             rest.push(...keep0);
           }
-          if (o.kind !== 'image') body.append(
+          if (o.kind !== 'image' && o.kind !== 'shape') body.append(
             o.kind === 'box' || o.kind === 'circle' || o.kind === 'text' ? tg('tcolor', 'Text color', this._cssColor('Text color', o, 'color')) : null,
             isIcon ? null : tg('tfont', 'Font size and weight', h('div', { class: 'g2' }, this._cssTxt('Font size', o, 'font-size', { px: true }),
               this._cssSel('Weight', o, 'font-weight', [['', '(default)'], ['300', 'thin'], ['400', 'normal'], ['600', 'semi-bold'], ['700', 'bold'], ['900', 'extra bold']]))),
@@ -8600,17 +11465,20 @@ ha-icon.arr{flex:none;display:flex;--mdc-icon-size:20px;opacity:.75;transition:t
           if (o.kind === 'box' || o.kind === 'circle' || o.kind === 'text') body.append(tg('tshadow', 'Text shadow', this._shadow(o, { text: true, label: 'Text shadow', get: () => o.css['text-shadow'] || '', set: (v) => this._setCss(o, 'text-shadow', v) })));
         }
         }
-        if (o.kind === 'image' && !o.manualH && !this._st) {
+        if (o.kind === 'image' && !o.manualH && !this._st && !(o.css && o.css['aspect-ratio'])) {
           const hi = this._pos && this._pos.height;
           if (hi && hi.isConnected !== false && hi.parentElement) hi.parentElement.querySelectorAll('input,button').forEach((x) => { x.disabled = true; });
           else if (hi) hi.disabled = true;
         }
-        if (!this._st && !SO && !(o.kind === 'card' || o.kind === 'slider' || o.kind === 'buttons' || o.kind === 'select' || o.kind === 'lyrics' || o.kind === 'graph' || o.kind === 'gauge' || o.kind === 'camera' || o.kind === 'pager' || o.kind === 'switch' || o.kind === 'keypad')) {
+        if (!this._st && !SO && !(o.kind === 'card' || o.kind === 'slider' || o.kind === 'buttons' || o.kind === 'select' || o.kind === 'lyrics' || o.kind === 'media' || o.kind === 'graph' || o.kind === 'gauge' || o.kind === 'camera' || o.kind === 'vacuum' || o.kind === 'ticker' || o.kind === 'pager' || o.kind === 'switch' || o.kind === 'keypad')) {
           ent.append(this._txt('Entity (optional, otherwise inherited)', () => o.entity, (v) => { if (v) o.entity = v; else delete o.entity; this._changed(); }, { list: 'bcd-ent', hint: 'An object with an entity or an action is rendered as a nested button-card. Without its own entity it inherits the entity and actions (Tap, Double-tap, Hold) from the parent object or card.' }),
             ...(PK ? [] : [this._cardActions(o, () => this._renderSide())]),
             this._chk('Pass clicks through (the object does not react, the click goes to the card or object below it)', () => o.passClick, (v) => { if (v) o.passClick = true; else delete o.passClick; this._changed(); }));
           if (PK && o.kind !== 'group') dz.append(tg('act', 'Action (tap / hold)', h('div', {}, this._cardActions(o, () => this._renderSide()), h('div', { class: 'hint' }, 'Without an added action the object does not react to clicks (it inherits the action from the parent object or card).'))));
         }
+        /* in a state: its own Tap / Double-tap / Hold (they replace the base actions while the state is active; "No action" in a state turns the click off) */
+        if (SDo && ['box', 'circle', 'text', 'image', 'icon', 'group', 'shape'].includes(o.kind)) dz.append(tg('act', 'Action (tap / hold / double tap)', h('div', {}, this._cardActions(opts.sd, () => this._renderSide(), true),
+          h('div', { class: 'hint' }, 'Actions set here apply only while this state is active and replace the object’s base actions (e.g. Play → Pause). A state without an action keeps the base ones; choose “None” to switch the click off in this state.'))));
         this._acc = this._acc || {};
         const sec = (id, title, kids, blocks) => {
           id = PF + id;
@@ -8621,7 +11489,8 @@ ha-icon.arr{flex:none;display:flex;--mdc-icon-size:20px;opacity:.75;transition:t
         };
         const body = h('div', {});
         if (head) body.append(head);
-        if (ent.length) body.append(sec('entita', 'Entity', ent, true));
+        if (!SO && !this._st) { const pf = this._find(o.id); if (pf && pf.parent && pf.parent.kind === 'group' && (pf.parent.group || {}).dir === 'tabs') body.append(sec('tabinfo', 'Tab', [this._tabInfo(o)], true), sec('tabanim', 'Animation', [this._tabAnimForm(o, pf.parent)], false), sec('tablock', 'Lock this tab', [this._tabLockForm(o)], false)); this._tabReveal(o); }
+        if (ent.length && o.kind !== 'resolution' && !(o.kind === 'group' && (o.group || {}).dir === 'tabs')) body.append(sec('entita', 'Entity', ent, true)); /* Tabs has its own Entity field (input_select) in the Tab layout */
         const CDM = !PK && o.kind === 'slider' && o.slider && o.slider.cd && rest.length;
         if (CDM) {
           /* countdown: one Design section – first the slider shape, then position and rotation, finally the look (ticks, thumb, font, texts) */
@@ -8666,27 +11535,30 @@ ha-icon.arr{flex:none;display:flex;--mdc-icon-size:20px;opacity:.75;transition:t
             }
           }
           /* icon: a fixed order of settings (the same in the object and in its states) */
-          if (o.kind === 'icon' || o.kind === 'image' || o.kind === 'card' || o.kind === 'slider' || o.kind === 'buttons' || o.kind === 'group' || o.kind === 'select' || o.kind === 'lyrics' || o.kind === 'graph' || o.kind === 'gauge' || o.kind === 'camera' || o.kind === 'keypad') {
-            const IO = o.kind === 'keypad' ? ['kpact', 'kpdisp', 'kpkeys', 'kpfn', 'kplay', 'kpfb', 'geo', 'shape'] : o.kind === 'camera' ? ['camain', 'act', 'geo', 'shape', 'border', 'shadow', 'blend', 'mask'] : o.kind === 'gauge' ? ['gamain', 'overflow', 'gabands', 'geo', 'shape', 'bg', 'border', 'shadow', 'gatexts', 'ganeedle', 'gaticks', 'transition', 'blend', 'mask'] : o.kind === 'graph' ? ['grmain', 'grdots', 'grhover', 'geo', 'shape', 'bg', 'grcol', 'shadow', 'border', 'ganim', 'blend', 'mask'] : o.kind === 'lyrics' ? ['lymain', 'lymsg', 'geo', 'shape', 'bg', 'border', 'shadow', 'tcolor', 'typo', 'blend', 'transition'] : o.kind === 'select' ? ['selmain', 'selopts', 'geo', 'shape', 'tpad', 'bg', 'border', 'shadow', 'seltext', 'typo', 'tcolor', 'selarrow', 'sellist', 'blend', 'transition', 'mask'] : o.kind === 'group' ? ['grplay', 'geo', 'shape', 'transition', 'mask'] : o.kind === 'buttons' ? ['geo', 'shape', 'btnlay', 'buttons', 'blend', 'transition'] : o.kind === 'slider' ? ['sllay', 'slbeh', 'slrange', 'geo', 'shape', 'slcol', 'slshadow', 'slticks', 'slprog', 'slthumb', 'sltexts', 'sltxtdef', 'transition', 'mask'] : o.kind === 'card' ? ['card', 'geo', 'shape', 'transition', 'mask'] : o.kind === 'image' ? ['image', 'act', 'geo', 'shape', 'border', 'shadow', 'transition', 'mask'] : ['icon', 'act', 'geo', 'overflow', 'ripple', 'talign', 'tpad', 'shape', 'bg', 'shadow', 'border', 'color', 'ishadow', 'istroke', 'ianim', 'blend', 'transition', 'mask'], rk = (i) => { const k = IO.indexOf(i.dataset.blk); return k < 0 ? 99 : k; };
+          if (o.kind === 'shape' || o.kind === 'icon' || o.kind === 'image' || o.kind === 'card' || o.kind === 'slider' || o.kind === 'buttons' || o.kind === 'group' || o.kind === 'select' || o.kind === 'lyrics' || o.kind === 'media' || o.kind === 'graph' || o.kind === 'gauge' || o.kind === 'camera' || o.kind === 'vacuum' || o.kind === 'ticker' || o.kind === 'keypad' || o.kind === 'resolution') {
+            const IO = o.kind === 'vacuum' ? ['vcmain', 'vclay', 'vcpath', 'vcmark', 'geo', 'shape', 'bg', 'border', 'shadow', 'blend', 'mask'] : o.kind === 'shape' ? ['shpmain', 'act', 'geo', 'overflow', 'shape', 'color', 'shpgrad', 'shpstroke', 'ishadow', 'ianim', 'blend', 'transition', 'mask'] : o.kind === 'ticker' ? ['tkmain', 'tkitems', 'geo', 'shape', 'bg', 'border', 'shadow', 'transition', 'blend', 'mask'] : o.kind === 'keypad' ? ['kpact', 'kpdisp', 'kpkeys', 'kpfn', 'kplay', 'kpfb', 'geo', 'shape'] : o.kind === 'camera' ? ['camain', 'act', 'geo', 'shape', 'border', 'shadow', 'blend', 'mask'] : o.kind === 'gauge' ? ['gamain', 'overflow', 'gabands', 'geo', 'shape', 'bg', 'border', 'shadow', 'gatexts', 'ganeedle', 'gaticks', 'transition', 'blend', 'mask'] : o.kind === 'graph' ? ['grmain', 'grdots', 'grhover', 'geo', 'shape', 'bg', 'grcol', 'shadow', 'border', 'ganim', 'blend', 'mask'] : o.kind === 'media' ? ['mdmain', 'mdlook', 'mdmsg', 'geo', 'shape', 'bg', 'border', 'shadow', 'tcolor', 'tfont', 'tfam', 'blend', 'transition'] : o.kind === 'lyrics' ? ['lymain', 'lymsg', 'geo', 'shape', 'bg', 'border', 'shadow', 'tcolor', 'typo', 'blend', 'transition'] : o.kind === 'select' ? ['selmain', 'selopts', 'geo', 'shape', 'tpad', 'bg', 'border', 'shadow', 'seltext', 'typo', 'tcolor', 'selarrow', 'sellist', 'blend', 'transition', 'mask'] : o.kind === 'group' ? ['grplay', 'geo', 'overflow', 'shape', 'transition', 'mask'] : o.kind === 'buttons' ? ['geo', 'shape', 'btnlay', 'buttons', 'blend', 'transition'] : o.kind === 'slider' ? ['sllay', 'slbeh', 'slrange', 'geo', 'shape', 'slcol', 'slshadow', 'slticks', 'slprog', 'slthumb', 'sltexts', 'sltxtdef', 'transition', 'mask'] : o.kind === 'card' ? ['card', 'geo', 'shape', 'transition', 'mask'] : o.kind === 'image' ? ['image', 'act', 'geo', 'shape', 'border', 'shadow', 'imgflt', 'transition', 'mask'] : ['icon', 'act', 'geo', 'overflow', 'ripple', 'talign', 'tpad', 'shape', 'bg', 'shadow', 'border', 'color', 'ishadow', 'istroke', 'ianim', 'blend', 'transition', 'mask'], rk = (i) => { const k = IO.indexOf(i.dataset.blk); return k < 0 ? 99 : k; };
             if (o.kind === 'icon') PL.forEach((i) => { if (i.dataset.blk === 'border') i.dataset.blkl = 'Object border'; });
             if (o.kind === 'gauge') PL.forEach((i) => { if (i.dataset.blk === 'border') i.dataset.blkl = 'Object border'; if (i.dataset.blk === 'gamain') i.dataset.blkl = 'Range, shape, color, shadows'; });
             if (o.kind === 'buttons') PL.forEach((i) => { if (i.dataset.blk === 'shape') i.dataset.blkl = 'Z-index, opacity'; });
             PL = PL.map((x, n) => [x, n]).sort((a, b) => rk(a[0]) - rk(b[0]) || a[1] - b[1]).map((x) => x[0]);
             if (o.kind === 'camera') PL = PL.filter((i) => !['overflow', 'transition', 'bg'].includes(i.dataset.blk)); /* camera: without Overflow, Transition and Background color */
+            if (o.kind === 'shape') PL.forEach((i) => { if (['shpmain', 'color', 'shpgrad', 'shpstroke', 'ishadow'].includes(i.dataset.blk)) i.dataset.core = '1'; });
           }
+          if (o.kind === 'resolution') PL = []; /* Check resolution: nothing to edit (size and position by dragging on the canvas) */
+          else if (o.kind === 'group' && (o.group || {}).dir === 'tabs') PL = PL.filter((i) => i.dataset.core); /* Tabs: no “+ Add setting…” (rotation, transition, mask, lock role make no sense here) */
           body.append(this._picker(o, PL, always, SDo || null));
         } else body.append(sec('dizajn', 'Design', dz, true));
         const restSec = rest.length && !CDM && !PK ? sec('rest', o.kind === 'buttons' ? 'Buttons' : o.kind === 'slider' ? (o.slider && o.slider.cd ? 'Countdown' : 'Slider') : o.kind === 'box' || o.kind === 'circle' || o.kind === 'text' ? 'Text' : o.kind === 'icon' ? 'Icon' : o.kind === 'image' ? 'Image' : o.kind === 'card' ? 'Card' : 'Uncategorized (we will sort it later)', rest, o.kind === 'slider' || o.kind === 'box' || o.kind === 'circle' || o.kind === 'text' || o.kind === 'icon' || o.kind === 'image' || o.kind === 'card') : null;
         if ((o.kind === 'buttons' || o.kind === 'slider') && restSec) body.append(restSec);
         if (xtra.length) body.append(sec('xtra', 'Uncategorized (we will sort it later)', xtra, true));
         if (o.kind !== 'buttons' && o.kind !== 'slider' && restSec) body.append(restSec);
-        if (OST_KINDS.includes(o.kind) && !this._st && !SO) body.append(sec('ostav', 'States', [this._ostEditor(o)], false));
+        if (OST_KINDS.includes(o.kind) && !this._st && !SO && !(o.kind === 'group' && (o.group || {}).dir === 'tabs')) body.append(sec('ostav', 'States', [this._ostEditor(o)], false)); /* Tabs has no entity of its own to base states on */
         if (!this._st && !SO && !PK) this._tabify(body, head, o.id, restSec ? restSec.querySelector('summary').textContent : '');
         if (this._st) {
           body.append(h('button', { class: 'tb danger', style: 'margin-top:8px', onclick: () => {
             const real = this._o; if (real && real.states) { delete real.states[this._st]; if (!Object.keys(real.states).length) delete real.states; }
             this._changed(); this._renderSide();
-          } }, 'Cancel the edits of this object in the state'));
+          } }, 'Reset the object – return it to the Base state'));
         }
         return h('div', { class: 'props' }, body);
       }
@@ -8712,21 +11584,22 @@ ha-icon.arr{flex:none;display:flex;--mdc-icon-size:20px;opacity:.75;transition:t
         const c = (sd ? sd.css : o.css) || {}, has = (...ks) => ks.some((k) => c[k] !== undefined && String(c[k]).trim() !== '' && String(c[k]).trim() !== DEF[k]);
         const USED = {
           geo: () => sd ? has('width', 'height', 'left', 'top') : true,
-          shape: () => has('border-radius', 'transform', 'z-index', 'opacity'),
+          shape: () => has('border-radius', 'transform', 'z-index', 'opacity', 'visibility'),
           overflow: () => has('overflow'),
           mask: () => !!(o.mask && (o.mask.is || o.mask.use)),
           lockrole: () => !!o.lockrole,
           transition: () => has('transition'),
           ganim: () => !!(o.graph && o.graph.anim),
-          bg: () => has('background', 'background-color', 'background-image'),
+          bg: () => has('background', 'background-color', 'background-image') || !!(sd && sd.bga),
           border: () => Object.keys(c).some((k) => /^border(?!-radius)/.test(k) && String(c[k]).trim() !== ''),
           shadow: () => has('box-shadow'),
+          imgflt: () => !sd && ['fhue', 'fsat', 'fbri', 'fcon', 'finv', 'fsep', 'frc', 'frcc'].some((k) => o[k] != null && o[k] !== ''),
           ripple: () => !!(ov.ripple || ov.ripple_color),
           blend: () => has('mix-blend-mode', 'background-blend-mode'),
           text: () => sd ? (sd.text !== undefined || sd.textRot !== undefined) : !!(o.text),
           icon: () => !!sd && ['icon', 'icon_size'].some((k) => sd[k] !== undefined),
           image: () => !!sd && ['src', 'fit', 'ratio', 'manualH'].some((k) => sd[k] !== undefined),
-          act: () => ['tap_action', 'hold_action', 'double_tap_action'].some((k) => o[k] && o[k].action),
+          act: () => ['tap_action', 'hold_action', 'double_tap_action'].some((k) => ov[k] && ov[k].action),
           cddir: () => !!((sl.cd && sl.cd.up) || sl.flipped),
           sllay: () => slHas(/^(shape|vertical|flipped|arc)/),
           slrange: () => slHas(/^(inverse|min|max|step)$/),
@@ -8738,6 +11611,8 @@ ha-icon.arr{flex:none;display:flex;--mdc-icon-size:20px;opacity:.75;transition:t
           slthumb: () => slHas(/^(thumb|iconColor|iconSize|radius$)/),
           sltxtdef: () => slHas(/^(valFont|valSize|valColor|valBg|valWeight|valRadius|valPad|valW|valH)$/),
           sltexts: () => (!!(sl.texts && sl.texts.length) && JSON.stringify(sl.texts) !== JSON.stringify(SDEF.texts)) || !!(sl.label || sl.centerValue),
+          btnlay: () => !!sd && !!sd.buttons && ['vertical', 'gap', 'wrap', 'justify', 'fill', 'content'].some((k) => k in sd.buttons),
+          buttons: () => !!sd && !!sd.buttons && Array.isArray(sd.buttons.items) && sd.buttons.items.length > 0,
           selmain: () => true,
           lymain: () => true,
           grmain: () => true,
@@ -8758,16 +11633,17 @@ ha-icon.arr{flex:none;display:flex;--mdc-icon-size:20px;opacity:.75;transition:t
           ganeedle: () => gaHas('needle', 'needleColor', 'needleW', 'needleLen', 'hub', 'hubColor', 'needleShadow', 'needleShadowUnder', 'needleAnim', 'needleTrig', 'needleDur', 'needleAmp', 'needleRun', 'needleLoop', 'needleBack', 'needleEase', 'needleBackEase'),
           gaticks: () => gaHas('ticks', 'tickStep', 'tickLen', 'tickMinorLen', 'tickWidth', 'tickMinorWidth', 'tickGap', 'tickHideStart', 'tickHideEnd', 'tickColor', 'tickPos', 'tickNoMinor'),
           gatexts: () => !!(gax.texts && Array.isArray(gax.texts) && gax.texts.length),
-          gamain: () => !!sd && gaHas('min', 'max', 'start', 'end', 'width', 'gap', 'rad', 'track', 'trackGrad', 'shadow', 'shadowUnder', 'round', 'fill'), gabands: () => !!sd && ((gax.bands !== undefined && gax.bands !== null) || gaHas('upto', 'bandMode')),
+          gamain: () => !!sd && gaHas('min', 'max', 'start', 'end', 'width', 'gap', 'dia', 'track', 'trackGrad', 'shadow', 'shadowUnder', 'round', 'fill'), gabands: () => !!sd && ((gax.bands !== undefined && gax.bands !== null) || gaHas('upto', 'bandMode')),
           grcol: () => grHas('fill', 'line', 'lw'),
           grdots: () => !!gx.dots || grHas('dotColor', 'dotSize'),
           grhover: () => !!gx.hover || grHas('dec', 'unit', 'bubbleBg', 'bubbleColor'),
+          mdmain: () => mdHas('tabs', 'start', 'entry', 'order', 'limit', 'tap', 'btns', 'search', 'tabsOff', 'view', 'viewBtn'), mdlook: () => mdHas('rowH', 'thumb', 'thumbR', 'gap', 'pad', 'acc', 'rbg', 'hov', 'tbg', 'sub', 'noThumb', 'tile', 'smallW', 'searchW'), mdmsg: () => mdHas('ph', 'ld', 'empty'),
           lyview: () => lyHas('active', 'dim', 'fade', 'lineH', 'gap', 'pad'),
           lymsg: () => lyHas('idle', 'ld', 'nf', 'instr'),
           seltext: () => selHas('ph', 'align', 'pad'),
           selarrow: () => selHas('arrow', 'icon', 'arrowSize', 'arrowColor', 'noRotate'),
           sellist: () => !!(sx.list && Object.keys(sx.list).length),
-          selopts: () => !!(sx.options || sx.names),
+          selopts: () => !!(sx.options || sx.names || sx.auto || sx.def),
           ishadow: () => !!ov.icon_shadow,
           istroke: () => !!ov.icon_stroke,
           camain: () => !!sd && !!(sd.camera && Object.keys(sd.camera).length),
@@ -8788,6 +11664,7 @@ ha-icon.arr{flex:none;display:flex;--mdc-icon-size:20px;opacity:.75;transition:t
         const kx = (sd ? sd.keypad : o.keypad) || {}, kpHas = (...ks) => ks.some((k) => kx[k] !== undefined && kx[k] !== null && (typeof kx[k] === 'object' ? Object.keys(kx[k]).some((q) => String(kx[k][q]).trim() !== '') : String(kx[k]).trim() !== ''));
         const gx = (sd ? null : o.graph) || {}, grHas = (...ks) => ks.some((k) => gx[k] !== undefined && String(gx[k]).trim() !== '');
         const lx = (sd ? null : o.lyrics) || {}, lyHas = (...ks) => ks.some((k) => lx[k] !== undefined && String(lx[k]).trim() !== '');
+        const mx = (sd ? null : o.media) || {}, mdHas = (...ks) => ks.some((k) => mx[k] !== undefined && mx[k] !== '' && mx[k] !== false);
         const sx = (sd ? null : o.select) || {}, selHas = (...ks) => ks.some((k) => sx[k] !== undefined && sx[k] !== '' && !(k === 'arrow' && sx[k] !== false) && !(k === 'noRotate' && !sx[k]));
         const sl = (sd ? sd.slider : o.slider) || {}; let SDEF = {}; if (!sd) try { SDEF = newObj({ objects: [] }, 'slider', o.slider && o.slider.cd ? 'countdown' : undefined).slider || {}; } catch (e) { /* */ }
         const slHas = (re) => Object.keys(sl).some((k) => re.test(k) && sl[k] !== undefined && sl[k] !== null && sl[k] !== '' && sl[k] !== false && JSON.stringify(sl[k]) !== JSON.stringify(SDEF[k]));
@@ -8822,18 +11699,20 @@ ha-icon.arr{flex:none;display:flex;--mdc-icon-size:20px;opacity:.75;transition:t
           if (blk === 'grhover') sub('graph', ['hover', 'dec', 'unit', 'bubbleBg', 'bubbleColor']);
           const GAR = { gamain: /^(min|max|start|end|width|gap|rad|track|trackGrad|shadow|shadowUnder|round|fill)$/, gabands: /^(bands|bandMode|upto)$/, ganeedle: /^(needle|hub|anim)/, gaticks: /^tick/, gatexts: /^texts$/ };
           if (GAR[blk] && T.gauge && sd) { Object.keys(T.gauge).forEach((k) => { if (GAR[blk].test(k)) delete T.gauge[k]; }); if (!Object.keys(T.gauge).length) delete T.gauge; }
+          if (blk === 'mdlook') sub('media', ['rowH', 'thumb', 'thumbR', 'gap', 'pad', 'acc', 'rbg', 'hov', 'tbg', 'sub', 'noThumb', 'tile', 'smallW', 'searchW']);
+          if (blk === 'mdmsg') sub('media', ['ph', 'ld', 'empty']);
           if (blk === 'lyview') sub('lyrics', ['active', 'dim', 'fade', 'lineH', 'gap', 'pad']);
           if (blk === 'lymsg') sub('lyrics', ['idle', 'ld', 'nf', 'instr']);
           if (blk === 'seltext') sub('select', ['ph', 'align', 'pad']);
           if (blk === 'selarrow') sub('select', ['arrow', 'icon', 'arrowSize', 'arrowColor', 'noRotate']);
           if (blk === 'sellist') sub('select', ['list']);
-          if (blk === 'selopts') sub('select', ['options', 'names', 'labels']);
+          if (blk === 'selopts') sub('select', ['options', 'names', 'labels', 'auto', 'def']);
           if (blk === 'cddir' && T.slider) { if (T.slider.cd) delete T.slider.cd.up; delete T.slider.flipped; }
-          const CS = { geo: /^(width|height|left|top)$/, shape: /^(border-radius|transform|z-index|opacity)$/, overflow: /^overflow$/, transition: /^transition$/, bg: /^(background|background-color|background-image)$/,
+          const CS = { geo: /^(width|height|left|top)$/, shape: /^(border-radius|transform|z-index|opacity|visibility)$/, overflow: /^overflow$/, transition: /^transition$/, bg: /^(background|background-color|background-image)$/,
             border: /^border(?!-radius)/, shadow: /^box-shadow$/, blend: /^(mix-blend-mode|background-blend-mode)$/, tcolor: /^color$/, color: /^color$/, color: /^color$/, tfont: /^(font-size|font-weight)$/, talign: /^(justify-content|align-items)$/,
             tpad: /^padding/, tfam: /^(text-align|font-family)$/, tspace: /^(letter-spacing|line-height)$/, tshadow: /^text-shadow$/ };
           if (CS[blk]) dc(CS[blk]);
-          const PR = { ripple: ['ripple', 'ripple_color'], text: ['text', 'textRot'], talign: ['textRot'], icon: ['icon', 'icon_size'], image: ['src', 'fit', 'ratio', 'manualH'], ishadow: ['icon_shadow'], istroke: ['icon_stroke'], card: ['card'], ianim: ['anim', 'anim_dur', 'anim_when'] };
+          const PR = { ripple: ['ripple', 'ripple_color'], text: ['text', 'textRot'], talign: ['textRot'], icon: ['icon', 'icon_size'], image: ['src', 'fit', 'ratio', 'manualH'], imgflt: ['fhue', 'fsat', 'fbri', 'fcon', 'finv', 'fsep', 'frc', 'frcc'], ishadow: ['icon_shadow'], istroke: ['icon_stroke'], card: ['card'], ianim: ['anim', 'anim_dur', 'anim_when'] };
           if (PR[blk]) dp(...PR[blk]);
           const SLR = { sllay: /^(shape|vertical|flipped|arc)/, slrange: /^(inverse|min|max|step)$/, slbeh: /^(colorFromEntity|showValue|intermediate|bubble|swipe|allowTapping)$/, slcol: /^(track|colorTrack)$/, slprog: /^(progress|zeroOp|opFrom|opTo|opVFrom|opVTo)$/, slshadow: /^shadow$/, slticks: /^(ticks|tick)/, slthumb: /^(thumb|iconColor|iconSize|radius$)/, sltxtdef: /^(valFont|valSize|valColor|valBg|valWeight|valRadius|valPad|valW|valH)$/ };
           if (SLR[blk] && T.slider) { Object.keys(T.slider).forEach((k) => { if (SLR[blk].test(k)) { delete T.slider[k]; if (!sd && SDEF[k] !== undefined) T.slider[k] = clone(SDEF[k]); } }); if (sd && !Object.keys(T.slider).length) delete T.slider; }
@@ -8894,7 +11773,7 @@ ha-icon.arr{flex:none;display:flex;--mdc-icon-size:20px;opacity:.75;transition:t
         sel.addEventListener('change', () => { if (sel.value) { st.add(sel.value); st.open = sel.value; savePk(); if (sd) this._changed(); this._renderSide(); } });
         const chk = h('input', { type: 'checkbox', checked: all, onchange: (e) => { this._pkAll = e.target.checked; this._renderSide(); } });
         const pkAddEl = h('div', { class: 'pkadd' }, left.length && !all ? sel : null, h('label', { style: 'display:inline-flex;align-items:center;gap:6px;cursor:pointer;font-size:13px' }, chk, 'Show all settings'));
-        wrap.append(pkAddEl);
+        if (o.kind !== 'resolution') wrap.append(pkAddEl); /* Check resolution: no settings at all */
         if (SRCH) { addBar = pkAddEl; if (this._gaApply) this._gaApply(); }
         return wrap;
       }
@@ -8977,7 +11856,11 @@ ha-icon.arr{flex:none;display:flex;--mdc-icon-size:20px;opacity:.75;transition:t
         const save = (list) => { if (list.length) { c.states = c.states || {}; (c.states[sid] = c.states[sid] || {}).__pk = list; } else if (ov()) { delete ov().__pk; if (!Object.keys(ov()).length) { delete c.states[sid]; if (!Object.keys(c.states).length) delete c.states; } } };
         return h('div', { class: 'props' },
           h('div', { class: 'hint', style: 'margin-bottom:8px' }, 'Only differences from the base are stored. You add other card settings in this state with the “+ Add setting” field.'),
-          this._cardPicker('__cardst:' + sid, blocks, { saved, save, reset: true }));
+          this._cardPicker('__cardst:' + sid, blocks, { saved, save, reset: true }),
+          h('button', { class: 'tb danger', style: 'margin-top:8px', title: 'Removes every change of the card itself in this state (the objects of the card keep their own states)', onclick: () => {
+            if (c.states && c.states[sid]) { delete c.states[sid]; if (!Object.keys(c.states).length) delete c.states; }
+            this._changed(); this._renderSide();
+          } }, 'Reset the card – return it to the Base state'));
       }
       _buildCard(body) {
         const c = this._cfg;
@@ -9025,7 +11908,7 @@ ha-icon.arr{flex:none;display:flex;--mdc-icon-size:20px;opacity:.75;transition:t
         return h('div', {}, h('div', { class: 'hint', style: 'margin-bottom:8px' }, 'Paste the YAML of a custom:button-card and click “Import”. The card is broken down into objects (texts, icons, shapes, nested cards, states). The current design is replaced – you can undo it with the “Undo the last import” button. What the import does not recognize is dropped and listed.'), bar, msg, ta);
       }
       /* card actions: none by default; added with the "Add action" button */
-      _cardActions(c, rr) {
+      _cardActions(c, rr, st) {
         const KEYS = [['tap_action', 'Tap'], ['double_tap_action', 'Double-tap'], ['hold_action', 'Hold']];
         const wrap = h('div', {});
         this._actOpen = this._actOpen || new WeakMap();
@@ -9035,7 +11918,7 @@ ha-icon.arr{flex:none;display:flex;--mdc-icon-size:20px;opacity:.75;transition:t
           const rm = h('button', { class: 'tb danger', title: 'Remove action', style: 'padding:2px 6px', onclick: (ev) => { ev.preventDefault(); ev.stopPropagation(); delete c[k]; opened().delete(k); this._changed(); rerender(); } }, h('ha-icon', { icon: 'mdi:delete' }));
           const det = h('details', { class: 'item act', open: opened().has(k) },
             h('summary', { style: 'display:flex;align-items:center;gap:6px;cursor:pointer' }, h('span', { style: 'flex:1' }, l + ' – ' + (ACTION_LBL[c[k].action] || c[k].action || '(none)')), rm),
-            this._actionEd(l, c, k));
+            this._actionEd(l, c, k, st));
           det.addEventListener('toggle', () => { if (det.open) opened().add(k); else opened().delete(k); });
           wrap.append(det);
         });
@@ -9108,15 +11991,18 @@ ha-icon.arr{flex:none;display:flex;--mdc-icon-size:20px;opacity:.75;transition:t
         const bi = c.bg_image || {};
         const upd = (k, v) => { const n = Object.assign({}, c.bg_image || {}); if (v === '' || v == null) delete n[k]; else n[k] = v; if (!n.src) delete c.bg_image; else c.bg_image = n; this._changed(); };
         const sel = (opts, cur, fn) => { const x = h('select', {}, opts.map(([v, l]) => h('option', { value: v, selected: (cur || '') === v }, l))); x.addEventListener('change', () => fn(x.value)); return x; };
+        const srcRow = this._txt('Image URL (/local/… , http/https or a template [[[ … ]]])', () => (c.bg_image || {}).src, (v) => upd('src', v.trim()), { ph: '/local/background.jpg' });
         const out = [h('div', { class: 'sec' }, 'Card background image'),
-          this._txt('Image URL (/local/… , http/https or a template [[[ … ]]])', () => (c.bg_image || {}).src, (v) => upd('src', v.trim()), { ph: '/local/background.jpg' })];
+          srcRow,
+          this._assetsBtn({ kind: 'images', title: 'Images', onPick: (u) => { upd('src', u); const ip = srcRow.querySelector('input'); if (ip) ip.value = u; this._updateStage(); this._renderSide2(); } })].filter(Boolean);
         if (window.McdTemplateHelper) out.push(h('div', { style: 'margin:-2px 0 8px' }, h('button', { class: 'tb', title: 'Build the image address by clicking – e.g. the entity_picture attribute of a player', onclick: () => {
           const TH = window.McdTemplateHelper, cur = c.bg_image || {};
           const nz = (t) => String(t).replace(/let v = (?:st;|s\.state;(?: \/\* [^*]*\*\/)?)/, 'let v = V;');
           const spec = cur.thSpec && cur.src && nz(TH.generate(cur.thSpec)) === nz(cur.src) ? cur.thSpec : undefined;
-          this._thDlg = TH.open({ parent: this.shadowRoot, hass: this._hass, ...this._thE(c.entity), spec, applyLabel: 'Insert as the background URL',
+          this._thDlg = TH.open({ parent: this.shadowRoot, hass: this._hass, ...this._thE(c.entity), spec, pickImage: this._assetsOn() ? (cb) => this._assetsDlg({ kind: 'images', title: 'Images', onPick: cb }) : null, tabs: this._tabsInfo(), applyLabel: 'Insert as the background URL',
             onApply: (js, sp) => { this._thDlg = null; c.bg_image = Object.assign({}, c.bg_image || {}, { src: js, thSpec: sp }); this._changed(); this._build(); }, onCancel: () => { this._thDlg = null; } });
         } }, h('ha-icon', { icon: 'mdi:auto-fix' }), 'Template helper (URL from entity)')));
+        out.push(h('div', { style: 'margin:-2px 0 8px' }, h('button', { class: 'tb', title: 'Change the image by date (seasons), time of day or day of the week', onclick: () => this._schedDlg(bi.src, (js) => { c.bg_image = Object.assign({}, c.bg_image || {}, { src: js }); delete c.bg_image.thSpec; this._changed(); this._build(); }, 'Background image by date / time') }, h('ha-icon', { icon: 'mdi:calendar-clock' }), 'Schedule helper (by date / time)')));
         if (bi.src) {
           out.push(h('div', { class: 'g2' },
             this._row('Fit', sel([['cover', 'Fill (cover)'], ['contain', 'Whole image (contain)'], ['stretch', 'Stretch (100 % × 100 %)'], ['auto', 'Original size'], ['repeat', 'Tile (repeat)']], bi.fit || 'cover', (v) => upd('fit', v === 'cover' ? '' : v))),
@@ -9156,7 +12042,7 @@ ha-icon.arr{flex:none;display:flex;--mdc-icon-size:20px;opacity:.75;transition:t
           h('div', { class: 'hint' }, 'A mask is an object with a shape (circle, rounded rectangle). On the canvas it is only indicated by a dashed frame, on the card it is not visible. The mask opacity (opacity) determines how strongly it masks: at 50 % the target is covered (or kept) only by half.'),
           this._row('Apply mask from…', sel, masks.length ? null : h('div', { class: 'hint' }, 'No object is marked as a mask yet.')),
           M.use && M.use !== '-' ? this._row('Method of use', mode) : null,
-          M.use && !ok ? h('div', { class: 'hint', style: 'color:#b3261e' }, 'The mask is not applied: the object and the mask must have a width and height in px and a position in absolute layout (a card without a grid or a group “Absolute position”).') : null);
+          M.use && !ok ? h('div', { class: 'hint', style: 'color:#b3261e' }, 'The mask is not applied: ' + maskWhy(o, this._cfg) + '. (Both objects need a width and height in px and an absolute position – a card without a grid or a group “Absolute position”.)') : null);
       }
       /* Select object: the field looks like a white rectangle, clicking it expands a list of options (an input_select / select entity or custom options) */
       _gaugeForm(o) {
@@ -9177,7 +12063,7 @@ ha-icon.arr{flex:none;display:flex;--mdc-icon-size:20px;opacity:.75;transition:t
           h('div', { class: 'g2' }, N('Arc start (angle)', 'start', '-120'), N('Arc end (angle)', 'end', '120')),
           h('div', { class: 'hint' }, '0° = top, the angle grows clockwise. Semicircle: -90 and 90; horseshoe: -120 and 120.'),
           h('div', { class: 'g2' }, N('Arc thickness (px)', 'width', '14'), N('Gap between bands (px)', 'gap', '0')),
-          N('Arc radius (%)', 'rad', '100', '100 = the largest possible arc; a smaller number shrinks the arc (the center stays) – a bigger gap to the object / track edge.'),
+          N('Arc diameter (px, outer edge)', 'dia', 'auto', 'Fixed size of the whole circle in pixels (the arc center stays in the middle of the object). Empty = automatic, the largest possible arc.'),
           this._row('Arc track color', this._colorBox(G.track || '', (v) => U('track', v))),
           (() => {
             const box = h('div', {});
@@ -9522,7 +12408,7 @@ ha-icon.arr{flex:none;display:flex;--mdc-icon-size:20px;opacity:.75;transition:t
         sel.addEventListener('change', () => { if (sel.value) o.lockrole = sel.value; else delete o.lockrole; this._changed(); this._updateStage(); });
         return h('div', {}, this._row('Role', sel), h('div', { class: 'hint' }, 'The object is hidden on the card while it is unlocked (in this designer it is always visible) and is shown above the blurred card when it is locked. Put a whole keypad into a Group and mark the group. Set the PIN and time in the Card tab, section “Card lock”.'));
       }
-      _pinDialog(L, done) {
+      _pinDialog(L, done, title) {
         const M = this._modal(380); M.show();
         const a = h('input', { type: 'password', inputmode: 'numeric', autocomplete: 'off', placeholder: 'New PIN (digits)', style: 'width:100%;box-sizing:border-box;padding:8px;font-size:16px' });
         const b = h('input', { type: 'password', inputmode: 'numeric', autocomplete: 'off', placeholder: 'Repeat the PIN', style: 'width:100%;box-sizing:border-box;padding:8px;font-size:16px;margin-top:8px' });
@@ -9535,22 +12421,243 @@ ha-icon.arr{flex:none;display:flex;--mdc-icon-size:20px;opacity:.75;transition:t
           L.salt = salt; L.hash = kpPinHash(salt, p); if (!L.length && p.length <= 8) { /* the user sets the length */ }
           M.close(); done();
         } }, 'Save PIN');
-        M.dlg.append(M.head('Card lock PIN', 'mdi:lock'), h('div', { style: 'padding:16px' }, a, b, msg, h('div', { class: 'hint' }, 'The PIN is stored only as a salted hash and cannot be read back – if you forget it, set a new one.'), h('div', { style: 'margin-top:12px;display:flex;justify-content:flex-end' }, ok)));
+        M.dlg.append(M.head(title || 'Card lock PIN', 'mdi:lock'), h('div', { style: 'padding:16px' }, a, b, msg, h('div', { class: 'hint' }, 'The PIN is stored only as a salted hash and cannot be read back – if you forget it, set a new one.'), h('div', { style: 'margin-top:12px;display:flex;justify-content:flex-end' }, ok)));
         setTimeout(() => a.focus(), 50);
       }
       _cameraForm(o) {
         const C = o.camera = o.camera || {};
-        const U = (k, v) => { if (v === '' || v == null || v === false) delete C[k]; else C[k] = v; this._changed(); this._updateStage(); this._renderSide(); };
-        const e = this._effEnt(o), cam = /^camera\./.test(e || '');
-        const ent = [this._txt('Entity (camera.* or image.*)', () => o.entity, (v) => { if (v) o.entity = v; else delete o.entity; this._changed(); this._updateStage(); }, { list: 'bcd-ent', hint: 'Camera image or an entity picture (e.g. image.*, also media_player.* with album art). Or enter a URL below.' })];
+        const U = (k, v, redraw) => { if (v === '' || v == null || v === false) delete C[k]; else C[k] = v; this._changed(); this._updateStage(); if (redraw) this._renderSide(); }; /* the panel is redrawn only when the set of fields changes (typing in a field must keep the cursor) */
+        const e = this._effEnt(o), cam = /^camera\./.test(e || ''); this._camDrawn = cam;
+        const ent = [this._txt('Entity (camera.* or image.*)', () => o.entity, (v) => { if (v) o.entity = v; else delete o.entity; this._changed(); this._updateStage();
+          /* camera.* shows more fields (Live stream, the Live / Snapshot button) – the panel is redrawn a moment after the typing stops */
+          clearTimeout(this._camT); this._camT = setTimeout(() => { if (/^camera\./.test(this._effEnt(o) || '') !== this._camDrawn) this._renderSide(); }, 700); }, { list: 'bcd-ent', hint: 'Camera image or an entity picture (e.g. image.*, also media_player.* with album art). Or enter a URL below.' })];
+        const g2 = C.source === 'go2rtc';
         const main = h('div', {},
-          this._txt('Image URL (optional)', () => C.url, (v) => U('url', v.trim()), { ph: 'https://… or /local/…', hint: 'If filled in, it is used instead of the entity (e.g. an image from the web that changes – radar, weather).' }),
-          cam ? this._chk('Live stream', () => !!C.live, (v) => U('live', v ? true : '')) : null,
+          C.live && cam && !C.toggle ? null : this._row('Snapshot source', (() => { const x = h('select', {}, [['', 'Home Assistant (entity / URL)'], ['go2rtc', 'go2rtc frame (main stream, sharper)']].map(([v, l]) => h('option', { value: v, selected: (C.source || '') === v }, l))); x.addEventListener('change', () => U('source', x.value, true)); return x; })()),
+          g2 && (!C.live || C.toggle) ? h('div', {}, this._txt('go2rtc address', () => C.go2rtc, (v) => U('go2rtc', v.trim().replace(/\/+$/, '')), { ph: 'http://192.168.0.20:1984', hint: 'Address of go2rtc (Frigate has it on port 1984). The browser that shows the dashboard must reach it. On a dashboard opened over https an http:// address is blocked by the browser – there the picture of the camera entity from Home Assistant is shown instead (use an https address of go2rtc to keep the sharper frame).' }),
+            (() => { /* the list of streams is read from go2rtc (GET /api/streams) – needs CORS (api: origin: "*" in the go2rtc config) */
+              const dl = h('datalist', { id: 'mcd-g2names' }), st = h('div', { class: 'hint' }, this._g2msg || '');
+              (this._g2names || []).forEach((n) => dl.append(h('option', { value: n })));
+              const bt = h('button', { class: 'tb', type: 'button', title: 'Read the stream names from go2rtc', onclick: async () => {
+                const base = String(C.go2rtc || '').trim().replace(/\/+$/, ''); if (!base) { st.textContent = 'Fill in the go2rtc address first.'; return; }
+                st.textContent = 'Loading…';
+                try {
+                  const r = await fetch(base + '/api/streams', { cache: 'no-store' }); if (!r.ok) throw new Error('HTTP ' + r.status);
+                  const j = await r.json(); this._g2names = Object.keys(j || {}).sort(); this._g2msg = this._g2names.length + ' streams loaded – pick one in the Stream name field (click it, or start typing).';
+                } catch (e) { this._g2names = []; this._g2msg = 'Could not read the streams (' + (e && e.message || e) + '). Add  api:  origin: "*"  to the go2rtc config (or enter the name by hand).'; }
+                this._renderSide();
+              } }, 'Load streams from go2rtc');
+              return h('div', {}, bt, st, dl);
+            })(),
+            this._txt('Stream name', () => C.stream, (v) => U('stream', v.trim()), { list: 'mcd-g2names', ph: 'park1', hint: 'The stream name from the go2rtc settings (the src= value). The picture is a frame of the main stream, e.g. http://…:1984/api/frame.jpeg?src=park1' })) : null,
+          g2 && (!C.live || C.toggle) ? null : this._txt('Image URL (optional)', () => C.url, (v) => U('url', v.trim()), { ph: 'https://… or /local/…', hint: 'If filled in, it is used instead of the entity (e.g. an image from the web that changes – radar, weather).' }),
+          g2 && (!C.live || C.toggle) ? null : this._assetsBtn({ kind: 'images', title: 'Images', onPick: (u) => { U('url', u, true); } }),
+          cam ? this._row('Show by default', (() => { const x = h('select', {}, [['', 'Snapshot (refreshed picture)'], ['live', 'Live stream']].map(([v, l]) => h('option', { value: v, selected: (C.live ? 'live' : '') === v }, l))); x.addEventListener('change', () => U('live', x.value === 'live' ? true : '', true)); return x; })()) : null,
           cam && C.live ? h('div', { class: 'hint' }, 'The live stream uses the Home Assistant player (works only in HA; the camera must support streaming). The editor may show only a still image.') : null,
-          C.live && cam ? null : this._txt('Refresh the image every (seconds)', () => C.refresh, (v) => U('refresh', v.trim()), { spin: true, ph: cam ? '10' : (C.url ? '60' : 'do not refresh'), hint: '0 = do not refresh. The image is replaced smoothly only after the new one is loaded; it is not refreshed while off screen.' }),
+          !cam ? h('div', { class: 'hint' }, 'Live stream and the Live / Snapshot button appear when the object has a camera.* entity – set it in the Entity field (the Entity section of this object).') : null,
+          cam ? this._chk('Live / Snapshot button on the picture', () => !!C.toggle, (v) => U('toggle', v ? true : '', true)) : null,
+          cam && C.toggle ? this._row('Button position', (() => { const x = h('select', {}, [['', 'bottom right'], ['bottom-left', 'bottom left'], ['top-right', 'top right'], ['top-left', 'top left']].map(([v, l]) => h('option', { value: v, selected: (C.togglePos || '') === v }, l))); x.addEventListener('change', () => U('togglePos', x.value)); return x; })()) : null,
+          cam && C.toggle ? h('div', { class: 'hint' }, 'The button switches the picture between the live stream and the refreshed snapshot (“Show by default” sets which one is shown after the page loads). The mode is not stored. The button needs the object to take clicks – it is not clickable in the editor.') : null,
+          C.live && cam && !C.toggle ? null : this._txt('Refresh the image every (seconds)', () => C.refresh, (v) => U('refresh', v.trim()), { spin: true, ph: cam ? '10' : (C.url ? '60' : 'do not refresh'), hint: '0 = do not refresh. The image is replaced smoothly only after the new one is loaded; it is not refreshed while off screen.' }),
           this._row('Image fit', (() => { const x = h('select', {}, [['', 'fill (crop) – cover'], ['contain', 'whole image – contain'], ['fill', 'stretch – fill']].map(([v, l]) => h('option', { value: v, selected: (C.fit || '') === v }, l))); x.addEventListener('change', () => U('fit', x.value)); return x; })()),
-          this._txt('Crop position', () => C.pos, (v) => U('pos', v.trim()), { ph: 'center', hint: 'With “fill”: e.g. top, bottom, 30% 50%.' }));
+          this._txt('Crop position', () => C.pos, (v) => U('pos', v.trim()), { ph: 'center', hint: 'Which part stays visible when the picture is cropped (Image fit = fill / cover and a different aspect ratio than the object): e.g. top, bottom, left, 30% 50%. Works for the snapshot and the live stream.' }),
+          this._chk('Digital zoom (mouse wheel, two fingers)', () => !!C.zoom, (v) => U('zoom', v ? true : '', true)),
+          C.zoom ? this._txt('Maximum zoom', () => C.zoomMax, (v) => U('zoomMax', v.trim()), { spin: true, unit: '×', ph: '6', hint: 'The mouse wheel zooms in and out around the pointer, dragging moves the picture, zooming out fully returns the normal view. On a touch screen two fingers zoom and move the picture; one finger moves it only while it is zoomed in, otherwise the page scrolls as usual. It enlarges the picture (the stream is not sharper). It is not active in the editor canvas – open the preview to try it.' }) : null,
+          this._txt('Blur', () => C.blur, (v) => U('blur', v.trim()), { spin: true, unit: 'px', ph: '0', hint: 'Softens the picture (e.g. 0.5 px smooths jagged edges of a downscaled stream, a larger value gives a blurred background). Applies to the snapshot and the live stream.' }));
+        main.append(...(cam ? [this._chk('Show “Loading…” until the live stream is stable', () => !C.noLoad, (v) => U('noLoad', v ? '' : true, true)),
+          !C.noLoad ? this._txt('Loading text', () => C.loadText, (v) => U('loadText', v.trim()), { ph: 'Loading…', hint: 'Shown with a spinner over the live stream until the picture runs smoothly (at most 5 seconds).' }) : null].filter(Boolean) : []));
+        ent.push(this._chk('This camera is a live target', () => !!C.liveTarget, (v) => U('liveTarget', v ? true : '', true)),
+          C.liveTarget ? h('div', { class: 'hint' }, 'Another Camera object with the action “Show Camera live in…” shows its picture live here. Put this object in its own (e.g. hidden) tab – the action opens that tab and a click anywhere returns to the previous one.') : null);
         return { ent, main };
+      }
+      /* ───── Vacuum map: the map data entity, the background picture, the alignment and what is drawn ───── */
+      _vacForm(o) {
+        const V = o.vac = o.vac || {};
+        const U = (k, v, redraw) => { if (v === '' || v == null) delete V[k]; else V[k] = v; this._changed(); this._updateStage(); if (redraw) this._renderSide(); };
+        const B = (k, def) => (V[k] === undefined ? def : !!V[k]);
+        const sel = (opts, cur, fn) => { const x = h('select', {}, opts.map(([v, l]) => h('option', { value: v, selected: (cur || '') === v }, l))); x.addEventListener('change', () => fn(x.value)); return x; };
+        const st = (this._hass && this._hass.states) || {};
+        const dl = h('datalist', { id: 'mcd-vacmaps' }, ...Object.keys(st).filter((e) => /^camera\..*map/.test(e) || /^vacuum\./.test(e)).sort((a, b) => (/_map_data$/.test(b) ? 1 : 0) - (/_map_data$/.test(a) ? 1 : 0) || a.localeCompare(b)).map((e) => h('option', { value: e, label: (st[e].attributes || {}).friendly_name || '' })));
+        const ent = [dl, this._txt('Map data (camera.*_map_data or vacuum.*)', () => o.entity, (v) => { if (v) o.entity = v.trim(); else delete o.entity; this._changed(); this._updateStage(); }, { list: 'mcd-vacmaps',
+          hint: 'The “Current Map Data” camera of the vacuum integration (e.g. camera.dreame_d9_map_data). It is disabled by default: Settings → Devices & services → Entities → find “map_data” → ⚙ → Enabled. With a vacuum.* entity its camera.<name>_map_data is used.' })];
+        const main = h('div', {},
+          this._txt('Background picture (your floor plan)', () => V.image, (v) => U('image', v.trim()), { ph: '/local/… or https://…', hint: 'Any picture with the same layout as your home – a floor plan, a drawing, a photo. Empty = only the background color of the object.' }),
+          this._assetsBtn({ kind: 'images', title: 'Images', onPick: (u) => U('image', u, true) }),
+          V.image ? this._row('Picture fit', sel([['', 'whole picture – contain'], ['cover', 'fill (crop) – cover'], ['fill', 'stretch – fill']], V.fit, (v) => U('fit', v))) : null,
+          h('div', { style: 'display:flex;gap:6px;flex-wrap:wrap;margin:6px 0' },
+            h('button', { class: 'tb', type: 'button', onclick: () => this._vacAlign(o) }, h('ha-icon', { icon: 'mdi:vector-square-edit' }), 'Align the map…'),
+            V.al ? h('button', { class: 'tb', type: 'button', title: 'Forget the alignment – the whole map is fitted into the object again', onclick: () => U('al', '', true) }, 'Reset alignment') : null),
+          h('div', { class: 'hint' }, V.al ? 'The map is aligned to the picture. If you change the size of the object, keep its proportions (Shift while dragging a corner).' : 'Now the whole map is fitted into the object. Use “Align the map…” to lay the walls of the vacuum over your picture – move, size, width / height, rotation and the 4 corners for a 3D (perspective) picture.'));
+        const lay = h('div', {},
+          this._chk('Walls of the vacuum map', () => B('walls', true), (v) => U('walls', v ? '' : false, true)),
+          B('walls', true) ? this._row('Wall color', this._colorBox(V.wallColor || '', (v) => U('wallColor', v))) : null,
+          this._chk('Floor (the cleaned area)', () => B('floor', false), (v) => U('floor', v ? true : '', true)),
+          B('floor', false) ? this._row('Floor color', this._colorBox(V.floorColor || '', (v) => U('floorColor', v))) : null,
+          this._chk('Rooms', () => B('rooms', false), (v) => U('rooms', v ? true : '', true)),
+          B('rooms', false) ? h('div', {}, this._row('Room color', this._colorBox(V.roomColor || '', (v) => U('roomColor', v))), this._row('Rooms being cleaned', this._colorBox(V.activeColor || '', (v) => U('activeColor', v)))) : null,
+          this._txt('Opacity of walls, floor and rooms', () => V.wallOp, (v) => U('wallOp', v.trim()), { spin: true, step: 0.1, ph: '1', hint: '0 = invisible, 1 = fully visible.' }),
+          h('div', { class: 'hint' }, 'Turn the walls off when your picture already shows them. The map data contain only the rooms the vacuum is cleaning now.'));
+        const path = h('div', {},
+          this._chk('Draw the path of the vacuum', () => B('path', true), (v) => U('path', v ? '' : false, true)),
+          B('path', true) ? h('div', {}, this._row('Path color', this._colorBox(V.pathColor || '', (v) => U('pathColor', v))),
+            this._txt('Path width', () => V.pathW, (v) => U('pathW', v.trim()), { spin: true, unit: 'px', ph: '2' })) : null,
+          h('div', { class: 'hint' }, 'The path of the current (or the last) cleaning, as the integration sends it.'));
+        const mark = h('div', {},
+          this._chk('Robot', () => B('robot', true), (v) => U('robot', v ? '' : false, true)),
+          B('robot', true) ? h('div', {},
+            this._txt('Robot icon', () => V.robotIcon, (v) => U('robotIcon', v.trim()), { ph: 'mdi:robot-vacuum', hint: 'Any mdi: icon, or “dot” for a plain circle.' }),
+            h('div', { class: 'g2' }, this._row('Robot color', this._colorBox(V.robotColor || '', (v) => U('robotColor', v))), this._txt('Robot size', () => V.robotSize, (v) => U('robotSize', v.trim()), { spin: true, unit: 'px', ph: '26' })),
+            this._row('Icon direction correction', sel([['', '0°'], ['90', '90°'], ['180', '180°'], ['270', '270°']], V.robotRot == null ? '' : String(V.robotRot), (v) => U('robotRot', v === '' ? '' : +v))),
+            h('div', { class: 'hint' }, 'The icon turns with the robot. If it points the wrong way, change the correction.')) : null,
+          this._chk('Charger', () => B('charger', true), (v) => U('charger', v ? '' : false, true)),
+          B('charger', true) ? h('div', {},
+            this._txt('Charger icon', () => V.chargerIcon, (v) => U('chargerIcon', v.trim()), { ph: 'mdi:lightning-bolt-circle' }),
+            h('div', { class: 'g2' }, this._row('Charger color', this._colorBox(V.chargerColor || '', (v) => U('chargerColor', v))), this._txt('Charger size', () => V.chargerSize, (v) => U('chargerSize', v.trim()), { spin: true, unit: 'px', ph: '18' }))) : null);
+        return { ent, main, lay, path, mark };
+      }
+      /* ───── Vacuum map: lay the walls of the vacuum over the picture – drag = move, wheel = size, Alt + drag = rotate ───── */
+      async _vacAlign(o) {
+        if (!this._stage || !this._stage.isConnected || this._mode !== 'design') { this._mode = 'design'; this._build(); await new Promise((r) => setTimeout(r, 900)); } /* the place of the object in the card is measured on the design canvas */
+        const V = o.vac = o.vac || {};
+        const mr = this._measId(o.id), px = (v) => { const m = /^\s*(\d+(?:\.\d+)?)(?:px)?\s*$/.exec(String(v == null ? '' : v)); return m ? parseFloat(m[1]) : 0; };
+        const W0 = (mr && mr.w) || px(o.css && o.css.width) || 360, H0 = (mr && mr.h) || px(o.css && o.css.height) || 300;
+        const sc = Math.min(Math.min(880, (window.innerWidth || 1000) - 80) / W0, Math.max(240, Math.min(560, (window.innerHeight || 800) - 280)) / H0, 3), W = Math.round(W0 * sc), H = Math.round(H0 * sc);
+        /* the state in px of this window: Mp = the matrix (map → px), Q = the 4 moved corners (perspective) or null */
+        /* P = control points [{ s: map point, d: place in the picture (px) }], pending = a picked map point still waiting for its place */
+        let Mp = null, Q = null, corners = false, ghost = 'rgba(255, 64, 129, 0.9)', P = [], pending = null, pmode = false;
+        if (isObj(V.al)) {
+          Mp = VAC.mat(V.al, null, W, H); if (Mp && Array.isArray(V.al.q) && V.al.q.length === 4) { Q = V.al.q.map((p) => [+p[0] * W, +p[1] * H]); corners = true; }
+          if (Array.isArray(V.al.pts)) P = V.al.pts.filter((p) => p && Array.isArray(p.s) && Array.isArray(p.d)).map((p) => ({ s: [+p.s[0], +p.s[1]], d: [+p.d[0] * W, +p.d[1] * H] }));
+          if (P.length) pmode = true;
+        }
+        const M = this._modal(Math.max(W + 40, 600), { sticky: true });
+        const el = document.createElement('mcd2-vacuum');
+        const toAl = (pr) => { if (!Mp) return null; const r = (n) => (pr ? Number(n.toPrecision(8)) : n);
+          return Object.assign({ m: [Mp[0] / W, Mp[1] / H, Mp[2] / W, Mp[3] / H, Mp[4] / W, Mp[5] / H].map(r) }, Q ? { q: Q.map((p) => [r(p[0] / W), r(p[1] / H)]) } : {},
+            P.length ? { pts: P.map((p) => ({ s: [Math.round(p.s[0] * 10) / 10, Math.round(p.s[1] * 10) / 10], d: [r(p.d[0] / W), r(p.d[1] / H)] })) } : {}); };
+        const cfg = () => Object.assign(vacCard(o, this._cfg && this._cfg.entity), { walls: true, wallColor: ghost, wallOp: 1, al: toAl() || undefined });
+        const box = h('div', { style: `position:relative;width:${W}px;height:${H}px;margin:0 auto;background:${(o.css && o.css.background) || 'rgba(30,30,46,1)'};border-radius:8px;overflow:hidden;touch-action:none;cursor:grab;user-select:none` });
+        el.style.cssText = 'position:absolute;inset:0;width:100%;height:100%';
+        const pad = h('div', { style: 'position:absolute;inset:0' });
+        const NS = 'http://www.w3.org/2000/svg', hsv = document.createElementNS(NS, 'svg'), poly = document.createElementNS(NS, 'polygon');
+        hsv.setAttribute('style', 'position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible'); hsv.setAttribute('viewBox', `0 0 ${W} ${H}`);
+        poly.setAttribute('fill', 'none'); poly.setAttribute('stroke', 'rgba(255,255,255,.8)'); poly.setAttribute('stroke-dasharray', '6 4'); poly.setAttribute('stroke-width', '1.5'); hsv.append(poly);
+        const hnd = [0, 1, 2, 3].map((i) => h('div', { title: ['top left', 'top right', 'bottom right', 'bottom left'][i] + ' corner of the map – drag it onto the same corner of the floor in your picture', style: 'position:absolute;left:0;top:0;width:18px;height:18px;margin:-9px 0 0 -9px;border-radius:50%;background:rgba(255,255,255,.95);border:3px solid #ff4081;box-shadow:0 1px 4px rgba(0,0,0,.5);cursor:move;display:none;box-sizing:border-box' }));
+        const pl = h('div', { style: 'position:absolute;inset:0;pointer-events:none' });
+        /* the card below: the part of the card under the object (e.g. the floor plan in the card background), the object itself hidden – the map is laid over it */
+        let ub = null, uOn = true, uOp = 100;
+        try {
+          const u = this._underlay(o);
+          if (u && u.el) {
+            u.el.style.cssText = `display:block;width:${u.W}px;height:${u.H}px`;
+            const ui = h('div', { style: `position:absolute;left:0;top:0;transform-origin:0 0;width:${u.W}px;height:${u.H}px;transform:scale(${W / W0},${H / H0}) translate(${-u.x}px,${-u.y}px)` }, u.el);
+            ub = h('div', { style: 'position:absolute;inset:0;overflow:hidden;pointer-events:none' }, ui);
+            box.style.background = 'rgba(30,30,46,1)'; /* the own background of the object is left out, so that the card below is seen */
+          }
+        } catch (e) { /* the map can be aligned without the card below */ }
+        const uApply = () => { if (ub) { ub.style.display = uOn ? '' : 'none'; ub.style.opacity = String(uOp / 100); box.style.background = uOn ? 'rgba(30,30,46,1)' : ((o.css && o.css.background) || 'rgba(30,30,46,1)'); } };
+        box.append(...(ub ? [ub] : []), el, pad, hsv, ...hnd, pl);
+        const msg = h('div', { class: 'hint', style: 'text-align:center;min-height:18px' });
+        const pmsg = h('div', { class: 'hint', style: 'text-align:center;min-height:18px;color:var(--primary-color,#03a9f4);font-weight:600' });
+        const plist = h('div', { style: 'display:flex;gap:6px;flex-wrap:wrap;justify-content:center;align-items:center;margin:4px 0' });
+        const cur = () => { if (!Mp) Mp = (el._effAl && el._effAl()) || null; return Mp; };
+        const quad = () => Q || (el._dat && cur() ? VAC.quad(Mp, el._dat) : null);
+        const drawH = () => { const qd = corners ? quad() : null; hnd.forEach((d, i) => { d.style.display = qd ? '' : 'none'; if (qd) d.style.transform = `translate(${qd[i][0]}px, ${qd[i][1]}px)`; }); poly.setAttribute('points', qd ? qd.map((p) => p.join(',')).join(' ') : ''); };
+        const rotOf = (m) => Math.atan2(m[3], m[2]) * 180 / Math.PI - 90;
+        const info = () => { const m = Mp || (el._effAl && el._effAl());
+          if (!m) { msg.textContent = 'Waiting for the map data…'; return; }
+          const sx = Math.hypot(m[0], m[1]), sy = Math.hypot(m[2], m[3]), r = ((rotOf(m) % 360 + 360) % 360).toFixed(1);
+          msg.textContent = `Rotation ${r}° · width : height ${Math.round(sx / sy * 1000) / 1000}${m[0] * m[3] - m[1] * m[2] < 0 ? ' · mirrored' : ''}${Q ? ' · perspective (corners moved)' : ''}${P.length ? ' · ' + P.length + ' point' + (P.length === 1 ? '' : 's') : ''}`; };
+        /* the numbered points: green = placed in the picture (drag to move, right click = delete), orange = picked on the map, waiting for its place */
+        const mkP = (n, x, y, col, i) => {
+          const d = h('div', { title: i == null ? 'Point ' + n + ' – now click where it belongs in your picture (Esc = cancel)' : 'Point ' + n + ' – drag to move it in the picture, right click = delete',
+            style: `position:absolute;left:0;top:0;width:22px;height:22px;margin:-11px 0 0 -11px;border-radius:50%;background:${col};color:#fff;border:2px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.6);font:700 11px/18px sans-serif;text-align:center;box-sizing:border-box;pointer-events:auto;cursor:${i == null ? 'default' : 'move'};transform:translate(${x}px,${y}px)` }, String(n));
+          if (i != null) {
+            d.addEventListener('pointerdown', (e) => { if (e.button === 2) return; e.preventDefault(); e.stopPropagation(); try { d.setPointerCapture(e.pointerId); } catch (er) { /* */ } drag = { k: 'pt', i, el: d }; });
+            d.addEventListener('pointermove', (e) => { if (!drag || drag.k !== 'pt' || drag.el !== d) return; P[i].d = pos(e); d.style.transform = `translate(${P[i].d[0]}px,${P[i].d[1]}px)`; el._setAl(toAl()); });
+            const up = () => { if (drag && drag.el === d) { drag = null; apply(); } }; d.addEventListener('pointerup', up); d.addEventListener('pointercancel', up);
+            d.addEventListener('contextmenu', (e) => { e.preventDefault(); e.stopPropagation(); P.splice(i, 1); apply(); });
+          }
+          return d;
+        };
+        const drawP = () => {
+          const mp = el._mapper && el._mapper(), ks = P.map((p, i) => mkP(i + 1, p.d[0], p.d[1], '#00a152', i));
+          if (pending && mp) { const q = mp.f(pending.s[0], pending.s[1]); ks.push(mkP(P.length + 1, q[0], q[1], '#ff6d00', null)); }
+          pl.replaceChildren(...ks);
+          plist.replaceChildren(...(P.length ? [h('span', { class: 'hint', style: 'margin:0' }, 'Points:'), ...P.map((p, i) => h('button', { class: 'tb', type: 'button', title: 'Delete point ' + (i + 1), onclick: () => { P.splice(i, 1); apply(); } }, (i + 1) + ' ✕')),
+            h('button', { class: 'tb danger', type: 'button', onclick: () => { P = []; pending = null; apply(); } }, 'Delete all points')] : []));
+        };
+        const apply = () => { el._setAl(toAl()); drawH(); drawP(); info(); };
+        /* Points mode, a click: 1st = pick a corner of the vacuum walls (the nearest wall corner, otherwise the nearest wall), 2nd = its place in the picture */
+        const clickPt = (p) => {
+          const mp = el._mapper && el._mapper(), d = el._dat; if (!mp || !d || !cur()) return;
+          if (pending) { P.push({ s: pending.s, d: p }); pending = null; apply(); pmsg.textContent = 'Point ' + P.length + ' placed. Click another corner of the vacuum walls for the next point.'; return; }
+          let best = null, bd = 18;
+          for (const c of d.wc || []) { const q = mp.f(c[0], c[1]), k = Math.hypot(q[0] - p[0], q[1] - p[1]); if (k < bd) { bd = k; best = c; } }
+          if (!best) { bd = 12; for (const c of d.wp || []) { const q = mp.f(c[0], c[1]), k = Math.hypot(q[0] - p[0], q[1] - p[1]); if (k < bd) { bd = k; best = c; } } }
+          if (!best) { pmsg.textContent = 'Click on a corner of the colored vacuum walls first.'; return; }
+          pending = { s: best.slice() }; drawP();
+          pmsg.textContent = 'Point ' + (P.length + 1) + ': now click where this corner is in your picture (Esc = cancel).';
+        };
+        /* screen transforms (px): applied to the matrix and to the moved corners alike */
+        const about = (P, T) => [T[0], T[1], T[2], T[3], P[0] - (T[0] * P[0] + T[2] * P[1]), P[1] - (T[1] * P[0] + T[3] * P[1])];
+        const appT = (T, m0, q0) => { Mp = VAC.mul(T, m0 || Mp); const qq = q0 !== undefined ? q0 : Q; Q = qq ? qq.map((p) => VAC.ap(T, p[0], p[1])) : null; apply(); };
+        const scl = (fx, fy) => [fx, 0, 0, fy, 0, 0], rotT = (deg) => { const a = deg * Math.PI / 180; return [Math.cos(a), Math.sin(a), -Math.sin(a), Math.cos(a), 0, 0]; };
+        const center = () => { const qd = quad(); return qd ? [(qd[0][0] + qd[1][0] + qd[2][0] + qd[3][0]) / 4, (qd[0][1] + qd[1][1] + qd[2][1] + qd[3][1]) / 4] : [W / 2, H / 2]; };
+        const ctr = (T) => { if (!cur()) return; appT(about(center(), T)); };
+        let drag = null;
+        const pos = (e) => { const r = box.getBoundingClientRect(); return [(e.clientX - r.left) * W / (r.width || W), (e.clientY - r.top) * H / (r.height || H)]; };
+        hnd.forEach((d, i) => d.addEventListener('pointerdown', (e) => { if (!cur() || !el._dat) return; e.preventDefault(); e.stopPropagation(); try { d.setPointerCapture(e.pointerId); } catch (er) { /* */ } if (!Q) Q = VAC.quad(Mp, el._dat); drag = { k: 'corner', i, el: d }; }));
+        hnd.forEach((d) => { d.addEventListener('pointermove', (e) => { if (!drag || drag.k !== 'corner' || drag.el !== d) return; Q[drag.i] = pos(e); apply(); }); d.addEventListener('pointerup', () => { drag = null; }); d.addEventListener('pointercancel', () => { drag = null; }); });
+        pad.addEventListener('pointerdown', (e) => { if (!cur()) return; e.preventDefault(); try { pad.setPointerCapture(e.pointerId); } catch (er) { /* */ } const p = pos(e), C = center();
+          drag = { k: e.altKey || e.button === 2 ? 'rot' : pmode ? 'maybe' : 'move', p, m0: Mp.slice(), q0: Q ? Q.map((x) => x.slice()) : null, C, a0: Math.atan2(p[1] - C[1], p[0] - C[0]), r0: rotOf(Mp) }; box.style.cursor = drag.k === 'rot' ? 'alias' : drag.k === 'maybe' ? 'crosshair' : 'grabbing'; });
+        pad.addEventListener('pointermove', (e) => { if (!drag || drag.k === 'corner' || drag.k === 'pt') return; const p = pos(e);
+          if (drag.k === 'maybe') { if (Math.hypot(p[0] - drag.p[0], p[1] - drag.p[1]) < 5) return; drag.k = 'move'; box.style.cursor = 'grabbing'; } /* Points mode: a click picks a point, a drag still moves the map */
+          if (drag.k === 'rot') { let d = (Math.atan2(p[1] - drag.C[1], p[0] - drag.C[0]) - drag.a0) * 180 / Math.PI; if (e.shiftKey) d = Math.round((drag.r0 + d) / 15) * 15 - drag.r0; appT(about(drag.C, rotT(d)), drag.m0, drag.q0); }
+          else appT([1, 0, 0, 1, p[0] - drag.p[0], p[1] - drag.p[1]], drag.m0, drag.q0); });
+        const end = (e) => { const dr = drag; drag = null; box.style.cursor = pmode ? 'crosshair' : 'grab'; if (dr && dr.k === 'maybe' && e && e.type === 'pointerup') clickPt(dr.p); };
+        pad.addEventListener('pointerup', end); pad.addEventListener('pointercancel', end); pad.addEventListener('contextmenu', (e) => e.preventDefault());
+        /* wheel = size; Ctrl + wheel = width only, Alt + wheel = height only; Shift = finer */
+        pad.addEventListener('wheel', (e) => { e.preventDefault(); if (!cur()) return; const f = Math.pow(1.0015, -e.deltaY * (e.deltaMode === 1 ? 16 : 1) * (e.shiftKey ? 0.2 : 1));
+          appT(about(pos(e), scl(e.altKey ? 1 : f, e.ctrlKey || e.metaKey ? 1 : f))); }, { passive: false });
+        const btn = (icon, title, fn, txt) => h('button', { class: 'tb', type: 'button', title, onclick: fn }, h('ha-icon', { icon }), txt || null);
+        const grp = (...k) => h('div', { style: 'display:flex;gap:4px;padding:0 6px;border-right:1px solid var(--divider-color,#ddd)' }, ...k);
+        const cbtn = btn('mdi:vector-square', 'Show the 4 corners – drag each onto the same corner of the floor in your picture (perspective, e.g. a 3D picture)', () => { corners = !corners; cbtn.style.background = corners ? 'rgba(3,169,244,.2)' : ''; drawH(); }, 'Corners');
+        if (corners) cbtn.style.background = 'rgba(3,169,244,.2)';
+        const setPm = (v) => { pmode = v; pbtn.style.background = pmode ? 'rgba(3,169,244,.2)' : ''; box.style.cursor = pmode ? 'crosshair' : 'grab'; if (!pmode) pending = null; drawP();
+          pmsg.textContent = pmode ? (P.length ? 'Click a corner of the colored vacuum walls for a new point, or drag a green point.' : 'Click a corner of the colored vacuum walls (point 1), then the same corner in your picture.') : ''; };
+        const pbtn = btn('mdi:map-marker-plus-outline', 'Numbered points: click a corner of the vacuum walls, then the same corner in your picture – the map bends so that every point fits', () => setPm(!pmode), 'Points');
+        const tools = h('div', { style: 'display:flex;gap:6px 0;flex-wrap:wrap;justify-content:center;margin:10px 0 4px' },
+          grp(btn('mdi:rotate-left-variant', 'Rotate 90° left', () => ctr(rotT(-90))), btn('mdi:rotate-right-variant', 'Rotate 90° right', () => ctr(rotT(90))),
+            btn('mdi:rotate-left', 'Rotate 1° left', () => ctr(rotT(-1))), btn('mdi:rotate-right', 'Rotate 1° right', () => ctr(rotT(1))), btn('mdi:flip-horizontal', 'Mirror', () => ctr(scl(-1, 1)))),
+          grp(btn('mdi:magnify-minus-outline', 'Smaller', () => ctr(scl(0.98, 0.98))), btn('mdi:magnify-plus-outline', 'Larger', () => ctr(scl(1.02, 1.02)))),
+          grp(btn('mdi:arrow-collapse-horizontal', 'Narrower (width only, also Ctrl + wheel)', () => ctr(scl(0.98, 1))), btn('mdi:arrow-expand-horizontal', 'Wider (width only, also Ctrl + wheel)', () => ctr(scl(1.02, 1))),
+            btn('mdi:arrow-collapse-vertical', 'Lower (height only, also Alt + wheel)', () => ctr(scl(1, 0.98))), btn('mdi:arrow-expand-vertical', 'Taller (height only, also Alt + wheel)', () => ctr(scl(1, 1.02)))),
+          grp(cbtn, btn('mdi:vector-square-remove', 'Remove the perspective (the corners return)', () => { Q = null; apply(); })),
+          grp(pbtn),
+          h('div', { style: 'padding:0 6px' }, btn('mdi:fit-to-screen-outline', 'Fit the whole map again (forgets everything, also the points)', () => { Mp = null; Q = null; P = []; pending = null; apply(); }, 'Fit')));
+        M.dlg.addEventListener('keydown', (e) => { if (e.key === 'Escape' && pending) { pending = null; drawP(); pmsg.textContent = 'Cancelled.'; return; } });
+        M.dlg.addEventListener('keydown', (e) => { const k = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key]; if (!k || /^(INPUT|SELECT|TEXTAREA)$/.test((e.composedPath()[0] || {}).tagName || '')) return; e.preventDefault(); if (!cur()) return; const n = e.shiftKey ? 10 : 1; appT([1, 0, 0, 1, k[0] * n, k[1] * n]); });
+        const gsel = h('select', {}, [['rgba(255, 64, 129, 0.9)', 'pink'], ['rgba(255, 235, 59, 0.95)', 'yellow'], ['rgba(0, 229, 255, 0.95)', 'cyan'], ['rgba(0, 0, 0, 0.85)', 'black'], ['rgba(255, 255, 255, 0.95)', 'white']].map(([v, l]) => h('option', { value: v }, l)));
+        gsel.addEventListener('change', () => { ghost = gsel.value; el.setConfig(cfg()); drawH(); info(); });
+        const save = h('button', { class: 'tb', type: 'button', style: 'font-weight:600', onclick: () => {
+          const a = toAl(true); if (a) V.al = a; else delete V.al;
+          M.close(); this._changed(); this._updateStage(); this._renderSide();
+        } }, 'Save');
+        M.dlg.append(M.head('Align the vacuum map', 'mdi:robot-vacuum'),
+          h('div', { style: 'padding:12px 16px;overflow:auto;max-height:calc(90vh - 60px)' },
+            h('div', { class: 'hint', style: 'margin:0 0 8px' }, 'Lay the walls of the vacuum over the walls in your picture (in a 3D picture over the floor – the bottom edges of the walls). Drag = move · wheel = size (Ctrl = width only, Alt = height only, Shift = finer) · Alt + drag or right-button drag = rotate (Shift = 15° steps) · arrow keys = 1 px (Shift = 10 px) · Corners = drag the 4 corners for perspective · Points = numbered points for an exact fit (first roughly align the map, then add points). The walls are shown in color only here.'),
+            box, tools, pmsg, plist, msg,
+            h('div', { style: 'display:flex;gap:8px;align-items:center;justify-content:flex-end;margin-top:8px;flex-wrap:wrap' },
+              ub ? h('label', { style: 'display:flex;gap:4px;align-items:center;font-size:12px', title: 'The part of the card under the object (e.g. your floor plan) – the map is aligned over it' }, h('input', { type: 'checkbox', checked: uOn, onchange: (e) => { uOn = e.target.checked; uApply(); } }), 'Card below') : null,
+              ub ? h('input', { type: 'range', min: '5', max: '100', value: uOp, style: 'width:90px', title: 'Opacity of the card below', oninput: (e) => { uOp = +e.target.value; uApply(); } }) : null,
+              h('span', { class: 'hint', style: 'margin:0' }, 'Wall color while aligning'), gsel,
+              h('span', { style: 'flex:1' }), h('button', { class: 'tb', type: 'button', onclick: () => M.close() }, 'Cancel'), save)));
+        M.show();
+        el.setConfig(cfg()); if (this._hass) el.hass = this._hass;
+        const iv = setInterval(() => { if (!el.isConnected) { clearInterval(iv); return; } if (this._hass) el.hass = this._hass; if (!drag) { drawH(); if (pending || P.length) drawP(); } info(); }, 1000);
+        if (pmode) setPm(true);
+        info();
       }
       _graphForm(o) {
         const G = o.graph = o.graph || {};
@@ -9582,6 +12689,53 @@ ha-icon.arr{flex:none;display:flex;--mdc-icon-size:20px;opacity:.75;transition:t
           this._row('Bubble background', this._colorBox(G.bubbleBg || '', (v) => U('bubbleBg', v))),
           this._row('Bubble text color', this._colorBox(G.bubbleColor || '', (v) => U('bubbleColor', v))));
         return { ent, main, col, dots, hover };
+      }
+      _mediaForm(o) {
+        const S = o.media = o.media || {};
+        const U = (k, v) => { if (v === '' || v == null || v === false && k !== 'search' && k !== 'viewBtn') delete S[k]; else S[k] = v; this._changed(); }; /* false is a real value for search / viewBtn (hidden) */
+        const sel = (opts, cur, fn) => { const x = h('select', {}, opts.map(([v, l]) => h('option', { value: v, selected: (cur || '') === v }, l))); x.addEventListener('change', () => fn(x.value)); return x; };
+        const ent = [this._txt('Player (media_player)', () => o.entity, (v) => { if (v) o.entity = v; else delete o.entity; this._changed(); }, { list: 'bcd-ent',
+          hint: 'The player that plays the chosen item and whose library is browsed in the Browse tab. Without its own entity the card entity is used. Instead of a fixed entity you can use “Entity by selection” (e.g. by a Select with the players).' })];
+        const ALL = [['playlist', 'Playlists'], ['album', 'Albums'], ['artist', 'Artists'], ['track', 'Tracks'], ['radio', 'Radio'], ['browse', 'Browse (media_player.browse_media)']];
+        const on = () => { const w = String(S.tabs || '').split(',').map((x) => x.trim()).filter(Boolean); return w.length ? w : ALL.map((t) => t[0]); };
+        const setTab = (id, v) => { const cur = new Set(on()); if (v) cur.add(id); else cur.delete(id); if (!cur.size) cur.add(id); const l = ALL.map((t) => t[0]).filter((k) => cur.has(k)); U('tabs', l.length === ALL.length ? '' : l.join(',')); this._updateStage(); this._renderSide(); };
+        const main = h('div', {},
+          h('div', { class: 'hint', style: 'margin-bottom:4px' }, 'Tabs shown in the object (Music Assistant library and the media browser of the player):'),
+          ...ALL.map(([id, l]) => this._chk(l, () => on().includes(id), (v) => setTab(id, v))),
+          h('div', { class: 'g2' },
+            this._row('Start tab', sel(ALL.filter((t) => on().includes(t[0])), S.start || '', (v) => { U('start', v); this._updateStage(); })),
+            this._row('Sort (library)', sel([['', 'Name'], ['random', 'Random'], ['last_played', 'Recently played'], ['play_count', 'Most played'], ['year', 'Year'], ['date_added', 'Recently added']], S.order || '', (v) => { U('order', v); this._updateStage(); }))),
+          h('div', { class: 'g2' },
+            this._txt('Items per load', () => S.limit, (v) => { U('limit', v.trim()); this._updateStage(); }, { spin: true, ph: '100' }),
+            this._row('Tap on a track', sel([['', 'Play (replace the queue)'], ['add', 'Add to the queue']], S.tap || '', (v) => { U('tap', v); }))),
+          this._row('Buttons on the row', sel([['', 'Play and Add to queue'], ['play', 'Play only'], ['none', 'None (tap only)']], S.btns || '', (v) => { U('btns', v); this._updateStage(); })),
+          h('div', { class: 'g2' },
+            this._row('Default view', sel([['', 'Rows'], ['small', 'Small icons with text'], ['large', 'Large icons with text below']], S.view || '', (v) => { U('view', v); this._updateStage(); })),
+            h('div', {}, this._chk('Show the view button (next to the search)', () => S.viewBtn !== false, (v) => { U('viewBtn', v ? '' : false); this._updateStage(); }))),
+          this._chk('Show the search field', () => S.search !== false, (v) => { U('search', v ? '' : false); this._updateStage(); }),
+          this._chk('Show the tabs', () => !S.tabsOff, (v) => { U('tabsOff', v ? '' : true); this._updateStage(); }),
+          this._txt('Music Assistant config entry ID', () => S.entry, (v) => { U('entry', v.trim()); this._updateStage(); }, { ph: 'automatic', hint: 'Found automatically. Fill it in only if the automatic detection does not work (Settings → Devices & services → Music Assistant → the ID is in the address of the entry, or see the Music Assistant actions in Developer tools).' }),
+          h('div', { class: 'hint' }, 'A playlist, album or artist opens (tap) and shows its tracks; the back arrow returns. The play and the add buttons work on the whole item as well. Search in the Browse tab filters the shown list.'));
+        const look = h('div', {},
+          h('div', { class: 'g2' }, this._txt('Row height', () => S.rowH, (v) => { U('rowH', v.trim()); this._updateStage(); }, { spin: true, unit: 'px', ph: '48px' }),
+            this._txt('Gap between rows and parts', () => S.gap, (v) => { U('gap', v.trim()); this._updateStage(); }, { spin: true, unit: 'px', ph: '6px' })),
+          this._chk('Hide the pictures', () => !!S.noThumb, (v) => { U('noThumb', v ? true : ''); this._updateStage(); }),
+          h('div', { class: 'g2' }, this._txt('Picture size', () => S.thumb, (v) => { U('thumb', v.trim()); this._updateStage(); }, { spin: true, unit: 'px', ph: '40px' }),
+            this._txt('Picture corner radius', () => S.thumbR, (v) => { U('thumbR', v.trim()); this._updateStage(); }, { spin: true, unit: 'px', ph: '6px' })),
+          h('div', { class: 'g2' }, this._txt('Large icon size', () => S.tile, (v) => { U('tile', v.trim()); this._updateStage(); }, { spin: true, unit: 'px', ph: '110px' }),
+            this._txt('Small icons: min. item width', () => S.smallW, (v) => { U('smallW', v.trim()); this._updateStage(); }, { spin: true, unit: 'px', ph: '180px' })),
+          this._txt('Search field max. width', () => S.searchW, (v) => { U('searchW', v.trim()); this._updateStage(); }, { spin: true, unit: 'px', ph: 'fills the row', hint: 'Empty = the search field takes all the free space up to the view button.' }),
+          this._txt('Padding of the object', () => S.pad, (v) => { U('pad', v.trim()); this._updateStage(); }, { spin: true, unit: 'px', ph: '8px' }),
+          h('div', { class: 'g2' }, this._row('Accent color (active tab, buttons)', this._colorBox(S.acc || '', (v) => { U('acc', v); this._updateStage(); })),
+            this._row('Row color', this._colorBox(S.rbg || '', (v) => { U('rbg', v); this._updateStage(); }))),
+          h('div', { class: 'g2' }, this._row('Color on mouse hover', this._colorBox(S.hov || '', (v) => { U('hov', v); this._updateStage(); })),
+            this._row('Tab color', this._colorBox(S.tbg || '', (v) => { U('tbg', v); this._updateStage(); }))),
+          this._txt('Opacity of the second line (%)', () => S.sub, (v) => { U('sub', v.trim()); this._updateStage(); }, { spin: true, ph: '65' }));
+        const msg = h('div', {},
+          this._txt('Search placeholder', () => S.ph, (v) => { U('ph', v); this._updateStage(); }, { ph: 'Search…' }),
+          this._txt('While loading', () => S.ld, (v) => { U('ld', v); this._updateStage(); }, { ph: 'Loading…' }),
+          this._txt('When nothing is found', () => S.empty, (v) => { U('empty', v); this._updateStage(); }, { ph: 'Nothing found' }));
+        return { ent, main, look, msg };
       }
       _lyricsForm(o) {
         const S = o.lyrics = o.lyrics || {};
@@ -9655,15 +12809,45 @@ ha-icon.arr{flex:none;display:flex;--mdc-icon-size:20px;opacity:.75;transition:t
           this._txt('Font', () => L().family, (v) => UL('family', v.trim()), { ph: 'as field' }),
           h('div', { class: 'g2' }, this._txt('Corner radius', () => L().radius, (v) => UL('radius', v.trim()), { spin: true, unit: 'px', ph: 'as field' }),
             this._txt('Border', () => L().border, (v) => UL('border', v.trim()), { ph: '1px solid rgba(0,0,0,.2)' })),
-          this._txt('List shadow (box-shadow)', () => L().shadow, (v) => UL('shadow', v.trim()), { ph: '0 6px 18px rgba(0,0,0,.3)' }),
+          this._shadow(o, { label: 'List shadow (box-shadow)', get: () => L().shadow || '', set: (v) => UL('shadow', v.trim()) }),
           h('div', { class: 'g2' }, this._txt('List width', () => L().width, (v) => UL('width', v.trim()), { spin: true, unit: 'px', ph: 'as field (min.)' }),
             this._txt('Maximum height (then it scrolls)', () => L().maxH, (v) => UL('maxH', v.trim()), { spin: true, unit: 'px', ph: '260px' })),
+          this._row('Text alignment', sel([['', 'left'], ['center', 'center'], ['right', 'right']], L().align || '', (v) => UL('align', v))),
           h('div', { class: 'g2' }, this._txt('Option row height', () => L().itemH, (v) => UL('itemH', v.trim()), { spin: true, unit: 'px', ph: '36px' }),
             this._txt('Option padding', () => L().itemPad, (v) => UL('itemPad', v.trim()), { ph: '8px 14px' })),
           h('div', { class: 'g2' }, this._row('Color on mouse hover', this._colorBox(L().hover || '', (v) => UL('hover', v))), this._row('Selected option background', this._colorBox(L().selBg || '', (v) => UL('selBg', v)))),
           this._row('Selected option text', this._colorBox(L().selColor || '', (v) => UL('selColor', v))));
+        /* options source: manual list or automatic from Home Assistant (entities by domain / area / label / device class) */
+        const UA = (k, v) => { const A = S.auto; if (!A) return; if (v === '' || v == null) delete A[k]; else A[k] = v; this._changed(); };
+        const rad = (on, text) => { const i = h('input', { type: 'radio', name: 'selsrc-' + o.id, checked: !!S.auto === on, style: 'width:auto;margin:0 6px 0 0' });
+          i.addEventListener('change', () => { if (!i.checked) return; if (on) S.auto = S.auto || Object.assign({}, SEL_AUTO_DEF); else delete S.auto; this._changed(); this._renderSide(); });
+          return h('label', { style: 'display:inline-flex;align-items:center;margin-right:18px;cursor:pointer' }, i, text); };
+        const cnt = h('div', { class: 'hint' });
+        const upCnt = () => { if (!S.auto) return; const n = selAutoList(S.auto, this._hass).length; cnt.textContent = this._hass ? 'Found now: ' + n + (n === 1 ? ' entity.' : ' entities.') : ''; };
+        const PH = { domain: 'media_player', area: 'living_room', label: 'kiosk', class: 'battery' };
+        const A0 = S.auto || {};
+        const autoBox = S.auto ? h('div', {},
+          h('div', { class: 'g2' },
+            this._row('Source', sel([['domain', 'Domain'], ['area', 'Area'], ['label', 'Label'], ['class', 'Device class']], A0.by || 'domain', (v) => { UA('by', v); this._renderSide(); })),
+            this._txt('Value', () => S.auto && S.auto.value, (v) => { UA('value', v.trim()); upCnt(); }, { ph: PH[A0.by || 'domain'] })),
+          h('div', { class: 'hint' }, 'Several values can be separated by commas (e.g. media_player, remote). For an area or a label use its ID or name as in Home Assistant.'),
+          cnt,
+          this._chk('Hide unavailable entities', () => S.auto && S.auto.hide !== false, (v) => { UA('hide', v ? '' : false); upCnt(); }),
+          this._chk('Only active entities (playing / on / open…)', () => !!(S.auto && S.auto.active), (v) => { UA('active', v ? true : ''); upCnt(); }),
+          h('div', { class: 'g2' },
+            this._row('Sort', sel([['name', 'By name'], ['id', 'By entity ID'], ['none', 'As in Home Assistant']], A0.sort === '' ? 'none' : (A0.sort || 'name'), (v) => { if (S.auto) { S.auto.sort = v === 'none' ? '' : v; this._changed(); } })),
+            this._row('Label', sel([['name', 'Entity name'], ['id', 'Entity ID']], A0.label || 'name', (v) => UA('label', v === 'name' ? '' : v)))),
+          h('div', { class: 'g2' },
+            this._row('Default', sel([['first', 'First in the list'], ['none', 'Nothing selected']], A0.def || 'first', (v) => UA('def', v === 'first' ? '' : v))),
+            this._txt('Text when the list is empty', () => S.auto && S.auto.empty, (v) => UA('empty', v), { ph: 'No options' })),
+          this._txt('Exclude entities (comma separated)', () => S.auto && S.auto.exclude, (v) => { UA('exclude', v.trim()); upCnt(); }, { ph: 'media_player.tv, media_player.old_speaker', hint: 'Entity IDs or names of entities that should not appear in the list. A * works as a wildcard, e.g. media_player.tv_*.' }),
+          h('div', { class: 'hint' }, 'The list is built from Home Assistant when the card runs, so a new entity appears by itself. The object works like “Select on this card” (its own entity is ignored): the selected entity ID is stored in this browser / device and can be used by the “Entity by selection” helper (method: state is the entity ID) or in templates as select.<object id>.value.')) : null;
         const opts = h('div', {},
-          this._area('Custom options – Name=value (one per line)', () => S.options, (v) => U('options', v), { hint: 'Without an entity the lines are taken as options. With an input_select / select entity: if you write only names (one per line), they are shown in order instead of the entity options and the values stay from the entity. The notation “Name=value” (e.g. Fun=http://…/fun128.mp3) creates a custom list – the name is shown and the value is sent, the entity is ignored.' }));
+          h('div', { style: 'margin:2px 0 8px' }, rad(false, 'Manual list'), rad(true, 'Automatically from Home Assistant')),
+          ...(S.auto ? [autoBox] : [this._area('Custom options – Name=value (one per line)', () => S.options, (v) => U('options', v), { hint: 'Without an entity the lines are taken as options. With an input_select / select entity: if you write only names (one per line), they are shown in order instead of the entity options and the values stay from the entity. The notation “Name=value” (e.g. Fun=http://…/fun128.mp3) creates a custom list – the name is shown and the value is sent, the entity is ignored.' }),
+            this._row('Default', sel([['', 'Nothing selected'], ['first', 'First in the list']], S.def || '', (v) => U('def', v))),
+            h('div', { class: 'hint' }, 'The default applies to a Select without an entity (“Select on this card”) until an option is picked.')]));
+        upCnt();
         return { ent, main, text, arrow, list, opts };
       }
       /* Group object: multiple objects in one grid cell; the layout of the children (side by side / one below another / free X-Y) and size adaptation */
@@ -9671,13 +12855,22 @@ ha-icon.arr{flex:none;display:flex;--mdc-icon-size:20px;opacity:.75;transition:t
         const g = o.group = o.group || { dir: 'row', gap: '8px', align: 'center' };
         const sel = (opts, cur, fn) => { const x = h('select', {}, opts.map(([v, l]) => h('option', { value: v, selected: (cur || '') === v }, l))); x.addEventListener('change', () => fn(x.value)); return x; };
         const set = (k, v) => { if (v === '' || v == null || v === false) delete g[k]; else g[k] = v; this._changed(); };
-        const free = g.dir === 'free', col = g.dir === 'column';
-        const kids = [h('div', { class: 'hint', style: 'margin-bottom:6px' }, free
+        const free = g.dir === 'free', col = g.dir === 'column', tabs = g.dir === 'tabs', grd = g.dir === 'grid';
+        const kids = [h('div', { class: 'hint', style: 'margin-bottom:6px' }, grd ? 'Grid layout: the objects of the group sit in the areas of its own grid (the area name = the object ID), like in the card grid. Define the grid in the Grid designer below.' : tabs ? 'Every object inserted into this Tabs object is one tab (page); only one is shown at a time. Set the name and icon of each tab in the section Tabs. Insert objects with the “Insert into selected” button.' : free
           ? 'Free layout: each object in the group keeps its X / Y (from the top-left corner of the group) and can be dragged on the canvas. You add objects with the “Insert into selected” button.'
           : 'Objects inserted into the group (the “Insert into selected” button when adding) are arranged by this layout and the group adapts to their size. Their X / Y is ignored.'),
-          this._row('Layout', sel([['row', 'Side by side'], ['column', 'Stacked'], ['free', 'Free (absolute position X / Y)']], g.dir || 'row', (v) => {
+          tabs ? null : this._row('Layout', sel([['row', 'Side by side'], ['column', 'Stacked'], ['free', 'Free (absolute position X / Y)'], ['grid', 'Grid (grid-template-areas)']], g.dir || 'row', (v) => {
             const was = g.dir === 'free';
             set('dir', v === 'row' ? '' : v);
+            if (v === 'grid') {
+              /* a new grid: one column, a row for every object (the objects keep their order); they lose their X / Y, the grid places them */
+              if (!g.grid || !Array.isArray(g.grid.areas) || !g.grid.areas.some((r) => String(r).trim())) {
+                const kk = (o.children || []).filter((k) => k && !k.hidden);
+                g.grid = { columns: '1fr', rows: kk.map((k) => (/^\d+(\.\d+)?px$/.test((k.css || {}).height || '') ? k.css.height : 'auto')).join(' ') || 'auto', areas: kk.length ? kk.map((k) => k.id) : ['.'] };
+              } else delete g.grid.off;
+              (o.children || []).forEach((k) => { if (k.css && !k.abs) { delete k.css.left; delete k.css.top; } });
+            }
+            if (v === 'tabs') { o.css = o.css || {}; if (!(this._cfg.grid && gridOn(this._cfg) && !o.abs)) { if (!o.css.width) o.css.width = '320px'; if (!o.css.height) o.css.height = '200px'; } (o.children || []).forEach((k) => { if (k.css) { delete k.css.left; delete k.css.top; } }); }
             if (v === 'free') {
               o.css = o.css || {};
               if (!(this._cfg.grid && gridOn(this._cfg) && !o.abs)) { if (!o.css.width) o.css.width = '160px'; if (!o.css.height) o.css.height = '80px'; }
@@ -9685,7 +12878,12 @@ ha-icon.arr{flex:none;display:flex;--mdc-icon-size:20px;opacity:.75;transition:t
             } else if (was) (o.children || []).forEach((k) => { if (k.css) { delete k.css.left; delete k.css.top; } });
             this._changed(); this._renderSide();
           }))];
-        if (!free) kids.push(
+        if (!tabs) kids.push(h('button', { class: 'tb', style: 'margin:6px 0', title: 'Fills this group with a card from the library – the group takes over its layout (grid or X / Y), size and background', onclick: () => this._libDlg('mine', '', { kind: 'group', o }) }, h('ha-icon', { icon: 'mdi:storefront-outline' }), 'Import from library…'));
+        if (grd && g.grid) kids.push(...this._gridBody({ objects: o.children = o.children || [], width: o.css && /^\d+(\.\d+)?(px)?$/.test(String(o.css.width || '')) ? o.css.width : undefined }, g.grid));
+        if (free && (o.children || []).length) kids.push(h('button', { class: 'tb', style: 'margin:6px 0', title: 'Builds a grid from where the objects inside the group lie now – you see a before / after preview first', onclick: () => this._genGridDlg(o.children, o) }, h('ha-icon', { icon: 'mdi:table-large' }), 'Generate grid from the current layout'));
+        if (free) kids.push(h('button', { class: 'tb', style: 'margin:6px 0', title: 'Resizes the group so that it exactly surrounds the objects inside it (the objects stay where they are on the canvas)', onclick: () => this._fitGroup(o) }, h('ha-icon', { icon: 'mdi:crop' }), 'Fit the group to its objects'));
+        if (tabs) kids.unshift(this._tabsEntity(o), this._tabsList(o));
+        if (!free && !tabs && !grd) kids.push(
           h('div', { class: 'g2' },
             this._txt('Gap between objects', () => g.gap, (v) => set('gap', v.trim()), { spin: true, unit: 'px', ph: '8px' }),
             this._row(col ? 'Horizontal alignment' : 'Vertical alignment', sel([['', 'default (center)'], ['flex-start', 'start'], ['center', 'center'], ['flex-end', 'end'], ['stretch', 'stretch']], g.align || '', (v) => set('align', v)))),
@@ -9694,6 +12892,305 @@ ha-icon.arr{flex:none;display:flex;--mdc-icon-size:20px;opacity:.75;transition:t
         kids.push(this._chk('Fill the whole cell / parent (off = adapts to the content)', () => (g.fill !== undefined ? !!g.fill : (gridOn(this._cfg) && !o.abs && !((this._find(o.id) || {}).parent))), (v) => { g.fill = !!v; this._changed(); }),
           h('div', { class: 'hint' }, 'With “Fill” on, the area alignment (align-self / justify-self) is ignored. An empty group width and height (Size) = adapts to the content or fills the cell; a set value fixes it.'));
         return h('div', {}, ...kids);
+      }
+      /* a free group: the box is resized to the bounding box of the objects inside (they stay in place) */
+      /* after a move / resize / nudge of an object the groups around it follow its objects (the same as the button "Fit the group to its objects") */
+      _autoFit(ids) {
+        if (this._st) return false; /* in a state the geometry is not changed */
+        const seen = new Set(); let any = false;
+        (ids || []).forEach((id) => {
+          const f0 = this._find(id); let par = f0 && f0.parent;
+          while (par && !seen.has(par.id)) { seen.add(par.id); if (this._fitGroup(par, true)) any = true; const pf = this._find(par.id); par = pf && pf.parent; }
+        });
+        return any;
+      }
+      _fitGroup(o, quiet) {
+        const px = (v) => v != null && /^-?\d+(\.\d+)?(px)?$/.test(String(v).trim());
+        const kids = (o.children || []).filter((c) => c && !c.hidden);
+        if (quiet) { /* silent: only a free group with its own position and size in px, inside the top level or another free group */
+          const gc = o.css || {}, par0 = (this._find(o.id) || {}).parent;
+          if (o.kind !== 'group' || (o.group || {}).dir !== 'free' || !px(gc.left) || !px(gc.top) || !px(gc.width) || !px(gc.height)) return false;
+          if (par0 && (par0.group || {}).dir !== 'free') return false;
+        }
+        const allPx = kids.length && kids.every((c) => ['left', 'top', 'width', 'height'].every((k) => px((c.css || {})[k])));
+        if (!kids.length || (quiet && !allPx)) { if (quiet) return false; this._note = ['The group has no objects to fit to.']; this._build(); return; }
+        /* an object without a pixel size / position (auto height, %, centered…): its real size and place on the canvas are measured */
+        const gm = allPx ? null : this._measId(o.id), R0 = {};
+        if (!allPx) {
+          const bad = kids.some((c) => { const css = c.css || {}, m = this._measId(c.id); if (!m || !gm) return true; R0[c.id] = { l: px(css.left) ? num(css.left) : Math.round(m.x - gm.x), t: px(css.top) ? num(css.top) : Math.round(m.y - gm.y), w: px(css.width) ? num(css.width) : Math.round(m.w), h: px(css.height) ? num(css.height) : Math.round(m.h) }; return false; });
+          if (bad) { this._note = ['The real size of some objects could not be read (is the card shown on the canvas?). Give them a position and size in px.']; this._build(); return; }
+        }
+        const rc = (c) => R0[c.id] || { l: num(c.css.left), t: num(c.css.top), w: num(c.css.width), h: num(c.css.height) };
+        const L = Math.min(...kids.map((c) => rc(c).l)), T = Math.min(...kids.map((c) => rc(c).t));
+        const R = Math.max(...kids.map((c) => rc(c).l + rc(c).w)), B = Math.max(...kids.map((c) => rc(c).t + rc(c).h));
+        o.css = o.css || {};
+        const par = (this._find(o.id) || {}).parent;
+        if (par && (par.group || {}).dir !== 'free') { if (quiet) return false; this._note = ['A page of Tabs (or an object in a row / column group) has no free position – it fills its area, so it cannot be fitted. Put the objects into a Group of their own, or arrange them inside the page.']; this._build(); return; }
+        if (px(o.css.left) && px(o.css.top)) { o.css.left = (num(o.css.left) + L) + 'px'; o.css.top = (num(o.css.top) + T) + 'px'; }
+        else if (gm) { /* the group itself has no px position – it gets the measured one */ const pm = par ? this._measId(par.id) : { x: 0, y: 0 }; if (pm) { o.css.left = Math.round(gm.x - pm.x + L) + 'px'; o.css.top = Math.round(gm.y - pm.y + T) + 'px'; } }
+        kids.forEach((c) => { const r = rc(c); if (R0[c.id]) { delete c.css.right; delete c.css.bottom; } c.css.left = (r.l - L) + 'px'; c.css.top = (r.t - T) + 'px'; });
+        const same = L === 0 && T === 0 && num(o.css.width) === R - L && num(o.css.height) === B - T;
+        o.css.width = (R - L) + 'px'; o.css.height = (B - T) + 'px';
+        if (quiet) return !same;
+        this._changed(); this._renderSide(); this._renderOverlay();
+      }
+      /* tabs: settings of the group with the layout "Tabs" */
+      _tabsEntity(o) {
+        const g = o.group = o.group || {};
+        const setG = (k, v) => { if (v === '' || v == null || v === false) delete g[k]; else g[k] = v; this._changed(); this._updateStage(); };
+        return (
+this._txt('Entity (optional – input_select or select)', () => g.entity, (v) => setG('entity', v.trim()), { list: 'bcd-ent', ph: 'empty = the last choice is remembered in this browser', hint: 'When set, the tab follows the entity: each tab’s “Entity value” (default: its name) must equal an option of the entity, and switching a tab selects that option.' }));
+      }
+      /* the subsection "Tabs": name, icon and entity value of each tab (in the order of the layers list) */
+      _tabsList(o) {
+        const pages = (o.children || []).filter((c) => c && !c.hidden).reverse();
+        const g = o.group = o.group || {}, B = g.bar = g.bar || {};
+        const sel = (opts, cur, fn) => { const x = h('select', {}, opts.map(([v, l]) => h('option', { value: v, selected: String(cur === undefined ? '' : cur) === v }, l))); x.addEventListener('change', () => fn(x.value)); return x; };
+        const setG = (k, v) => { if (v === '' || v == null || v === false) delete g[k]; else g[k] = v; this._changed(); this._updateStage(); };
+        const setB = (k, v) => { if (v === '' || v == null || v === false && k !== 'show') delete B[k]; else B[k] = v; this._changed(); this._updateStage(); };
+        const tabRow = (c) => {
+          const t = () => c.tab = c.tab || {};
+          const st = (k, v) => { const x = t(); if (v === '' || v == null) delete x[k]; else x[k] = v; if (!Object.keys(x).length) delete c.tab; this._changed(); this._updateStage(); };
+          return h('div', { style: 'margin:6px 0;padding:6px;border:1px solid var(--divider-color,#8884);border-radius:8px' },
+            h('div', { class: 'hint', style: 'margin:0 0 4px' }, c.name || c.id),
+            h('div', { class: 'g3' },
+              this._txt('Name', () => (c.tab || {}).name, (v) => st('name', v.trim()), { ph: c.name || c.id }),
+              this._txt('Icon', () => (c.tab || {}).icon, (v) => st('icon', v.trim()), { ph: 'mdi:home' }),
+              this._txt('Entity value', () => (c.tab || {}).value, (v) => st('value', v.trim()), { ph: 'only with an entity', hint: 'Only used when the Tabs object has an Entity (input_select / select): the option that shows this tab. Tabs switched by your own buttons or the tab strip do not need it.' })),
+            this._chk('Hide the button (the tab still works, it just has no button)', () => !!(c.tab || {}).hide, (v) => st('hide', v ? true : '')));
+        };
+        const d = h('details', { class: 'acc', open: this._acc.tabs_list === undefined ? true : !!this._acc.tabs_list }, h('summary', {}, 'Tabs'),
+          h('div', { class: 'accb' },
+            h('div', { style: 'display:flex;flex-wrap:wrap;align-items:center;gap:2px 18px' },
+              this._chk('Show the tab strip', () => B.show !== false, (v) => setB('show', v ? '' : false)),
+              this._chk('Equal width / height of the tabs', () => !!B.fill, (v) => setB('fill', v ? true : '')),
+              this._chk('Icons only', () => !!B.iconsOnly, (v) => setB('iconsOnly', v ? true : '')),
+              this._chk('Scroll the strip when the buttons do not fit (arrows, drag, wheel)', () => !B.noscroll, (v) => setB('noscroll', v ? '' : true))),
+            h('div', { class: 'g2' },
+              this._row('Position', sel([['', 'Top'], ['bottom', 'Bottom'], ['left', 'Left'], ['right', 'Right']], B.pos || '', (v) => setB('pos', v))),
+              this._row('Align', sel([['', 'Start'], ['center', 'Center'], ['end', 'End'], ['between', 'Space between']], B.align || '', (v) => setB('align', v)))),
+            h('div', { class: 'g2' },
+              this._row('Return to tab', sel([['', '(do not return)'], ...pages.map((c) => [c.id, (c.tab && c.tab.name) || c.name || c.id])], g.retTab, (v) => setG('retTab', v))),
+              this._txt('… after (seconds)', () => g.retSec, (v) => setG('retSec', v.trim()), { spin: true, ph: '30', hint: 'Seconds after the last click into this Tabs object. Works on the dashboard, not in the editor.' })),
+            this._row('Default tab', sel([['', '(the first)'], ...pages.map((c) => [c.id, (c.tab && c.tab.name) || c.name || c.id])], g.def, (v) => setG('def', v))),
+            pages.length ? h('div', { class: 'hint', style: 'margin:0 0 4px' }, 'In the order of the layers list – name, icon (mdi:…) and the entity value of each tab:') : h('div', { class: 'hint' }, 'No tabs yet – every object you insert into this Tabs object becomes a tab.'), ...pages.map(tabRow),
+            h('button', { class: 'tb', style: 'margin:6px 0', title: 'Imports a card from the library as a new tab, or into an existing tab – wrapped into its own group (grid or X / Y)', onclick: () => this._libDlg('mine', '', { kind: 'tab', o }) }, h('ha-icon', { icon: 'mdi:storefront-outline' }), 'Import from library…')));
+        d.addEventListener('toggle', () => { this._acc.tabs_list = d.open; });
+        return d;
+      }
+      _tabsForm(o) {
+        const g = o.group = o.group || {}, B = g.bar = g.bar || {};
+        const sel = (opts, cur, fn) => { const x = h('select', {}, opts.map(([v, l]) => h('option', { value: v, selected: String(cur === undefined ? '' : cur) === v }, l))); x.addEventListener('change', () => fn(x.value)); return x; };
+        const setG = (k, v) => { if (v === '' || v == null || v === false) delete g[k]; else g[k] = v; this._changed(); this._updateStage(); };
+        const setB = (k, v) => { if (v === '' || v == null || v === false && k !== 'show') delete B[k]; else B[k] = v; this._changed(); this._updateStage(); };
+        const T = (label, k, ph, extra) => this._txt(label, () => B[k], (v) => setB(k, v.trim()), Object.assign({ ph }, extra || {}));
+        const pages = (o.children || []).filter((c) => c && !c.hidden).reverse();
+        return h('div', {},
+          T('Gap between the tabs (px)', 'gap', '6', { spin: true }),
+          h('div', { class: 'g2' }, T('Tab radius (px)', 'radius', '999', { spin: true }), T('Tab padding', 'pad', '6 14')),
+          T('Icon size (px)', 'iconSize', '18', { spin: true }));
+      }
+      /* the sections "Colors" and "Font" of the tab strip */
+      _tabsStyle(o, what) {
+        const g = o.group = o.group || {}, B = g.bar = g.bar || {};
+        const setB = (k, v) => { if (v === '' || v == null) delete B[k]; else B[k] = v; this._changed(); this._updateStage(); };
+        const T = (label, k, ph, extra) => this._txt(label, () => B[k], (v) => setB(k, v.trim()), Object.assign({ ph }, extra || {}));
+        if (what === 'anim') {
+          const setG = (k, v) => { if (v === '' || v == null) delete g[k]; else g[k] = v; this._changed(); this._updateStage(); };
+          const ax = h('select', {}, [['', 'Slide + fade'], ['fade', 'Fade'], ['zoom', 'Zoom + fade'], ['blur', 'Blur'], ['flipy', 'Flip (vertical axis)'], ['flipx', 'Flip (horizontal axis)'], ['none', 'None']].map(([v, l]) => h('option', { value: v, selected: (g.anim === 'slide' ? '' : g.anim || '') === v }, l)));
+          ax.addEventListener('change', () => setG('anim', ax.value));
+          return h('div', { class: 'g2' }, this._row('Animation', ax), this._txt('Duration (ms)', () => g.ms, (v) => setG('ms', v.trim()), { ph: g.anim === 'flipy' || g.anim === 'flipx' ? '500' : '300', spin: true }));
+        }
+        if (what === 'btn') {
+          const mk = (k, opts, def) => { const x = h('select', {}, opts.map(([v, l]) => h('option', { value: v, selected: (B[k] || def) === v }, l))); x.addEventListener('change', () => setB(k, x.value === def ? '' : x.value)); return x; };
+          return h('div', {}, h('div', { class: 'g2' }, this._row('Alignment of the buttons', mk('btnAlign', [['start', 'left / top'], ['center', 'center'], ['end', 'right / bottom']], 'center')), this._row('Icon position', mk('iconPos', [['left', 'left of the name'], ['right', 'right of the name'], ['top', 'above the name'], ['bottom', 'below the name']], 'left'))), this._tabsForm(o));
+        }
+        if (what === 'font') {
+          const wx = h('select', {}, [['', '(default)'], ['300', 'thin'], ['400', 'normal'], ['600', 'semi-bold'], ['700', 'bold'], ['900', 'extra bold']].map(([v, l]) => h('option', { value: v, selected: String(B.weight || '') === v }, l)));
+          wx.addEventListener('change', () => setB('weight', wx.value));
+          return h('div', { class: 'g3' }, T('Font', 'font', 'inherit'), T('Font size (px)', 'fontSize', '14', { spin: true }), this._row('Weight', wx));
+        }
+        const pre = (P) => new Proxy({}, { get: (t, k) => (typeof k === 'string' ? B[P + k] : undefined), set: (t, k, v) => { B[P + k] = v; return true; }, deleteProperty: (t, k) => { delete B[P + k]; return true; } });
+        return h('div', {},
+          this._row('Tab text color', this._colorBox(B.color || '', (v) => setB('color', v))),
+          this._row('Active tab text color', this._colorBox(B.activeColor || '', (v) => setB('activeColor', v))),
+          this._row('Tab background', this._colorBox(B.bg || '', (v) => setB('bg', v))),
+          this._row('Active tab background', this._colorBox(B.activeBg || '', (v) => setB('activeBg', v))),
+          h('div', { style: 'margin-top:100px' }, h('div', { class: 'sec', style: 'margin:0 0 4px' }, 'Button border'), this._border({ css: B }) /* the keys border-width / -style / -color live directly in the strip settings */),
+          h('div', { style: 'margin-top:12px' }, h('div', { class: 'sec', style: 'margin:0 0 4px' }, 'Active button border (empty = as the other buttons)'), this._border({ css: pre('a-') })),
+          h('div', { style: 'margin-top:100px' }),
+          this._shadow(o, { label: 'Button shadow (box-shadow)', get: () => B.shadow || '', set: (v) => setB('shadow', v) }),
+          this._shadow(o, { label: 'Active button shadow (box-shadow)', get: () => B.activeShadow || '', set: (v) => setB('activeShadow', v) }));
+      }
+      /* an object inside a Tabs group: its tab name / icon / value */
+      _tabInfo(o) {
+        const t = o.tab = o.tab || {};
+        const set = (k, v) => { if (v === '' || v == null) delete t[k]; else t[k] = v; if (!Object.keys(t).length) delete o.tab; this._changed(); this._updateStage(); };
+        return h('div', {},
+          this._txt('Tab name', () => t.name, (v) => set('name', v.trim()), { ph: o.name || o.id, hint: 'Shown on the tab strip; empty = the name of the object. Also used by the action “Switch tab”.' }),
+          this._txt('Tab icon (mdi:…)', () => t.icon, (v) => set('icon', v.trim()), { ph: 'mdi:home' }),
+          this._txt('Entity value', () => t.value, (v) => set('value', v.trim()), { ph: 'empty = the tab name', hint: 'Only used when the Tabs object has an Entity (input_select / select): the option that shows this tab. Switching with your own buttons or the tab strip does not need it.' }),
+          this._chk('Hide the button (the tab still works, it just has no button)', () => !!t.hide, (v) => set('hide', v ? true : '')));
+      }
+      /* “Lock this tab”: the tab is covered (normal / blurred / dark) with a PIN keypad on top until the right PIN is entered */
+      _tabLockForm(o) {
+        const L = (o.tab && o.tab.lock) || {}, rr = () => this._renderSide();
+        const U = (k, v) => {
+          const t = o.tab = o.tab || {}, l = t.lock = t.lock || {};
+          if (v === '' || v == null || v === false) delete l[k]; else l[k] = v;
+          if (!Object.keys(l).length) { delete t.lock; if (!Object.keys(t).length) delete o.tab; }
+          this._changed();
+        };
+        const sel = (opts, cur, fn) => { const x = h('select', {}, opts.map(([v, l]) => h('option', { value: v, selected: (cur || '') === v }, l))); x.addEventListener('change', () => fn(x.value)); return x; };
+        const N = (label, k, ph, hint) => this._txt(label, () => L[k], (v) => U(k, v.trim()), { ph, hint, spin: true });
+        const cardPin = L.pin === 'card', cl = this._cfg.lock, cardHas = !!(cl && cl.hash), has = cardPin ? cardHas : !!L.hash;
+        const pinRow = cardPin
+          ? h('div', { class: 'hint' }, cardHas ? 'The PIN of the card lock is used (Card tab, section “Card lock”).' : 'The card lock has no PIN yet – set it in the Card tab, section “Card lock”, or use an own PIN for this tab.')
+          : h('div', { class: 'inl', style: 'gap:8px;align-items:center;flex-wrap:wrap' },
+            h('ha-icon', { icon: has ? 'mdi:lock-check' : 'mdi:lock-open-outline' }), h('span', {}, has ? 'A PIN is set.' : 'No PIN set – the lock is inactive.'),
+            h('button', { class: 'tb', onclick: () => { const tmp = {}; this._pinDialog(tmp, () => { U('salt', tmp.salt); U('hash', tmp.hash); rr(); }, 'Tab lock PIN'); } }, has ? 'Change PIN…' : 'Set PIN…'),
+            has ? h('button', { class: 'tb danger', onclick: () => { U('hash', ''); U('salt', ''); rr(); } }, 'Remove PIN') : null);
+        const view = L.view || 'blur', relock = L.relock || 'leave';
+        return h('div', {},
+          h('div', { class: 'hint' }, 'You can still switch to the tab, but its content is covered and a keypad appears on top in the middle; the right PIN uncovers it. It protects against accidental or childish touches – it is not real security (the same entities can be controlled elsewhere). It does not run in this designer (the tab is always visible here) – test it on the dashboard.'),
+          this._chk('Lock this tab', () => !!L.on, (v) => { U('on', v ? true : ''); rr(); }),
+          this._row('PIN', sel([['', 'Own PIN for this tab'], ['card', 'The PIN of the card lock']], L.pin || '', (v) => { U('pin', v); rr(); })),
+          pinRow,
+          this._row('Keypad', sel([['', 'Built-in keypad'], ['pin', 'My own keypad (objects with the “PIN keypad” role)']], L.kb || '', (v) => { U('kb', v); rr(); }),
+            h('div', { class: 'hint' }, L.kb === 'pin' ? 'The same objects as for the card lock are used: open an object (or a Group with a whole keypad) – section “Card lock role” – “PIN keypad”. Without such objects the built-in keypad is shown.' : 'The look of the built-in keypad is set in the Card tab, section “Card lock” → “Built-in keypad design”.')),
+          this._row('Blur / darken', sel([['', 'Tab content only (background stays sharp)'], ['all', 'Whole area under the keypad (incl. background)']], L.apply || '', (v) => { U('apply', v); rr(); })),
+          this._row('Tab before it is unlocked', sel([['none', 'Normal (only the keypad on top)'], ['blur', 'Blurred'], ['dim', 'Darkened / brightened'], ['blurdim', 'Blurred and darkened']], view, (v) => { U('view', v === 'blur' ? '' : v); rr(); })),
+          view === 'none' ? null : h('div', {},
+            h('div', { class: 'g2' }, view === 'dim' ? null : N('Blur (px)', 'blur', '8', '0 = no blur.'), view === 'blur' ? null : N('Brightness (%)', 'bright', '60', 'Below 100 darkens, above 100 brightens. 100 = unchanged.')),
+            this._row('Tint (optional)', this._colorBox(L.tint || '', (v) => U('tint', v.trim())))),
+          h('div', { style: 'display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;align-items:end' },
+            this._row('Vertical', sel([['top', 'Top'], ['middle', 'Middle'], ['bottom', 'Bottom']], L.vpos || 'top', (v) => { U('vpos', v === 'top' ? '' : v); })),
+            this._row('Horizontal', sel([['left', 'Left'], ['center', 'Center'], ['right', 'Right']], L.hpos || 'center', (v) => { U('hpos', v === 'center' ? '' : v); })),
+            N('Shift X (px)', 'ox', '0'), N('Shift Y (px)', 'oy', '0')),
+          h('div', { class: 'hint' }, 'Keypad position. Shift X moves it to the right, Shift Y down (negative = left / up).'),
+          this._row('Lock again', sel([['leave', 'When the tab is left'], ['time', 'After some seconds without touch'], ['never', 'Only after the page is reloaded']], relock, (v) => { U('relock', v === 'leave' ? '' : v); rr(); })),
+          relock === 'time' ? N('Seconds without touch', 'secs', '60') : null,
+          h('div', { class: 'g3' }, N('PIN length (auto-confirm)', 'length', 'with the ✓ key', 'E.g. 4 – checked as soon as the 4th digit is entered.'), N('Wrong tries before a pause', 'tries', '5', '0 = never pause.'), N('Pause (seconds)', 'pause', '30')));
+      }
+      /* the transition used when switching TO this tab (empty = the animation of the Tabs group) */
+      _tabAnimForm(o, grp) {
+        const t = o.tab = o.tab || {}, G = (grp && grp.group) || {};
+        const set = (k, v) => { if (v === '' || v == null) delete t[k]; else t[k] = v; if (!Object.keys(t).length) delete o.tab; this._changed(); this._updateStage(); };
+        const ax = h('select', {}, [['', '(as the Tabs group)'], ['slide', 'Slide + fade'], ['fade', 'Fade'], ['zoom', 'Zoom + fade'], ['blur', 'Blur'], ['flipy', 'Flip (vertical axis)'], ['flipx', 'Flip (horizontal axis)'], ['none', 'None']].map(([v, l]) => h('option', { value: v, selected: (t.anim || '') === v }, l)));
+        ax.addEventListener('change', () => { set('anim', ax.value); this._renderSide(); });
+        return h('div', {}, h('div', { class: 'g2' }, this._row('Animation when switching to this tab', ax), this._txt('Duration (ms)', () => t.ms, (v) => set('ms', v.trim() === '' ? '' : Number(v.trim())), { ph: ['flipy', 'flipx'].includes(t.anim || G.anim) ? '500' : (G.ms !== undefined && !t.anim ? String(G.ms) : '300'), spin: true })),
+          this._chk('Use this animation also when leaving this tab', () => !!t.leave, (v) => set('leave', v ? true : '')),
+          this._chk('Invert when leaving this tab', () => !!t.inv, (v) => set('inv', v ? true : '')),
+          h('div', { class: 'hint' }, 'The type of the transition is chosen by the tab that is being opened (empty = the animation set in the Tabs group); with “Use this animation also when leaving this tab” the tab that is left chooses it instead. “Invert” reverses the movement when you switch away from this tab: zoom goes in instead of out, slide and flip go the other way; fade and blur stay the same.'));
+      }
+      /* the selected object (or a parent of it) lies on a page that is not visible → show that page (not remembered) */
+      _tabReveal(o) {
+        let cur = o, f = this._find(o.id), g = 0, sw = false;
+        while (f && f.parent && g++ < 20) { const p = f.parent; if (p.kind === 'group' && (p.group || {}).dir === 'tabs') { const st = tabLoad(p.id); if (st.id !== cur.id) { tabSet({ oid: p.id, ids: [], entity: '' }, cur.id, null, false); sw = true; } } cur = p; f = this._find(p.id); }
+        /* the tab was switched: the canvas frames are measured again once the preview has drawn it (in the next frames) */
+        if (sw) [0, 60, 250].forEach((d) => setTimeout(() => { try { this._renderOverlay(); } catch (e) { /* */ } }, d));
+      }
+      /* "Generate grid from the current layout": a window with the tolerance and a before / after preview; Apply writes the grid.
+       * list = the objects (the card's or the children of a Free group), par = the group (null = the card) */
+      /* the generator window: an error is shown in a plain overlay (so a silent failure never looks like “the button does nothing”) */
+      _genGridDlg(list, par) {
+        /* the positions are measured on the canvas of the Design view – from another view (e.g. Card) it is opened first */
+        if ((!this._stage || !this._stage.isConnected || this._mode !== 'design') && !this._gdRetry) {
+          this._gdRetry = true; this._mode = 'design'; this._build();
+          setTimeout(() => { this._gdRetry = false; this._genGridDlg(list, par); }, 900); return;
+        }
+        try { this._genGridDlg0(list, par); } catch (e) { this._genGridErr(e); }
+      }
+      _genGridErr(e) {
+        const ov = h('div', { style: 'position:fixed;inset:0;z-index:2147483647;background:rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center' },
+          h('div', { style: 'max-width:min(640px,92vw);background:var(--card-background-color,#fff);color:var(--primary-text-color,#212121);border-radius:12px;padding:16px;box-shadow:0 10px 40px rgba(0,0,0,.45);font-size:13px' },
+            h('b', {}, 'The grid generator failed'), h('div', { style: 'margin:8px 0;white-space:pre-wrap;word-break:break-word' }, String(e && e.message || e) + '\n' + String((e && e.stack) || '').split('\n').slice(1, 4).join('\n')),
+            h('div', { style: 'text-align:right' }, h('button', { class: 'tb', onclick: () => ov.remove() }, 'Close'))));
+        this.shadowRoot.append(ov);
+      }
+      _genGridDlg0(list, par) {
+        const GD = window.McdGridDesigner;
+        if (!GD || !GD.generate) {
+          if (window.__mcdGdLoad && !window.__mcdGdFail && !this._gdTry) { this._gdTry = true; window.__mcdGdLoad().then(() => { this._gdTry = false; this._genGridDlg(list, par); }, () => { this._gdTry = false; try { throw new Error('The file magic-cards-grid.js could not be loaded (check that it is in the same folder as magic-cards.js).'); } catch (e) { this._genGridErr(e); } }); return; }
+          throw new Error('The grid designer file (magic-cards-grid.js) is not loaded – open the Grid designer once (Card tab → Grid) and try again.');
+        }
+        let W = 0, H = 0, ox = 0, oy = 0;
+        if (par) { const pm = this._measId(par.id); if (!pm) throw new Error('The group is not shown on the canvas, so its size could not be read. Open the tab / page the group is on.'); W = pm.w; H = pm.h; ox = pm.x; oy = pm.y; }
+        else { const sr = this._stage && this._stage.getBoundingClientRect(), z = this._zoom || 1; if (!sr) throw new Error('The canvas is not available.'); W = sr.width / z; H = sr.height / z; }
+        const items = [], pre = [];
+        list.forEach((o) => {
+          if (o.hidden) { pre.push({ id: o.id, why: 'hidden' }); return; }
+          const m = this._measId(o.id); if (!m) { pre.push({ id: o.id, why: 'not shown on the canvas' }); return; }
+          if (m.w < 1 || m.h < 1) { pre.push({ id: o.id, why: (o.children || []).length ? 'a container without a size of its own, e.g. a group of tabs – open a group inside it and use the button in that group\'s settings' : 'it has no size' }); return; }
+          items.push({ id: o.id, x: m.x - ox, y: m.y - oy, w: m.w, h: m.h });
+        });
+        items.forEach((r) => { W = Math.max(W, r.x + r.w); H = Math.max(H, r.y + r.h); });
+        let tol = 4, unit = 'px', res = null;
+        const sc = Math.min(1, 420 / Math.max(60, W)), PW = Math.round(W * sc), PH = Math.round(H * sc);
+        const box = (r, st) => h('div', { title: r.id, style: `position:absolute;left:${Math.round(r.x * sc)}px;top:${Math.round(r.y * sc)}px;width:${Math.max(2, Math.round(r.w * sc))}px;height:${Math.max(2, Math.round(r.h * sc))}px;box-sizing:border-box;overflow:hidden;font-size:10px;line-height:1.1;padding:1px 2px;border:1px ${st.dash ? 'dashed' : 'solid'} ${st.col};background:${st.bg};color:var(--primary-text-color,#212121)` }, r.id);
+        const pane = (title, kids) => h('div', { style: 'flex:1;min-width:0' }, h('div', { style: 'font-size:12px;margin:0 0 4px;color:var(--secondary-text-color,#727272)' }, title), h('div', { style: `position:relative;width:${PW}px;height:${PH}px;border:1px solid var(--divider-color,#bbb);border-radius:6px;background:var(--secondary-background-color,#f5f5f5);overflow:hidden` }, ...kids));
+        const info = h('div', { style: 'font-size:13px;line-height:1.5' });
+        const view = h('div', { style: 'display:flex;gap:16px;flex-wrap:wrap;align-items:flex-start' });
+        const apply = h('button', { style: 'font:inherit;padding:8px 16px;border:0;border-radius:8px;cursor:pointer;background:var(--primary-color,#03a9f4);color:#fff' }, 'Apply');
+        const draw = () => {
+          res = GD.generate(items, { tol, unit, W, H });
+          const fails = [...pre, ...res.failed], fset = new Set(fails.map((x) => x.id));
+          const before = items.map((r) => box(r, fset.has(r.id) ? { col: '#db4437', bg: 'rgba(219,68,55,.12)', dash: true } : { col: '#03a9f4', bg: 'rgba(3,169,244,.15)' }));
+          const lines = [...res.bx.map((x) => h('div', { style: `position:absolute;left:${Math.round(x * sc)}px;top:0;bottom:0;border-left:1px dotted rgba(120,120,120,.6)` })), ...res.by.map((y) => h('div', { style: `position:absolute;top:${Math.round(y * sc)}px;left:0;right:0;border-top:1px dotted rgba(120,120,120,.6)` }))];
+          const after = res.placed.map((r) => box(r, (r.dx || r.dy || r.dw || r.dh) ? { col: '#ff9800', bg: 'rgba(255,152,0,.18)' } : { col: '#4caf50', bg: 'rgba(76,175,80,.16)' }));
+          const keep = items.filter((r) => fset.has(r.id)).map((r) => box(r, { col: '#db4437', bg: 'rgba(219,68,55,.12)', dash: true }));
+          view.replaceChildren(pane('Before (X / Y)', before), pane('After (grid)', [...lines, ...after, ...keep]));
+          const moved = res.placed.filter((r) => r.dx || r.dy || r.dw || r.dh);
+          info.replaceChildren(...[
+            h('div', null, `${res.cols} columns × ${res.rowsN} rows, ${res.placed.length} object${res.placed.length === 1 ? '' : 's'} in the grid.` + (res.cols > 12 || res.rowsN > 12 ? ' That is a lot of tracks – increase the tolerance.' : '')),
+            fails.length ? h('div', { style: 'color:var(--error-color,#db4437)' }, 'Stay outside the grid (absolute, above it): ' + fails.map((x) => x.id + ' (' + x.why + ')').join(', ') + '.') : null,
+            moved.length ? h('div', { style: 'color:#b26a00' }, 'Moved or resized by the merging of the edges: ' + moved.map((r) => r.id + ' (' + [r.dx && 'x ' + (r.dx > 0 ? '+' : '') + r.dx, r.dy && 'y ' + (r.dy > 0 ? '+' : '') + r.dy, r.dw && 'w ' + (r.dw > 0 ? '+' : '') + r.dw, r.dh && 'h ' + (r.dh > 0 ? '+' : '') + r.dh].filter(Boolean).join(', ') + ' px)').join(', ') + '.') : null,
+            !res.placed.length ? h('div', null, 'Nothing can be placed into a grid.') : null].filter(Boolean));
+          apply.disabled = !res.placed.length; apply.style.opacity = res.placed.length ? '1' : '.5';
+        };
+        const dlg = document.createElement('dialog');
+        dlg.setAttribute('style', 'padding:0;border:0;margin:auto;width:min(1000px,96vw);max-height:92vh;overflow:hidden;border-radius:14px;background:var(--card-background-color,#fff);color:var(--primary-text-color,#212121);box-shadow:0 10px 40px rgba(0,0,0,.45);font-family:var(--paper-font-body1_-_font-family,Roboto,sans-serif)');
+        let ovl = null; /* in half / full screen the window is a plain overlay (a modal dialog inside the top-layer editor could stay hidden) */
+        const close = () => { try { dlg.close(); } catch (e) { /* */ } dlg.remove(); if (ovl) { ovl.remove(); ovl = null; } };
+        const tolIn = h('input', { type: 'number', min: '0', max: '60', step: '1', value: String(tol), style: 'width:70px;font:inherit;padding:6px 8px;border:1px solid var(--divider-color,#ccc);border-radius:8px;background:transparent;color:inherit', oninput: (e) => { tol = Math.max(0, Math.min(60, parseFloat(e.target.value) || 0)); draw(); } });
+        const unSel = h('select', { style: 'font:inherit;padding:6px 8px;border:1px solid var(--divider-color,#ccc);border-radius:8px;background:transparent;color:inherit', onchange: (e) => { unit = e.target.value; draw(); } },
+          h('option', { value: 'px' }, 'px – fixed size, the look does not change'), h('option', { value: 'fr' }, 'fr – proportional, the columns and rows share the space'));
+        apply.addEventListener('click', () => {
+          const px = (v) => /^-?\d+(\.\d+)?px$/.test(String(v || '').trim());
+          const g = { columns: res.columns, rows: res.rows, areas: res.areas };
+          const placed = new Map(res.placed.map((r) => [r.id, r]));
+          list.forEach((o) => {
+            o.css = o.css || {}; const r = placed.get(o.id);
+            if (r) {
+              ['left', 'top', 'right', 'bottom'].forEach((k) => { delete o.css[k]; }); delete o.abs;
+              if (px(o.css.width)) o.css.width = r.w + 'px'; if (px(o.css.height)) o.css.height = r.h + 'px';
+            } else {
+              const it = items.find((x) => x.id === o.id); o.abs = true;
+              if (it) { if (o.css.left == null && o.css.right == null) o.css.left = Math.round(it.x) + 'px'; if (o.css.top == null && o.css.bottom == null) o.css.top = Math.round(it.y) + 'px'; }
+            }
+          });
+          if (par) { par.group = par.group || {}; par.group.dir = 'grid'; par.group.grid = g; } else this._cfg.grid = g;
+          close(); this._changed(); this._build();
+        });
+        const hdr = h('div', { style: 'display:flex;align-items:center;gap:10px;padding:10px 16px;border-bottom:1px solid var(--divider-color,#e0e0e0)' }, h('ha-icon', { icon: 'mdi:table-large' }), h('b', { style: 'font-size:16px;font-weight:500;flex:1' }, 'Generate grid from the current layout'),
+          h('button', { style: 'font:inherit;padding:8px 16px;border:1px solid var(--divider-color,#ccc);border-radius:8px;cursor:pointer;background:transparent;color:var(--primary-text-color,#212121)', onclick: close }, 'Cancel'), apply);
+        const ctl = h('div', { style: 'display:flex;gap:16px;flex-wrap:wrap;align-items:flex-end;margin:0 0 12px' },
+          h('label', { style: 'display:flex;flex-direction:column;font-size:12px;gap:2px' }, 'Tolerance – edges closer than this (px) are merged', tolIn),
+          h('label', { style: 'display:flex;flex-direction:column;font-size:12px;gap:2px;flex:1;min-width:220px' }, 'Columns and rows in', unSel));
+        dlg.append(h('div', { style: 'display:flex;flex-direction:column;max-height:92vh' }, hdr, h('div', { style: 'overflow:auto;padding:12px 16px' }, ctl, view, h('div', { style: 'margin-top:12px' }, info),
+          h('div', { class: 'hint', style: 'margin-top:8px;font-size:12px;color:var(--secondary-text-color,#727272)' }, 'Blue = in the grid unchanged, orange = moved or resized by merging the edges, red dashed = stays outside the grid (an object that holds other objects, e.g. a background, or one that overlaps another). Nothing is changed until you press Apply.'))));
+        dlg.addEventListener('cancel', (e) => { e.preventDefault(); e.stopPropagation(); close(); });
+        dlg.addEventListener('keydown', (e) => e.stopPropagation());
+        dlg.addEventListener('mousedown', (e) => { if (e.target === dlg) close(); });
+        if (this._isFs()) {
+          ovl = h('div', { style: 'position:fixed;inset:0;z-index:2147483647;background:rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center;padding:2vh 2vw;box-sizing:border-box' });
+          dlg.setAttribute('open', ''); dlg.style.position = 'relative'; dlg.style.inset = 'auto'; dlg.style.margin = '0';
+          ovl.addEventListener('keydown', (e) => { e.stopPropagation(); if (e.key === 'Escape') { e.preventDefault(); close(); } });
+          ovl.addEventListener('mousedown', (e) => { if (e.target === ovl) close(); });
+          ovl.append(dlg); this.shadowRoot.append(ovl); draw(); try { dlg.focus(); } catch (e) { /* */ } return;
+        }
+        this.shadowRoot.append(dlg); draw();
+        if (typeof dlg.showModal === 'function') dlg.showModal(); else { dlg.setAttribute('open', ''); dlg.style.position = 'fixed'; dlg.style.zIndex = '2147483647'; dlg.style.inset = '3vh 0 auto 0'; }
       }
       _gridEd(stG) {
         const c = this._cfg, on = stG ? true : gridOn(c);
@@ -9713,8 +13210,12 @@ ha-icon.arr{flex:none;display:flex;--mdc-icon-size:20px;opacity:.75;transition:t
           this._changed(); this._build();
         });
         const out = stG ? [] : [this._row('Object layout', sel)];
-        if (on) {
-          const g = stG || c.grid;
+        if (!on && !stG && c.objects && c.objects.length) out.push(h('button', { class: 'tb', style: 'margin:6px 0', title: 'Builds the grid from where the objects lie now – you see a before / after preview first', onclick: () => this._genGridDlg(c.objects, null) }, h('ha-icon', { icon: 'mdi:table-large' }), 'Generate grid from the current layout'));
+        if (on) out.push(...this._gridBody(c, stG || c.grid));
+        return h('div', { class: 'sec2' }, ...out);
+      }
+      /* the grid editor part (areas text, columns, rows, the Grid designer button) shared by the card and a Grid group; c = { objects } (the list the areas refer to), g = the grid object */
+      _gridBody(c, g) {
           const ta = h('textarea', { spellcheck: 'false', style: 'min-height:90px;font-family:monospace', value: g.areas.join('\n') });
           const info = h('div', { class: 'hint' });
           const upd = () => {
@@ -9781,10 +13282,7 @@ ha-icon.arr{flex:none;display:flex;--mdc-icon-size:20px;opacity:.75;transition:t
             fillD(body);
           };
           dbtn.addEventListener('click', openD);
-          out.push(
-            h('div', { class: 'sec', style: 'margin-top:8px' }, 'Grid designer'), dbtn);
-        }
-        return h('div', { class: 'sec2' }, ...out);
+        return [h('div', { class: 'sec', style: 'margin-top:8px' }, 'Grid designer'), dbtn];
       }
 
       _stBar() {
@@ -9902,7 +13400,7 @@ ha-icon.arr{flex:none;display:flex;--mdc-icon-size:20px;opacity:.75;transition:t
       window.customCards.push({ type: 'magic-cards', name: 'Magic Cards', preview: true,
         description: 'WYSIWYG card designer: objects, positions, colors, states, sliders, graphs, cameras….' });
     }
-    console.info('%c MAGIC-CARDS %c 2.9.134 ', 'color:#000;background:#42a5f5;font-weight:700', 'color:#42a5f5;background:#222');
+    console.info('%c MAGIC-CARDS %c 2026.12.193 ', 'color:#000;background:#42a5f5;font-weight:700', 'color:#42a5f5;background:#222');
   };
 
   try { define(); } catch (e) { console.error('[magic-cards] startup error:', e); }

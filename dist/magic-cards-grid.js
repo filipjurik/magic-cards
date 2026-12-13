@@ -1,4 +1,4 @@
-/* magic-cards-grid.js (v1.5.10) – WYSIWYG grid designer for the main Magic Cards card
+/* magic-cards-grid.js (v2026.12.0) – WYSIWYG grid designer for the main Magic Cards card
  * A separate file in the same folder as magic-cards.js; the card loads it only when the editor is opened.
  * Interface: window.McdGridDesigner.create({ cfg, grid, changed, sync }) → element (DOM), where
  *   cfg     – card configuration (list of objects, card width),
@@ -8,7 +8,7 @@
  *   sync    – a function it calls after a change so that the text fields (columns / rows / areas) are rewritten. */
 (() => {
   'use strict';
-  const VERSION = '1.5.10';
+  const VERSION = '2026.12.0';
   if (window.McdGridDesigner && window.McdGridDesigner.version === VERSION) return;
   const h = (tag, props, ...kids) => {
     const e = document.createElement(tag);
@@ -99,21 +99,24 @@
         const norm = (s) => s ? { r1: Math.min(s.r1, s.r2), r2: Math.max(s.r1, s.r2), c1: Math.min(s.c1, s.c2), c2: Math.max(s.c1, s.c2) } : null;
         /* big window (opts.fill = the scrolling container): the whole grid is scaled up proportionally to fill its width */
         /* big window: the whole grid fits into the free space without scrollbars – at real size (50px = 50 px) while there is room, otherwise it shrinks proportionally in width and height */
-        let fitK = 1, lastGrid = null, pvHost = null, pvT = 0;
+        let fitK = 1, zoomK = 1, lastGrid = null, pvHost = null, pvT = 0; /* zoomK = the user's zoom (× the width fit); the window then scrolls */
+        const realSize = () => { try { return localStorage.getItem('mcd-gd-real') === '1'; } catch (e) { return false; } };
         const availW = () => (opts.fill.clientWidth || 0) - 32 - 356 - 22, availH = () => (opts.fill.clientHeight || 0) - 24 - 22;
         const fitW = () => {
           if (!opts.fill) return;
           const aw = availW();
-          if (aw > 300) { sc = Math.max(0.15, Math.min(1, (aw - 72) / Wn) * fitK); PW = Wn * sc; }
+          /* "Fit to window" (default) also enlarges a small grid (up to ×3); "Real size" keeps 1 px = 1 px and only shrinks */
+          if (aw > 300) { sc = Math.max(0.15, Math.min(realSize() ? 1 : 3, (aw - 72) / Wn) * fitK * zoomK); PW = Wn * sc; }
         };
         /* after drawing: if the grid is taller than the window, shrink it and draw again (the fixed parts do not shrink, so a few passes) */
         const fitCheck = () => {
-          if (!opts.fill || !lastGrid || !root.isConnected) return false;
+          if (!opts.fill || !lastGrid || !root.isConnected || zoomK !== 1) return false;
           const ah = availH(); if (ah < 200) return false;
           const H = lastGrid.getBoundingClientRect().height;
           if (H > ah + 2 && sc > 0.16) { fitK = Math.max(0.05, fitK * Math.max(0.5, ah / H) * 0.985); return true; }
           return false;
         };
+        const zset0 = (k) => { zoomK = Math.max(0.5, Math.min(12, k)); render(); };
         const render = () => {
           fitK = 1; let n = 0;
           do { render0(); } while (fitCheck() && ++n < 8);
@@ -197,7 +200,18 @@
           /* dividers in the gaps: dragging across the boundary changes the column / row size */
           C.forEach((t, i) => { const sp = h('div', { class: 'gdsp gdspc', style: `grid-column:${i + 2};grid-row:1 / ${R.length + 2}`, title: 'Drag to change the column width' }); sp.addEventListener('pointerdown', (e) => resizeTrk(e, 'x', i, chs)); grid.append(sp); });
           R.forEach((t, i) => { const sp = h('div', { class: 'gdsp gdspr', style: `grid-row:${i + 2};grid-column:1 / ${C.length + 2}`, title: 'Drag to change the row height' }); sp.addEventListener('pointerdown', (e) => resizeTrk(e, 'y', i, rhs)); grid.append(sp); });
+          if (opts.fill) {
+            const zb = h('button', { type: 'button', style: 'cursor:pointer;font:inherit;font-size:12px;padding:3px 10px;border:1px solid var(--divider-color,#bbb);border-radius:8px;background:var(--card-background-color,#fff);color:var(--primary-text-color,#212121)', title: realSize() ? 'Fit the grid to the window (a small grid is enlarged)' : 'Show the grid at real size (1 px = 1 px)', onclick: () => { try { localStorage.setItem('mcd-gd-real', realSize() ? '0' : '1'); } catch (e) { /* ignore */ } render(); } }, realSize() ? 'Real size 1:1 – click to fit' : 'Fit to window ×' + (Math.round(sc * 10) / 10) + ' – click for real size');
+            const sb = 'cursor:pointer;font:inherit;font-size:14px;line-height:1;padding:3px 10px;border:1px solid var(--divider-color,#bbb);border-radius:8px;background:var(--card-background-color,#fff);color:var(--primary-text-color,#212121)';
+            const zset = zset0;
+            M.append(h('div', { style: 'margin:0 0 6px;font-size:12px;display:flex;gap:6px;align-items:center;flex-wrap:wrap' }, zb,
+              h('button', { type: 'button', style: sb, title: 'Zoom out', onclick: () => zset(zoomK / 1.35) }, '−'),
+              h('button', { type: 'button', style: sb, title: 'Zoom in (the window scrolls)', onclick: () => zset(zoomK * 1.35) }, '+'),
+              zoomK !== 1 ? h('button', { type: 'button', style: sb.replace('font-size:14px', 'font-size:12px'), title: 'Back to the fit of the window', onclick: () => zset(1) }, 'Fit') : null,
+              h('span', { style: 'color:var(--secondary-text-color,#727272)' }, Math.round(sc * 100) + ' %')));
+          }
           M.append(h('div', { style: opts.fill ? 'overflow:visible' : 'overflow:auto;max-width:100%' }, grid)); lastGrid = grid;
+          if (opts.fill) M.addEventListener('wheel', (e) => { if (!e.ctrlKey) return; e.preventDefault(); zset0(e.deltaY < 0 ? zoomK * 1.15 : zoomK / 1.15); }, { passive: false });
           /* alignment and padding: the whole grid + the selected area (set on its object) */
           const ALNO = [['', 'default (stretch)'], ['start', 'start'], ['center', 'center'], ['end', 'end'], ['stretch', 'stretch']];
           const sl = (val, fn) => { const x = h('select', {}, ALNO.map(([v, l]) => h('option', { value: v, selected: (val || '') === v }, l))); x.addEventListener('change', () => { fn(x.value); changed(); }); return x; };
@@ -308,6 +322,42 @@
         render();
         return root;
       }
-  window.McdGridDesigner = { version: VERSION, create };
+  /* Generates a grid (columns, rows, areas) from the places of objects laid out by X / Y.
+   * items = [{ id, x, y, w, h }] (px, relative to the parent), opts = { tol, unit: 'px'|'fr', W, H } (the parent size).
+   * The edges closer than `tol` are merged (the edges of the parent too), the space between two edges is a column / row, an object
+   * covers the cells between its edges. Objects that overlap another one (or are too thin for the tolerance) are not placed (`failed`);
+   * the smaller object wins, so a background that holds other objects stays outside the grid. */
+  function generate(items, opts) {
+    const tol = Math.max(0, opts && opts.tol != null ? +opts.tol : 4), unit = opts && opts.unit === 'fr' ? 'fr' : 'px';
+    const W = Math.round((opts && opts.W) || 0), H = Math.round((opts && opts.H) || 0), r1 = (v) => Math.round(v * 10) / 10;
+    const failed = [];
+    let list = (items || []).filter((it) => { if (it.w > 0.5 && it.h > 0.5) return true; failed.push({ id: it.id, why: 'it has no size' }); return false; });
+    const snapper = (vals, lo, hi) => {
+      const sv = [...new Set(vals.concat(lo != null ? [lo] : [], hi != null ? [hi] : []).map(r1))].sort((a, b) => a - b), cl = [];
+      sv.forEach((v) => { const l = cl[cl.length - 1]; if (l && v - l.max <= tol) { l.max = v; l.vs.push(v); } else cl.push({ max: v, vs: [v] }); });
+      const map = new Map(), B = [];
+      cl.forEach((c) => { let val = Math.round(c.vs.reduce((a, b) => a + b, 0) / c.vs.length); if (lo != null && c.vs.includes(r1(lo))) val = Math.round(lo); else if (hi != null && c.vs.includes(r1(hi))) val = Math.round(hi); c.vs.forEach((v) => map.set(v, val)); B.push(val); });
+      return { map, B: [...new Set(B)].sort((a, b) => a - b) };
+    };
+    const build = () => {
+      const X = snapper(list.flatMap((it) => [it.x, it.x + it.w]), 0, W || null), Y = snapper(list.flatMap((it) => [it.y, it.y + it.h]), 0, H || null);
+      const nc = X.B.length - 1, nr = Y.B.length - 1, M = Array.from({ length: Math.max(0, nr) }, () => Array(Math.max(0, nc)).fill(''));
+      const cells = list.map((it) => { const l = X.map.get(r1(it.x)), r = X.map.get(r1(it.x + it.w)), t = Y.map.get(r1(it.y)), b = Y.map.get(r1(it.y + it.h)); return { it, c1: X.B.indexOf(l), c2: X.B.indexOf(r), r1: Y.B.indexOf(t), r2: Y.B.indexOf(b), l, r, t, b }; });
+      const bad = [], ok = [];
+      cells.slice().sort((a, b) => a.it.w * a.it.h - b.it.w * b.it.h).forEach((c) => {
+        if (c.c2 <= c.c1 || c.r2 <= c.r1) { bad.push({ id: c.it.id, why: 'too thin for the tolerance' }); return; }
+        let hit = ''; for (let y = c.r1; y < c.r2 && !hit; y++) for (let x = c.c1; x < c.c2; x++) if (M[y][x]) { hit = M[y][x]; break; }
+        if (hit) { bad.push({ id: c.it.id, why: 'overlaps ' + hit }); return; }
+        for (let y = c.r1; y < c.r2; y++) for (let x = c.c1; x < c.c2; x++) M[y][x] = c.it.id; ok.push(c);
+      });
+      return { X, Y, M, ok, bad, nc, nr };
+    };
+    let res = build(), n = 0;
+    while (res.bad.length && n++ < 4) { const ids = new Set(res.bad.map((x) => x.id)); res.bad.forEach((x) => failed.push(x)); list = list.filter((it) => !ids.has(it.id)); res = build(); }
+    const trk = (B) => B.slice(1).map((v, i) => Math.max(1, v - B[i])).map((d) => (unit === 'fr' ? d + 'fr' : d + 'px')).join(' ');
+    const placed = res.ok.map((c) => ({ id: c.it.id, x: c.l, y: c.t, w: c.r - c.l, h: c.b - c.t, dx: Math.round(c.l - c.it.x), dy: Math.round(c.t - c.it.y), dw: Math.round((c.r - c.l) - c.it.w), dh: Math.round((c.b - c.t) - c.it.h) }));
+    return { columns: trk(res.X.B), rows: trk(res.Y.B), areas: res.M.map((r) => r.map((x) => x || '.').join(' ')), placed, failed, cols: res.nc, rowsN: res.nr, bx: res.X.B, by: res.Y.B };
+  }
+  window.McdGridDesigner = { version: VERSION, create, generate };
   console.info('%c MAGIC-CARDS-GRID %c ' + VERSION + ' ', 'color:#000;background:#66bb6a;font-weight:700', 'color:#66bb6a;background:#222');
 })();

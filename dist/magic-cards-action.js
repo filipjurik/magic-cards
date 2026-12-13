@@ -1,5 +1,5 @@
 /*!
- * magic-cards-action  (v1.5.0) – part of the Magic Cards bundle
+ * magic-cards-action  (v2026.12.0) – part of the Magic Cards bundle
  * Helper for the "Call service" action (Magic Cards).
  *   1) pick a domain and a service – the list is loaded from Home Assistant (hass.services)
  *   2) the helper offers all service fields (name, description, required, type by selector: yes/no, number, select, entity, text, JSON…)
@@ -19,7 +19,7 @@
  */
 (() => {
   'use strict';
-  const VERSION = '1.5.0';
+  const VERSION = '2026.12.193';
   if (window.McdActionHelper && window.McdActionHelper.version === VERSION) return;
   const h = (tag, a, ...kids) => {
     const e = document.createElement(tag);
@@ -82,7 +82,7 @@
 .ah pre{font-size:12px;background:var(--secondary-background-color,#f5f5f5);padding:8px;border-radius:8px;white-space:pre-wrap;margin:10px 0 0}
 .ah .warn{color:var(--error-color,#db4437);font-size:12px;margin-top:6px}
 @media (max-width:560px){.ah .row{grid-template-columns:1fr 1fr}.ah .svc{grid-template-columns:1fr}}`;
-  const KINDS = [['text', 'fixed value'], ['sel', 'value of the Select object'], ['state', 'entity state'], ['attr', 'entity attribute'], ['json', 'JSON (list, object)'], ['raw', 'custom template [[[ ]]]']];
+  const KINDS = [['text', 'fixed value'], ['sel', 'value of the Select object'], ['state', 'entity state'], ['attr', 'entity attribute'], ['tog', 'switch by entity state (toggle)'], ['json', 'JSON (list, object)'], ['raw', 'custom template [[[ ]]]']];
 
   /* ───── simple YAML (writing and reading an action in the Home Assistant format) ───── */
   const yq = (s) => {
@@ -187,7 +187,7 @@
       return SEL()[oid] || '';
     };
     const gen = (r) => {
-      const meta = '/*dv:' + J({ kind: r.kind, oid: r.oid, ent: r.ent, attr: r.attr }).replace(/\*\//g, '* /') + '*/';
+      const meta = '/*dv:' + J({ kind: r.kind, oid: r.oid, ent: r.ent, attr: r.attr, tsv: r.tsv, ta: r.ta, tb: r.tb }).replace(/\*\//g, '* /') + '*/';
       if (r.kind === 'sel') {
         const q = sels.find((x) => x.id === r.oid);
         if (q && q.entity && !DYN_RE.test(q.entity)) {
@@ -196,6 +196,7 @@
         }
         return `[[[ ${meta} return String((window.__mcdSel || {})[${J(r.oid || '')}] ?? ''); ]]]`;
       }
+      if (r.kind === 'tog') return `[[[ ${meta} return String(${r.ent ? `states[${J(r.ent)}]` : 'entity'}?.state ?? '') === ${J(String(r.tsv ?? ''))} ? ${J(String(r.ta ?? ''))} : ${J(String(r.tb ?? ''))}; ]]]`;
       if (r.kind === 'state') return `[[[ ${meta} return ${r.ent ? `states[${J(r.ent)}]` : 'entity'}?.state ?? ''; ]]]`;
       if (r.kind === 'attr') return `[[[ ${meta} return ${r.ent ? `states[${J(r.ent)}]` : 'entity'}?.attributes?.[${J(r.attr || '')}] ?? ''; ]]]`;
       if (r.kind === 'json') { try { return JSON.parse(r.v); } catch (e) { return r.v; } }
@@ -209,7 +210,7 @@
       return r.v;
     };
     /* an empty fixed value is not sent */
-    const filled = (r) => String(r.k || '').trim() && !(r.kind === 'text' && String(r.v == null ? '' : r.v) === '');
+    const filled = (r) => String(r.k || '').trim() && !(r.kind === 'tog' && String(r.ta ?? '') === '' && String(r.tb ?? '') === '') && !(r.kind === 'text' && String(r.v == null ? '' : r.v) === '');
     const build = () => { const d = {}; rows.forEach((r) => { if (filled(r)) d[r.k.trim()] = gen(r); }); return d; };
 
     const dlg = h('dialog', { class: 'ah', style: 'padding:0;border:0;border-radius:14px;max-width:min(820px,96vw);width:100%;max-height:92vh;overflow:auto;background:var(--card-background-color,#fff);color:var(--primary-text-color,#212121);box-shadow:0 10px 40px rgba(0,0,0,.4)' });
@@ -287,6 +288,13 @@
       if (ty === 'time') return inp(r.v, 'HH:MM:SS', (v) => { r.v = v; }, null, 'time');
       return inp(r.v, ph, (v) => { r.v = v; });
     };
+    /* options offered for the watched entity: hvac_modes, options (select), or its current state */
+    const togOpts = (r) => { const st = (hass.states || {})[r.ent || opts.entity || '']; const a = (st && st.attributes) || {}; const l = [].concat(a.hvac_modes || [], a.options || [], a.preset_modes || [], a.fan_modes || []); if (st) l.push(st.state); return [...new Set(l.map(String))]; };
+    const togDefaults = (r) => {
+      if (r.tsv !== undefined || r.ta !== undefined || r.tb !== undefined) return;
+      const o = togOpts(r), on = o.find((x) => !['off', 'unavailable', 'unknown'].includes(x));
+      r.tsv = 'off'; r.ta = on || 'on'; r.tb = 'off';
+    };
     const domains = () => { const td = tgtDoms()[0] || entDom; return Object.keys(hass.services || {}).filter((d) => Object.keys(hass.services[d] || {}).some((s) => svcOk(d, s))).sort((a, b) => (a === td ? -1 : b === td ? 1 : 0) || a.localeCompare(b)); };
     const draw = () => {
       const [cd, cs] = String(svc || '').split('.');
@@ -317,10 +325,20 @@
         sd ? h('div', { class: 'hint', style: 'margin:-2px 0 6px' }, [sd.name, sd.description].filter(Boolean).join(' – ')) : null);
       const list = rows.map((r, i) => {
         const f = r.f || fOf(r.k); r.f = f;
-        const ks = sel(KINDS, r.kind, (v) => { r.kind = v; r.opt = false; if (v === 'sel' && !r.oid && sels[0]) r.oid = sels[0].id; if (v === 'raw' && !DYN_RE.test(r.v || '')) r.v = '[[[ return ""; ]]]'; if (v === 'json' && r.v && !/^[[{"\d-tfn]/.test(r.v)) r.v = J(r.v); draw(); });
+        const ks = sel(KINDS, r.kind, (v) => { r.kind = v; r.opt = false; if (v === 'sel' && !r.oid && sels[0]) r.oid = sels[0].id; if (v === 'tog') togDefaults(r); if (v === 'raw' && !DYN_RE.test(r.v || '')) r.v = '[[[ return ""; ]]]'; if (v === 'json' && r.v && !/^[[{"\d-tfn]/.test(r.v)) r.v = J(r.v); draw(); });
         let val;
         if (r.kind === 'sel') { const os = sel(sels.length ? sels.map((q) => [q.id, q.name || q.id]) : [['', '(there is no Select on the card)']], r.oid || '', (v) => { r.oid = v; draw(); }); val = h('div', {}, os, h('div', { class: 'hint' }, 'Now: ' + (selVal(r.oid) || '(nothing selected)'))); }
         else if (r.kind === 'state') val = inp(r.ent, 'empty = object entity', (v) => { r.ent = v.trim(); }, uid + '-ent');
+        else if (r.kind === 'tog') {
+          togDefaults(r);
+          const dl2 = h('datalist', { id: uid + '-tg' + i }, togOpts(r).map((v) => h('option', { value: v })));
+          const lab = (t) => h('div', { class: 'lab', style: 'margin-top:4px' }, t);
+          val = h('div', {}, lab('Watched entity (empty = the entity of the object / card)'), inp(r.ent, opts.entity || 'entity', (v) => { r.ent = v.trim(); }, uid + '-ent'),
+            lab('If its state is'), inp(r.tsv, 'e.g. off', (v) => { r.tsv = v; }, uid + '-tg' + i),
+            lab('→ send this value'), inp(r.ta, 'e.g. heat', (v) => { r.ta = v; }, uid + '-tg' + i),
+            lab('Otherwise (any other state) → send'), inp(r.tb, 'e.g. off', (v) => { r.tb = v; }, uid + '-tg' + i), dl2,
+            h('div', { class: 'hint' }, 'A toggle: ' + (r.tsv ?? '') + ' → ' + (r.ta ?? '') + ', anything else → ' + (r.tb ?? '') + '. Evaluated on every click.'));
+        }
         else if (r.kind === 'attr') val = h('div', { style: 'display:grid;grid-template-columns:1fr 1fr;gap:4px' }, inp(r.ent, 'entity (empty = object’s)', (v) => { r.ent = v.trim(); }, uid + '-ent'), inp(r.attr, 'attribute', (v) => { r.attr = v.trim(); }));
         else if (r.kind === 'text') { const ed = fixedEd(r); ed.addEventListener('input', () => { r.opt = false; }); ed.addEventListener('change', () => { r.opt = false; }); val = ed; }
         else { const t = h('textarea', { placeholder: r.kind === 'json' ? '["a", "b"]  or  {"x": 1}' : '[[[ return … ]]]' }); t.value = r.v || ''; t.addEventListener('input', () => { r.v = t.value; prev(); }); val = t; }

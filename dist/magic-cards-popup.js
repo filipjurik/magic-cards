@@ -1,5 +1,5 @@
 /*!
- * magic-cards-popup  v1.0.0 – part of the Magic Cards bundle
+ * magic-cards-popup  v2026.12.0 – part of the Magic Cards bundle
  * Fully configurable popup for Home Assistant (Lovelace).
  *
  * Open it from any card via the `fire-dom-event` action:
@@ -24,7 +24,7 @@
   if (window.__magicCardsPopupLoaded) return;
   window.__magicCardsPopupLoaded = true;
 
-  const VERSION = "1.3.2";
+  const VERSION = "2026.12.0";
 
   // ---------------------------------------------------------------- defaults
   const DEFAULTS = {
@@ -642,6 +642,7 @@
             el.style.clipPath = `inset(0 round ${innerClip})`;
           }
           body.appendChild(el);
+          if (c._follow && !mobileFull && content.localName === "magic-cards" && !(c.scale && c.scale !== "none")) this._followCard(content);
         }
         if (this._isFrame && this.autoHeight && !(c.scale && c.scale !== "none")) s.height = "70vh"; // an iframe has no natural height
       } catch (err) {
@@ -740,6 +741,22 @@
       if (Number(c.auto_close) > 0) {
         this._autoTimer = setTimeout(() => this.close(), Number(c.auto_close) * 1000);
       }
+    }
+
+    /* the window height follows the height of the Magic Cards card (a card state may change it): measured on the card's ha-card for a short time after the card reports a change */
+    _followCard(el) {
+      const panel = this.panel, c = this.cfg;
+      const pad = (parseFloat(c.padding) || 0) * 2 + (Number(c.border_width) || 0) * 2, header = c.title && c.show_header !== false ? 48 : 0;
+      let until = 0, raf = 0, last = -1;
+      const tick = () => {
+        raf = 0;
+        if (!el.isConnected || this.panel !== panel) return;
+        const ha = el._cur && el._cur.shadowRoot && el._cur.shadowRoot.querySelector("ha-card");
+        const hh = ha ? ha.getBoundingClientRect().height : 0;
+        if (hh > 0 && Math.abs(hh - last) >= 1) { last = hh; panel.style.height = `${Math.ceil(hh + pad + header)}px`; }
+        if (Date.now() < until) raf = requestAnimationFrame(tick);
+      };
+      el.addEventListener("mc-size", () => { until = Date.now() + 2500; if (!raf) raf = requestAnimationFrame(tick); });
     }
 
     _closeBtn(floating) {
@@ -983,6 +1000,8 @@
     const flex = Array.isArray(mc.views) && mc.views.some((v) => v && v.size);
     if (unset(explicit.width)) out.width = flex ? "fit-content" : `${Math.ceil(w + pad)}px`;
     if (unset(explicit.height) && (h != null || flex)) out.height = flex ? "auto" : `${Math.ceil(h + pad + header)}px`;
+    /* the window height was taken from the card, so it follows the card when a card state changes its height (e.g. an expanding media browser) */
+    if (unset(explicit.height) && !flex && h != null) out._follow = true;
     const r = mc.css && mc.css["border-radius"];
     if (unset(explicit.radius) && r && !/\s/.test(String(r).trim())) out.radius = typeof r === "number" ? `${r}px` : String(r);
     if (unset(explicit.background) && !header && !pad) out.background = "transparent";
@@ -1070,6 +1089,9 @@
     }
   }
 
+  /* a popup that does not open leaves the reason in the browser console only (no visible message) */
+  const whyNot = (msg) => console.info("magic-cards-popup: " + msg);
+
   function open(raw, opts = {}) {
     if (typeof raw === "string") raw = { id: raw };
     const top = topInstance();
@@ -1090,13 +1112,13 @@
     const cfg = resolve(raw);
     if (cfg.magic_card && !cfg.card && !opts._mcScanned) { lastScan = 0; scanDashboards().then(() => open(raw, { ...opts, _mcScanned: true })); return null; }
     if (!cfg.card && !cfg.dashboard && !cfg.url) {
-      console.warn("magic-cards-popup: nothing to show (unknown id or missing card/dashboard/url)", raw);
+      whyNot(`nothing to show for "${raw.id || ""}" (no Magic Cards popup with this name was found in the saved dashboards)`);
       return null;
     }
     if (raw.id && cfg.allow_remote === false && !raw.card && !raw.dashboard && !raw.url) {
       // popup is restricted to the dashboard(s) that contain its card
       if (!origins.get(raw.id)?.has(currentDash())) {
-        console.info(`magic-cards-popup: "${raw.id}" is not allowed to open on this dashboard (allow_remote: false)`);
+        whyNot(`"${raw.id}" is not allowed to open on this dashboard (allow_remote: false)`);
         return null;
       }
     }
@@ -1104,7 +1126,7 @@
       const hass = getHass();
       const me = [hass?.user?.id, hass?.user?.name].filter(Boolean).map((x) => String(x).toLowerCase());
       if (!cfg.allowed_users.some((u) => me.includes(String(u).toLowerCase()))) {
-        console.info(`magic-cards-popup: "${raw.id || "popup"}" is not allowed for the current user (allowed_users)`);
+        whyNot(`"${raw.id || "popup"}" is not allowed for the current user (allowed users: ${cfg.allowed_users.join(", ")}; you are: ${[hass?.user?.name, hass?.user?.id].filter(Boolean).join(" / ") || "unknown"})`);
         return null;
       }
     }
@@ -1116,7 +1138,7 @@
         return v === myId || (myName && v === myName);
       });
       if (!ok) {
-        console.info(`magic-cards-popup: "${raw.id || "popup"}" is not allowed on this device (allowed_devices)`);
+        whyNot(`"${raw.id || "popup"}" is not allowed on this device (allowed devices: ${cfg.allowed_devices.join(", ")}; this one: ${getBrowserId()})`);
         return null;
       }
     }

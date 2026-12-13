@@ -1,4 +1,4 @@
-/* magic-cards-library (v1.3.1) – library of object and card templates for Magic Cards
+/* magic-cards-library (v2026.12.0) – library of object and card templates for Magic Cards
  * The card editor loads it only when the Library is opened (it does not slow down the dashboard).
  *
  * Template format (a .json file):
@@ -16,7 +16,7 @@
  */
 (() => {
   if (window.MagicCardsLibrary) return;
-  const VERSION = '1.4.7', FORMAT = 1;
+  const VERSION = '2026.12.193', FORMAT = 1;
   /* community (the catalog on GitHub, sharing) is turned off; turn on = true */
   const COMMUNITY_ENABLED = false;
   /* the Examples tab is turned off; turn on = true */
@@ -319,7 +319,7 @@
   }
 
   /* ═════════════ UI ═════════════ */
-  function ui(ed, core, startTab, startArg) {
+  function ui(ed, core, startTab, startArg, target) {
     const { h, clone: cl, walk, normalize, mergeView, hasViews, gridOn } = core;
     const hass = () => ed._hass;
     const states = () => (ed._hass && ed._hass.states) || {};
@@ -821,7 +821,7 @@
       }
       const stripCb = R.needsConsent || R.actions.length || R.templates.length ? checkbox('Import without JS templates and actions (safer, objects will have no dynamic content and control)', false, (v) => { S.strip = v; refresh(); }) : null;
       const consentRow = h('div', { style: 'max-width:320px;font-size:13px' });
-      const importBtn = h('button', { class: 'tb', style: 'background:var(--primary-color,#03a9f4);color:#fff', onclick: () => doImport() }, h('ha-icon', { icon: 'mdi:plus-box-multiple-outline' }), isCard ? 'Use the card' : 'Insert objects');
+      const importBtn = h('button', { class: 'tb', style: 'background:var(--primary-color,#03a9f4);color:#fff', onclick: () => doImport() }, h('ha-icon', { icon: 'mdi:plus-box-multiple-outline' }), target ? (target.kind === 'group' ? 'Import into the group' : 'Import into Tabs') : isCard ? 'Use the card' : 'Insert objects');
       const refresh = () => {
         consentRow.replaceChildren();
         const need = R.needsConsent && !S.strip;
@@ -830,10 +830,29 @@
       };
       /* where to insert it */
       const dest = h('div', {});
-      if (isCard) {
+      if (target) { /* import into a Group / Tabs object: the card becomes a group with its own layout (grid or X / Y) */
+        const to = target.o;
+        if (target.kind === 'group') {
+          const nk = (to.children || []).length;
+          dest.append(sec('Where to insert'), h('div', { class: 'hint' }, 'The card is inserted into the group “' + (to.name || to.id) + '” – the group takes over its layout (' + 'grid or X / Y), size and background.'),
+            nk ? h('div', { style: 'color:var(--error-color,#db4437);font-size:13px;margin-top:6px' }, 'The group already contains ' + nk + ' object(s). They will be replaced (can be undone with Undo).') : null);
+        } else {
+          const pages = (to.children || []).filter((c) => c && c.kind === 'group' && !c.hidden);
+          S.tabDest = 'new';
+          const rNew = h('input', { type: 'radio', name: 'mc-lib-tab', checked: true }), rOld = h('input', { type: 'radio', name: 'mc-lib-tab', disabled: !pages.length });
+          const pick = h('select', { disabled: true }, pages.map((c) => h('option', { value: c.id }, (c.tab && c.tab.name) || c.name || c.id)));
+          rNew.addEventListener('change', () => { S.tabDest = 'new'; pick.disabled = true; });
+          rOld.addEventListener('change', () => { S.tabDest = 'old'; pick.disabled = false; });
+          S.tabPick = () => pick.value;
+          dest.append(sec('Where to insert'),
+            h('label', { style: 'display:flex;align-items:center;gap:6px;font-size:14px;margin:4px 0' }, rNew, 'As a new tab'),
+            h('label', { style: 'display:flex;align-items:center;gap:6px;font-size:14px;margin:4px 0' }, rOld, 'Into an existing tab:', pick),
+            h('div', { class: 'hint' }, 'The card is always wrapped into its own group (grid or X / Y, as it was created) placed at X 0 / Y 0 and keeps the size it has in the library.'));
+        }
+      } else if (isCard) {
         const opts = [['views', 'Add as a new view / views (the current card stays)'], ['objects', 'Insert only the objects of the main view into the current view'], ['replace', 'Replace the whole current card (can be undone with Undo)']];
         dest.append(sec('Where to insert'), ...opts.map(([k, l]) => { const r = h('input', { type: 'radio', name: 'mc-lib-dest', checked: S.mode === k }); r.addEventListener('change', () => { S.mode = k; }); return h('label', { style: 'display:flex;align-items:center;gap:6px;font-size:14px;margin:4px 0' }, r, l); }));
-      } else if (ed._o && ed._o.kind === 'group') {
+      } else if (!target && ed._o && ed._o.kind === 'group') {
         dest.append(sec('Where to insert'), checkbox('Insert inside the selected group “' + (ed._o.name || ed._o.id) + '“', false, (v) => { S.inGroup = v; }));
       }
       const doImport = () => {
@@ -841,7 +860,11 @@
           let text = applyMap(JSON.stringify(tpl.payload), map);
           let p = JSON.parse(text); cleanEmpty(p); scrub(p); if (S.strip) stripCode(p);
           const notes = [];
-          if (isCard) importCard(p.config, S.mode, tpl, notes); else importObjects(p.objects, p.state_defs, '', S.inGroup ? ed._o : null, notes);
+          if (target) {
+            const cfgIn = isCard ? p.config : { objects: p.objects, state_defs: p.state_defs };
+            if (target.kind === 'group' && (target.o.children || []).length && !confirm('The group already contains ' + target.o.children.length + ' object(s). They will be replaced by the imported card.\nContinue?')) return;
+            importIntoTarget(cfgIn, (m && m.name) || 'Imported', notes, S);
+          } else if (isCard) importCard(p.config, S.mode, tpl, notes); else importObjects(p.objects, p.state_defs, '', S.inGroup ? ed._o : null, notes);
           ed._note = ['The template “' + m.name + '” inserted.'].concat(notes);
           if (S.strip && (R.templates.length || R.actions.length)) ed._note.push('Imported without JS templates and actions.');
           M.close(); ed._mode = 'design'; ed._build();
@@ -897,6 +920,68 @@
       notes.push('Added objects: ' + added.length + '.');
       if (lostPage) notes.push('The “switch view” actions referred to views that are not in this card – the view reference was removed (' + lostPage + ').');
       ed._changed();
+    };
+    /* ───── import of a card into a Group / Tabs object: the card becomes a group with the layout it was created with (grid or X / Y) ───── */
+    const pxs = (v) => (typeof v === 'number' && isFinite(v) ? v + 'px' : (typeof v === 'string' && /^\d+(\.\d+)?(px)?$/.test(v.trim()) ? parseFloat(v) + 'px' : ''));
+    const cardParts = (config, name, notes) => {
+      const imp = normalize(cl(config));
+      const multi = hasViews(imp), V = multi && imp.views[0].id !== 'main' ? imp.views[0] : imp, mainId = multi ? imp.views[0].id : 'main';
+      if (multi && imp.views.length > 1) notes.push('The card has more views – only the first one (“' + (imp.views[0].name || imp.views[0].id) + '”) was taken.');
+      const objs = (imp.objects || []).filter((o) => !o.view || o.view === mainId || o.view === '*').map((o) => { const x = cl(o); walk([x], (y) => { delete y.locked; delete y.view; }); return x; });
+      mergeDefs(ed._cfg, objs, imp.state_defs);
+      /* unique IDs (the areas of the grid and the references are renamed too) */
+      const used = new Set(ed._cfg.__xids || []); walk(ed._cfg.objects, (o) => used.add(o.id));
+      const lm = {};
+      const rename = (o) => { if (used.has(o.id)) { let k = 1; while (used.has(o.kind + '_' + k)) k++; lm[o.id] = o.kind + '_' + k; o.id = lm[o.id]; } used.add(o.id); (o.children || []).forEach(rename); };
+      objs.forEach(rename);
+      let grid = gridOn(V) ? cl(V.grid) : null;
+      const hasLm = Object.keys(lm).length > 0;
+      if (hasLm) {
+        const fix = (v) => (typeof v === 'string' ? (lm[v] !== undefined ? lm[v] : v.replace(/"oid":"([^"]+)"/g, (mm, i) => (lm[i] ? '"oid":"' + lm[i] + '"' : mm))) : Array.isArray(v) ? v.map(fix) : isObj(v) ? Object.keys(v).reduce((a, k) => { a[k] = k === 'id' ? v[k] : fix(v[k]); return a; }, {}) : v);
+        objs.forEach((o, i) => { const f = fix(o); Object.keys(o).forEach((k) => delete o[k]); Object.assign(o, f); });
+        if (grid && Array.isArray(grid.areas)) grid.areas = grid.areas.map((row) => String(row).split(/(\s+)/).map((t) => (lm[t] !== undefined ? lm[t] : t)).join(''));
+      }
+      const vids = new Set((ed._cfg.views || []).map((v) => v.id)); let lost = 0;
+      objs.forEach((x) => deepWalk(x, (a) => { if (isObj(a) && a.action === 'magic-page' && a.page && !vids.has(a.page)) { delete a.page; lost++; } }));
+      if (lost) notes.push('The “switch view” actions referred to views that are not in this card – the view reference was removed (' + lost + ').');
+      /* size: the same as the card has in the library */
+      let w = pxs(V.width !== undefined ? V.width : imp.width), hh = pxs(V.height !== undefined ? V.height : imp.height);
+      if (!w || !hh) {
+        let mx = 0, my = 0;
+        objs.forEach((o) => { const c = o.css || {}; const n = (k) => parseFloat(c[k]) || 0; mx = Math.max(mx, n('left') + n('width')); my = Math.max(my, n('top') + n('height')); });
+        if (!w) w = (mx ? Math.ceil(mx + 16) : 320) + 'px'; if (!hh) hh = (my ? Math.ceil(my + 16) : 160) + 'px';
+      }
+      const css = { width: w, height: hh };
+      VIEW_BG.forEach((k) => { const c = Object.assign({}, imp.css || {}, V.css || {}); if (c[k] !== undefined) css[k] = c[k]; });
+      if (imp.bg_image || V.bg_image) notes.push('The background image of the card was not carried over.');
+      const group = grid ? { dir: 'grid', grid } : { dir: 'free' };
+      return { objs, group, css, entity: imp.entity, used, name };
+    };
+    const importIntoTarget = (config, name, notes, S0) => {
+      const to = target.o, P = cardParts(config, name, notes);
+      if (target.kind === 'group') {
+        to.group = P.group; to.children = P.objs;
+        to.css = Object.assign(to.css || {}, P.css); delete to.fill;
+        if (P.entity && !to.entity) to.entity = P.entity;
+        if (to.group.dir === 'free') (to.children || []).forEach((k) => { k.css = k.css || {}; if (k.css.left == null && k.css.right == null) k.css.left = '0px'; if (k.css.top == null && k.css.bottom == null) k.css.top = '0px'; });
+        ed._sel = to.id; notes.push('The group was filled with the card (' + (P.group.dir === 'grid' ? 'grid' : 'X / Y') + ' layout, ' + P.css.width + ' × ' + P.css.height + ').');
+      } else {
+        let n = 1; while (P.used.has('group_' + n)) n++;
+        const cg = { id: 'group_' + n, kind: 'group', name: P.name, group: P.group, css: Object.assign({ left: '0px', top: '0px' }, P.css), children: P.objs };
+        P.used.add(cg.id);
+        if (P.entity) cg.entity = P.entity;
+        if (P.group.dir === 'free') cg.children.forEach((k) => { k.css = k.css || {}; if (k.css.left == null && k.css.right == null) k.css.left = '0px'; if (k.css.top == null && k.css.bottom == null) k.css.top = '0px'; });
+        let page = null;
+        if (S0.tabDest === 'old' && S0.tabPick) page = (to.children || []).find((c) => c.id === S0.tabPick());
+        if (page) { page.children = page.children || []; page.children.push(cg); notes.push('Added to the tab “' + ((page.tab && page.tab.name) || page.name || page.id) + '”.'); }
+        else {
+          let m2 = 1; while (P.used.has('group_' + (n + m2))) m2++;
+          page = { id: 'group_' + (n + m2), kind: 'group', name: P.name, group: { dir: 'free' }, css: { width: '100%', height: '100%' }, children: [cg] };
+          to.children = to.children || []; to.children.push(page); notes.push('Added as a new tab “' + P.name + '”.');
+        }
+        ed._sel = cg.id; ed._coll = ed._coll || new Set(); ed._coll.add(cg.id); /* the imported card starts collapsed in the layers list */
+      }
+      ed._ms.clear(); ed._changed();
     };
     const importCard = (config, mode, tpl, notes) => {
       const imp = normalize(cl(config));

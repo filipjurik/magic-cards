@@ -1,5 +1,5 @@
 /*!
- * magic-cards-template  (v1.8.1) – part of the Magic Cards bundle
+ * magic-cards-template  (v2026.12.0) – part of the Magic Cards bundle
  * Helper for [[[ ]]] templates – for people who cannot write JavaScript.
  * The user builds a sentence by clicking:
  *      I want to find out  [state / attribute]  of entity  [ … ]
@@ -16,7 +16,7 @@
  */
 (() => {
   'use strict';
-  const VERSION = '1.8.1';
+  const VERSION = '2026.12.193';
   if (window.McdTemplateHelper && window.McdTemplateHelper.version === VERSION) return;
 
   /* ───────────────────────── model ───────────────────────── */
@@ -52,6 +52,18 @@
       label: 'convert to percent (e.g. brightness 0–255 → %)',
       fields: [{ k: 'max', t: 'num', def: 255, pre: 'a number in the range 0 to', post: '(255 = light brightness) convert to 0–100 %', min: 1, step: 'any' }],
       gen: (s) => [`{ const n = parseFloat(String(v).replace(',', '.')); if (!isNaN(n)) { v = Math.round(n / ${NUM(s.max) || 255} * 100); } }`],
+    },
+    dur: {
+      label: 'seconds → time (e.g. 03:25 or 1:03:25)',
+      fields: [
+        { k: 'fmt', t: 'sel', def: 'auto', pre: 'format', opts: [['auto', 'm:ss, with hours only when needed (3:25 / 1:03:25)'], ['hms', 'hh:mm:ss (00:03:25)'], ['ms', 'mm:ss, minutes in total (205:09)'], ['custom', 'own pattern (below)']] },
+        { k: 'pat', t: 'txt', def: '{hh}:{mm}:{ss}', ph: '{hh}:{mm}:{ss}', pre: 'own pattern  ({hh} {h} hours · {mm} {m} minutes · {ss} {s} seconds · {tm} total minutes)' },
+      ],
+      gen: (s) => {
+        const f = ['auto', 'hms', 'ms', 'custom'].includes(s.fmt) ? s.fmt : 'auto';
+        const ex = f === 'hms' ? "p(H) + ':' + p(M) + ':' + p(S)" : f === 'ms' ? "p(Math.floor(a / 60)) + ':' + p(S)" : f === 'custom' ? `${J(String(s.pat == null || s.pat === '' ? '{hh}:{mm}:{ss}' : s.pat))}.replace(/\{(hh|h|mm|m|ss|s|tm)\}/g, (m, k) => ({ hh: p(H), h: H, mm: p(M), m: M, ss: p(S), s: S, tm: Math.floor(a / 60) })[k])` : "H ? H + ':' + p(M) + ':' + p(S) : M + ':' + p(S)";
+        return [`{ const n = parseFloat(String(v).replace(',', '.')); if (!isNaN(n)) { const a = Math.max(0, Math.floor(Math.abs(n))), H = Math.floor(a / 3600), M = Math.floor(a % 3600 / 60), S = a % 60, p = (x) => String(x).padStart(2, '0'); v = (n < 0 ? '-' : '') + (${ex}); } }`];
+      },
     },
     attrtext: {
       label: 'add text from an attribute',
@@ -120,6 +132,37 @@
         return [`{ ${TM_SRC} const sc = tm(v); if (sc !== null) { v = ${c} ? ${J(T)} : ${J(E)}; } }`];
       },
     },
+    has: {
+      label: 'contains text (e.g. yes / no)',
+      fields: [
+        { k: 'val', t: 'txt', def: '', ph: 'text to look for', pre: 'if the value contains' },
+        { k: 'ci', t: 'sel', def: 'yes', pre: 'ignore upper / lower case', opts: [['yes', 'yes'], ['no', 'no']] },
+        { k: 'then', t: 'txt', def: 'yes', ph: 'yes', pre: 'then show' },
+        { k: 'else', t: 'txt', def: 'no', ph: 'no', pre: 'otherwise show' },
+      ],
+      /* empty then / else = yes / no; an empty search text changes nothing */
+      gen: (s) => {
+        const val = s.val == null ? '' : String(s.val); if (val === '') return [];
+        const T = s.then === '' || s.then == null ? 'yes' : String(s.then), E = s.else === '' || s.else == null ? 'no' : String(s.else);
+        const c = s.ci === 'no' ? `String(v).includes(${J(val)})` : `String(v).toLowerCase().includes(${J(val.toLowerCase())})`;
+        return [`v = ${c} ? ${J(T)} : ${J(E)};`];
+      },
+    },
+    imgrule: {
+      label: 'image by rule (state / attribute → image)',
+      fields: [
+        { k: 'rows', t: 'imgrules', def: [{ kind: 'val', entity: '', attr: '', op: 'eq', val: '', src: '' }] },
+        { k: 'else', t: 'img', def: '', ph: 'keep the value', pre: 'if no rule matches (with an entity picture as the value: only when it is empty), show' },
+      ],
+      /* rows are checked from top to bottom, the first match sets the image address; otherwise the value stays (or the “otherwise” image is used) */
+      gen: (s, srcSpec) => {
+        const R = (s.rows || []).filter((r) => r && String(r.src || '') !== '' && (r.op === 'empty' || r.op === 'notempty' || String(r.val == null ? '' : r.val) !== ''))
+          .map((r) => [r.kind === 'attr' ? String(r.attr || '') : '', String(r.entity || ''), ['eq', 'ne', 'has', 'empty', 'notempty'].includes(r.op) ? r.op : 'eq', String(r.val == null ? '' : r.val), String(r.src), r.kind === 'val' ? 'v' : '']);
+        const el = s.else !== '' && s.else != null ? J(String(s.else)) : null;
+        if (!R.length && !el) return [];
+        return [`{ const R = ${J(R)}; let hit = null; for (const r of R) { const e = r[1] ? states[r[1]] : __ent; const a = r[5] === 'v' ? v : r[0] ? e?.attributes?.[r[0]] : e?.state; const t = a === undefined || a === null ? '' : String(a); const ok = r[2] === 'eq' ? t === r[3] : r[2] === 'ne' ? t !== r[3] : r[2] === 'has' ? t.toLowerCase().includes(r[3].toLowerCase()) : r[2] === 'empty' ? t === '' : t !== ''; if (ok) { hit = r[4]; break; } } if (hit !== null) v = hit;${el ? ` else if (${srcSpec && srcSpec.kind === 'tab' ? 'true' : "v === undefined || v === null || v === '' || v === 'unavailable' || v === 'unknown'"}) v = ${el}` : ''}; }`];
+      },
+    },
     cond: {
       label: 'if … then …',
       fields: [
@@ -142,7 +185,7 @@
       },
     },
   };
-  const STEP_ORDER = ['round', 'calc', 'percent', 'prefix', 'suffix', 'attrtext', 'statetext', 'map', 'ranges', 'cond', 'time', 'casing', 'replace', 'cut'];
+  const STEP_ORDER = ['round', 'calc', 'percent', 'dur', 'prefix', 'suffix', 'attrtext', 'statetext', 'map', 'ranges', 'cond', 'has', 'imgrule', 'time', 'casing', 'replace', 'cut'];
 
   const newStep = (type) => { const d = STEPS[type]; const s = { type }; d.fields.forEach((f) => { if (f.t === 'dhms') { s.d = 0; s.h = 0; s.m = 5; s.s = 0; return; } s[f.k] = Array.isArray(f.def) ? JSON.parse(JSON.stringify(f.def)) : f.def; }); return s; };
   const defaultSpec = () => ({ source: { kind: 'state', entity: '', attr: '' }, fallback: '', steps: [], fallbackAttr: '', test: { op: '==', val: '', val2: '' } });
@@ -166,12 +209,18 @@
       default: return ors.length > 1 ? `return ${J(ors)}.includes(String(v).trim().toLowerCase());` : `return String(v).trim().toLowerCase() === ${J(low(val))};`;
     }
   };
+  /* a further comparison may read its own value (state / attribute of this or another entity) instead of the value above */
+  const altSrc = (x, E0) => {
+    const q = x && x.src; if (!q || (q.kind !== 'state' && q.kind !== 'attribute')) return '';
+    const E = q.entity ? `states[${J(String(q.entity).trim())}]` : (E0 || 'entity');
+    return `let v = ${q.kind === 'attribute' ? `${E}?.attributes?.[${J(q.attr || '')}]` : `${E}?.state`}; `;
+  };
   /* condition with alternatives: the main comparison OR further ones (test.or = [{ op, val, val2 }, …]) */
-  const testAll = (t) => {
+  const testAll = (t, E0) => {
     const alts = [t || {}, ...(((t || {}).or) || []).filter((x) => x && String(x.val == null ? '' : x.val).trim() !== '')]; /* an empty "or" is ignored */
     if (alts.length < 2) return testCode(t);
     /* every further condition is joined by OR (||) or AND (&&); "and" is evaluated first (as in math) */
-    return 'return ' + alts.map((x, i) => (i ? (x.join === 'and' ? ' && ' : ' || ') : '') + `(() => { ${testCode(x)} })()`).join('') + ';';
+    return 'return ' + alts.map((x, i) => (i ? (x.join === 'and' ? ' && ' : ' || ') : '') + `(() => { ${altSrc(x, E0)}${testCode(x)} })()`).join('') + ';';
   };
 
   /* template body (without [[[ ]]]) – the first `upto` steps (for the step-by-step preview); mode 'bool' = the result is true / false */
@@ -185,28 +234,41 @@
     /* an empty entity = the card entity (`entity`), otherwise `states["…"]`; `?.` handles a missing entity / attribute */
     const E = eid ? `states[${J(eid)}]` : 'entity';
     /* slider: the live value of a slider object of the card (slider.<object id>.value, or slider.value = the slider moved last); optionally followed by a value used until the slider has been moved */
-    const sl = src.kind === 'slider';
+    const sl = src.kind === 'slider', tbk = src.kind === 'tab', mlt = src.kind === 'multi';
+    /* several entities: every row whose entity (state / attribute) matches adds its text; the texts are joined by the separator (the literal states["…"] lets the card redraw when any of the entities changes) */
+    const mltEx = () => {
+      const R = (src.rows || []).filter((r) => r && String(r.entity || '').trim());
+      const L = ['(() => { const o = [];'];
+      R.forEach((r) => {
+        const op = ['eq', 'ne', 'has', 'gt', 'lt'].includes(r.op) ? r.op : 'eq', val = String(r.val == null ? '' : r.val), ent = String(r.entity).trim();
+        const ors = J(val.split(',').map((x) => x.trim().toLowerCase()).filter((x) => x !== ''));
+        const cmp = op === 'eq' ? `${ors}.includes(t)` : op === 'ne' ? `!${ors}.includes(t)` : op === 'has' ? `${ors}.some((x) => t.includes(x))` : op === 'gt' ? `(parseFloat(t) > ${NUM(val)})` : `(parseFloat(t) < ${NUM(val)})`;
+        L.push(`{ const e = states[${J(ent)}]; if (e) { const a = ${r.attr ? `e.attributes?.[${J(String(r.attr).trim())}]` : 'e.state'}; const t = a === undefined || a === null ? '' : String(a).trim().toLowerCase(); if (${cmp}) o.push(${J(String(r.text || ''))} || e.attributes?.friendly_name || ${J(ent)}); } }`);
+      });
+      L.push(`return o.length ? ${J(String(src.pre || ''))} + o.join(${J(String(src.sep == null ? ', ' : src.sep))}) + ${J(String(src.post || ''))} : ${J(String(src.none || ''))}; })()`);
+      return L.join(' ');
+    };
     const SE = src.fbKind && src.fbKind !== 'none' ? (src.fbEnt ? `states[${J(src.fbEnt)}]` : 'entity') : null;
-    const ex = sl ? (src.sid ? `slider[${J(src.sid)}]?.value` : 'slider?.value') + (SE ? ' ?? ' + (src.fbKind === 'attribute' ? `${SE}?.attributes?.[${J(src.fbAttr || '')}]` : `${SE}?.state`) : '')
+    const ex = mlt ? mltEx() : tbk ? `(window.__mcdTabCur || {})[${J(src.tid || '__last')}]?.${['name', 'value', 'id'].includes(src.tprop) ? src.tprop : 'name'}` : sl ? (src.sid ? `slider[${J(src.sid)}]?.value` : 'slider?.value') + (SE ? ' ?? ' + (src.fbKind === 'attribute' ? `${SE}?.attributes?.[${J(src.fbAttr || '')}]` : `${SE}?.state`) : '')
       : src.kind === 'attribute' ? `${E}?.attributes?.[${J(src.attr || '')}]` : `${E}?.state`;
     const steps = (spec.steps || []).slice(0, upto == null ? undefined : upto).filter((s) => STEPS[s.type]);
     /* the simplest case: just the value → return entity?.state; */
     if (!bool && !fb && !fbA && !steps.length) return `return ${ex};`;
     const L = [`let v = ${ex};`];
-    if (steps.some((x) => x.type === 'attrtext' || x.type === 'statetext')) L.push(`const __ent = ${E};`);
-    const bad = src.kind === 'attribute' || sl ? "v === undefined || v === null || v === ''" : "v === undefined || v === null || v === '' || v === 'unavailable' || v === 'unknown'";
+    if (steps.some((x) => x.type === 'attrtext' || x.type === 'statetext' || x.type === 'imgrule')) L.push(`const __ent = ${E};`);
+    const bad = src.kind === 'attribute' || sl || tbk || mlt ? "v === undefined || v === null || v === ''" : "v === undefined || v === null || v === '' || v === 'unavailable' || v === 'unknown'";
     if (fbA) {
       /* a separate text for a missing attribute; the text for an unavailable entity takes precedence */
       if (fb) L.push(`if (!${E} || ${E}.state === 'unavailable' || ${E}.state === 'unknown') return ${fb};`);
       L.push(`if (${bad}) return ${fbA};`);
-    } else L.push(fb ? `if (${bad}) return ${fb};` : !bool && steps.some((x) => x.type === 'attrtext' || x.type === 'statetext') ? 'if (v === undefined || v === null) v = \'\';' : `if (v === undefined || v === null) return ${none};`); /* when composing from attributes a missing first part is simply left out */
+    } else L.push(fb ? `if (${bad}) return ${fb};` : !bool && steps.some((x) => x.type === 'attrtext' || x.type === 'statetext' || x.type === 'imgrule') ? 'if (v === undefined || v === null) v = \'\';' : `if (v === undefined || v === null) return ${none};`); /* when composing from attributes a missing first part is simply left out */
     /* a condition (true / false) ending with the "Time" step: the step itself returns true / false, the "Condition holds if…" row is not used */
     const tEnd = bool && steps.length && upto == null && steps[steps.length - 1].type === 'time';
     steps.forEach((s, k) => {
       if (tEnd && k === steps.length - 1) { const op = ['<', '>', '<=', '>='].includes(s.op) ? s.op : '<'; L.push(`{ ${TM_SRC} const sc = tm(v); return sc !== null && sc ${op} ${dhmsSec(s)}; }`); return; }
-      STEPS[s.type].gen(s).forEach((x) => L.push(x));
+      STEPS[s.type].gen(s, spec.source).forEach((x) => L.push(x));
     });
-    if (!tEnd) L.push(bool ? testAll(spec.test) : 'return v;');
+    if (!tEnd) L.push(bool ? testAll(spec.test, E) : 'return v;');
     return L.join('\n');
   };
   const generate = (spec, mode) => {
@@ -321,7 +383,7 @@ textarea{width:100%;min-height:210px;font:12px/1.45 ui-monospace,Consolas,monosp
     if ((/^\d{4}-\d{2}-\d{2}/.test(s) && !isNaN(Date.parse(s))) || /^(?:\d+\s*days?,?\s*)?\d+:\d{1,2}(?::\d{1,2})?$/.test(s)) return 'time';
     return 'text';
   };
-  const STEPS_FOR = { bool: ['map', 'cond', 'prefix', 'suffix', 'casing'], list: ['prefix', 'suffix', 'map', 'cond', 'casing', 'replace', 'cut'], num: ['round', 'calc', 'percent', 'prefix', 'suffix', 'map', 'ranges', 'cond'], text: ['prefix', 'suffix', 'map', 'cond', 'casing', 'replace', 'cut'], time: ['time', 'prefix', 'suffix', 'map', 'cond', 'replace', 'cut'] };
+  const STEPS_FOR = { bool: ['map', 'cond', 'prefix', 'suffix', 'casing'], list: ['prefix', 'suffix', 'map', 'cond', 'has', 'imgrule', 'casing', 'replace', 'cut'], num: ['round', 'calc', 'percent', 'dur', 'prefix', 'suffix', 'map', 'ranges', 'cond', 'has', 'imgrule'], text: ['prefix', 'suffix', 'map', 'cond', 'has', 'imgrule', 'casing', 'replace', 'cut'], time: ['time', 'prefix', 'suffix', 'map', 'cond', 'has', 'imgrule', 'replace', 'cut'] };
   const TESTS_FOR = { bool: ['==', '!='], list: ['==', '!=', 'has', 'in'], num: ['>', '<', '>=', '<=', 'between', '==', '!=', 'in'], text: ['==', '!=', 'has', 'in'], time: ['tlt', 'tgt'] };
   /* when there is currently no value (a switched-off device, a timer not running…), the kind is guessed from the entity domain and the attribute name */
   const AK = {};
@@ -332,7 +394,7 @@ textarea{width:100%;min-height:210px;font:12px/1.45 ui-monospace,Consolas,monosp
   AKS('list', 'source_list sound_mode_list effect_list hvac_modes fan_modes preset_modes swing_modes available_modes fan_speed_list operation_list rgb_color hs_color xy_color rgbw_color supported_color_modes group_members');
   AKS('text', 'media_title media_artist media_album_name media_content_type media_content_id media_series_title source sound_mode repeat app_name entity_picture hvac_action fan_mode preset_mode swing_mode mode status fan_speed color_mode effect direction operation_mode unit_of_measurement device_class state_class friendly_name');
   const DK = { binary_sensor: 'bool', switch: 'bool', light: 'bool', input_boolean: 'bool', fan: 'bool', siren: 'bool', lock: 'text', cover: 'text', timer: 'text', media_player: 'text', climate: 'text', vacuum: 'text', person: 'text', device_tracker: 'text', alarm_control_panel: 'text', input_select: 'text', select: 'text', input_text: 'text', input_number: 'num', number: 'num', counter: 'num', input_datetime: 'time' };
-  const STEP_OUT = { round: 'num', calc: 'num', percent: 'num' };
+  const STEP_OUT = { round: 'num', calc: 'num', percent: 'num', dur: 'text' };
   /* common states by domain – the entity may not report them right now (e.g. a timer in the idle state can also be active / paused) */
   const DS = { timer: ['idle', 'active', 'paused'], light: ['on', 'off'], switch: ['on', 'off'], fan: ['on', 'off'], input_boolean: ['on', 'off'], siren: ['on', 'off'], binary_sensor: ['on', 'off'], humidifier: ['on', 'off'], automation: ['on', 'off'], script: ['on', 'off'], update: ['on', 'off'], remote: ['on', 'off'],
     lock: ['locked', 'unlocked', 'locking', 'unlocking', 'jammed', 'open', 'opening'], cover: ['open', 'closed', 'opening', 'closing'], media_player: ['off', 'on', 'idle', 'playing', 'paused', 'standby', 'buffering'],
@@ -343,7 +405,7 @@ textarea{width:100%;min-height:210px;font:12px/1.45 ui-monospace,Consolas,monosp
   const LISTS = { fan_mode: 'fan_modes', preset_mode: 'preset_modes', swing_mode: 'swing_modes', source: 'source_list', sound_mode: 'sound_mode_list', effect: 'effect_list', operation_mode: 'operation_list', mode: 'available_modes', fan_speed: 'fan_speed_list', hvac_mode: 'hvac_modes', color_mode: 'supported_color_modes', option: 'options' };
   const AV = { hvac_action: ['off', 'heating', 'cooling', 'drying', 'idle', 'fan', 'defrosting', 'preheating'], repeat: ['off', 'all', 'one'], direction: ['forward', 'reverse'] };
   const hintKind = (src, eid, steps) => {
-    let k = src && src.kind === 'attribute' ? AK[src.attr || ''] : DK[String(eid || '').split('.')[0]];
+    let k = src && src.kind === 'tab' ? 'text' : src && src.kind === 'slider' ? 'num' : src && src.kind === 'attribute' ? AK[src.attr || ''] : DK[String(eid || '').split('.')[0]]; /* the slider value is always a number */
     if (!k) return null;
     for (const st of steps) k = STEP_OUT[st.type] || 'text';
     return k;
@@ -474,6 +536,8 @@ textarea{width:100%;min-height:210px;font:12px/1.45 ui-monospace,Consolas,monosp
         if (multi) { const prev = String(input.dataset.prev || '').trim(); const nv = prev && !prev.split(',').map((x) => x.trim()).includes(v) ? prev + ', ' + v : v; input.value = nv; onpick(nv); } else onpick(v);
       });
     }
+    /* “Library…” button (only when the editor offers the image library) */
+    _libBtn(onPick) { return this.pickImage ? h('button', { title: 'Pick an image from the Assets Library', onclick: () => this.pickImage(onPick) }, 'Library…') : null; }
     _attrs(eid) {
       const s = this._hass && this._hass.states && this._hass.states[eid || this._ent];
       return s && s.attributes ? Object.keys(s.attributes).sort() : [];
@@ -498,6 +562,36 @@ textarea{width:100%;min-height:210px;font:12px/1.45 ui-monospace,Consolas,monosp
               h('span', { class: 'w' }, 'show'), h('input', { type: 'text', value: r.text, placeholder: 'e.g. low', oninput: (e) => { r.text = e.target.value; onchange(); } }),
               h('button', { class: 'x', title: 'Remove range', onclick: () => { step.rows.splice(i, 1); draw(); onchange(); } }, '×'))),
             h('div', null, h('button', { onclick: () => { step.rows.push({ from: '', to: '', text: '' }); draw(); } }, '+ another range')));
+        };
+        draw(); el = box;
+      } else if (f.t === 'img') {
+        const inp = h('input', { type: 'text', value: v || '', placeholder: f.ph || '/local/image.jpg', oninput: (e) => { step[f.k] = e.target.value; onchange(); } });
+        el = h('span', { style: 'display:inline-flex;gap:6px;align-items:center;flex-wrap:wrap' }, inp, this._libBtn((u) => { inp.value = u; step[f.k] = u; onchange(); }));
+      } else if (f.t === 'imgrules') {
+        const box = h('div', { class: 'pairs' });
+        const OPS = [['eq', 'equals'], ['ne', 'does not equal'], ['has', 'contains'], ['empty', 'is empty / missing'], ['notempty', 'is not empty']];
+        const draw = () => {
+          box.replaceChildren(h('div', { class: 'w', style: 'margin-bottom:2px' }, 'Rules are checked from top to bottom, the first one that matches sets the image. Pick what to look at (usually the value coming from the steps above; or the state / an attribute of an entity – empty entity = the entity from step 1), how to compare it and which image to show.'),
+            ...step.rows.map((r, i) => h('div', { class: 'p', style: 'flex-wrap:wrap;gap:4px 6px;border-bottom:1px solid rgba(127,127,127,.25);padding:4px 0' },
+              h('span', { class: 'w' }, 'if'),
+              h('select', { onchange: (e) => { r.kind = e.target.value; draw(); onchange(); } }, [['val', 'the value (result of the steps above)'], ['state', 'the state of an entity'], ['attr', 'an attribute of an entity']].map(([a, b]) => h('option', { value: a, selected: r.kind === a }, b))),
+              r.kind === 'attr' ? this._field(r, { k: 'attr', t: 'attr' }, onchange) : null,
+              r.kind === 'val' ? null : h('span', { class: 'w' }, 'of'),
+              r.kind === 'val' ? null : this._field(r, { k: 'entity', t: 'ent' }, onchange),
+              h('select', { onchange: (e) => { r.op = e.target.value; draw(); onchange(); } }, OPS.map(([a, b]) => h('option', { value: a, selected: r.op === a }, b))),
+              r.op === 'empty' || r.op === 'notempty' ? null : (() => {
+                const vi = h('input', { type: 'text', value: r.val, placeholder: 'e.g. channel', oninput: (e) => { r.val = e.target.value; onchange(); } });
+                const sp = this._spec && this._spec.source, st0 = this._spec.steps.indexOf(step) === 0;
+                if (r.kind === 'val' && st0 && sp && sp.kind === 'tab') {
+                  const names = () => { const L = (this.tabs || []).filter((x) => !sp.tid || x.id === sp.tid), p = sp.tprop || 'name'; return [...new Set(L.flatMap((x) => (x.tabs || []).map((t) => String(t[p] == null ? '' : t[p]))).filter(Boolean))].map((n) => ({ value: n, label: '' })); };
+                  return combo(vi, names, (nv) => { r.val = nv; onchange(); });
+                }
+                return vi;
+              })(),
+              h('span', { class: 'w' }, '→ image'),
+              (() => { const inp = h('input', { type: 'text', value: r.src, placeholder: '/local/image.jpg', oninput: (e) => { r.src = e.target.value; onchange(); } }); return h('span', { style: 'display:inline-flex;gap:6px;align-items:center' }, inp, this._libBtn((u) => { inp.value = u; r.src = u; onchange(); })); })(),
+              h('button', { class: 'x', title: 'Remove rule', onclick: () => { step.rows.splice(i, 1); draw(); onchange(); } }, '×'))),
+            h('div', null, h('button', { onclick: () => { step.rows.push({ kind: 'val', entity: '', attr: '', op: 'eq', val: '', src: '' }); draw(); } }, '+ another rule')));
         };
         draw(); el = box;
       } else if (f.t === 'dhms') {
@@ -548,12 +642,47 @@ textarea{width:100%;min-height:210px;font:12px/1.45 ui-monospace,Consolas,monosp
       const entIn0 = h('input', { type: 'text', class: 'ent', value: src.entity, placeholder: this._ent ? 'empty = object / card entity (' + this._ent + ')' : 'pick an entity, e.g. sensor.temperature', oninput: (e) => { const v = e.target.value.trim(); src.entity = v && v === this._ent ? '' : v; this._changed(false); } });
       const entIn = combo(entIn0, () => this._entityIds().map((id) => { const st = this._hass.states[id]; return { value: id, label: (st && st.attributes && st.attributes.friendly_name) || '' }; }), (v) => { src.entity = v && v === this._ent ? '' : v; this._changed(src.kind === 'attribute'); });
       const kindSel = h('select', { onchange: (e) => { src.kind = e.target.value; this._changed(true); } },
-        h('option', { value: 'state', selected: src.kind !== 'attribute' && src.kind !== 'slider' }, 'entity state (e.g. 21.5, on, off)'),
+        h('option', { value: 'state', selected: src.kind !== 'attribute' && src.kind !== 'slider' && src.kind !== 'tab' && src.kind !== 'multi' }, 'entity state (e.g. 21.5, on, off)'),
         h('option', { value: 'attribute', selected: src.kind === 'attribute' }, 'entity attribute (e.g. brightness, humidity)'),
-        h('option', { value: 'slider', selected: src.kind === 'slider' }, 'slider value (live, changes while dragging)'));
+        h('option', { value: 'slider', selected: src.kind === 'slider' }, 'slider value (live, changes while dragging)'),
+        h('option', { value: 'tab', selected: src.kind === 'tab' }, 'active tab (of a Tabs object)'),
+        h('option', { value: 'multi', selected: src.kind === 'multi' }, 'several entities – join texts of those that match'));
       const isSl = src.kind === 'slider';
       const sidIn = h('input', { type: 'text', class: 'ent', value: src.sid || '', placeholder: 'slider object id, e.g. slider_1 (empty = the slider moved last)', oninput: (e) => { src.sid = e.target.value.trim(); this._changed(false); } });
-      const row1 = h('div', { class: 'row' }, h('span', { class: 'no' }, '1'), h('span', { class: 'w' }, 'I want to find out'), kindSel, isSl ? [h('span', { class: 'w' }, 'of the slider object'), sidIn] : [h('span', { class: 'w' }, 'entity'), entIn]);
+      const isTb = src.kind === 'tab';
+      const tabsList = this.tabs || [];
+      const tbHint = isTb ? h('div', { class: 'hint', style: 'margin:-4px 0 6px' }) : null;
+      const tbUpd = () => { if (!tbHint) return; const p = src.tprop || 'name', L = tabsList.filter((x) => !src.tid || x.id === src.tid); tbHint.textContent = L.length ? L.map((x) => x.id + ': ' + (x.tabs || []).map((t) => '“' + (t[p] == null ? '' : t[p]) + '”').join(', ')).join('  |  ') : 'No Tabs object found in this card.'; };
+      const tidIn0 = h('input', { type: 'text', class: 'ent', value: src.tid || '', placeholder: tabsList.length === 1 ? 'empty = ' + tabsList[0].id + ' (the only Tabs object)' : 'Tabs object id (empty = the one switched last)', oninput: (e) => { src.tid = e.target.value.trim(); tbUpd(); this._changed(false); } });
+      const tidIn = combo(tidIn0, () => tabsList.map((x) => ({ value: x.id, label: (x.name || '') + (x.tabs && x.tabs.length ? ' – ' + x.tabs.map((t) => t.name).join(', ') : '') })), (v) => { src.tid = v; tbUpd(); this._changed(false); });
+      const tpSel = h('select', { onchange: (e) => { src.tprop = e.target.value; tbUpd(); this._changed(false); } }, [['name', 'name (the tab title)'], ['value', 'value (the tab’s “value” field)'], ['id', 'id (internal object id)']].map(([a, b]) => h('option', { value: a, selected: (src.tprop || 'name') === a }, b)));
+      tbUpd();
+      const isMl = src.kind === 'multi';
+      const row1 = h('div', { class: 'row' }, h('span', { class: 'no' }, '1'), h('span', { class: 'w' }, 'I want to find out'), kindSel, isMl ? null : isTb ? [tabsList.length > 1 ? [h('span', { class: 'w' }, 'of the Tabs object'), tidIn] : null, h('span', { class: 'w' }, tabsList.length > 1 ? 'and take the tab’s' : 'take the tab’s'), tpSel] : isSl ? [h('span', { class: 'w' }, 'of the slider object'), sidIn] : [h('span', { class: 'w' }, 'entity'), entIn]);
+      let mlBox = null;
+      if (isMl) {
+        src.rows = src.rows || [{ entity: '', attr: '', op: 'eq', val: 'on', text: '' }];
+        const entOpts = () => this._entityIds().map((id) => { const st = this._hass.states[id]; return { value: id, label: (st && st.attributes && st.attributes.friendly_name) || '' }; });
+        const OPS = [['eq', 'is'], ['ne', 'is not'], ['has', 'contains'], ['gt', '> (number)'], ['lt', '< (number)']];
+        const rowsBox = h('div', null);
+        const drawRows = () => {
+          rowsBox.replaceChildren(...src.rows.map((r, i) => {
+            const e0 = h('input', { type: 'text', class: 'ent', value: r.entity || '', placeholder: 'entity, e.g. climate.living_room', oninput: (e) => { r.entity = e.target.value.trim(); this._changed(false); } });
+            return h('div', { class: 'row' }, h('span', { class: 'w' }, 'If'), combo(e0, entOpts, (v) => { r.entity = v; this._changed(false); }),
+              h('input', { type: 'text', style: 'width:110px', value: r.attr || '', title: 'Attribute (empty = the state)', placeholder: 'attribute (opt.)', oninput: (e) => { r.attr = e.target.value.trim(); this._changed(false); } }),
+              h('select', { onchange: (e) => { r.op = e.target.value; this._changed(false); } }, OPS.map(([k, l]) => h('option', { value: k, selected: (r.op || 'eq') === k }, l))),
+              h('input', { type: 'text', style: 'width:110px', value: r.val == null ? '' : r.val, placeholder: 'e.g. on, heat', oninput: (e) => { r.val = e.target.value; this._changed(false); } }),
+              h('span', { class: 'w' }, 'add'), h('input', { type: 'text', style: 'width:150px', value: r.text || '', placeholder: 'text (empty = entity name)', oninput: (e) => { r.text = e.target.value; this._changed(false); } }),
+              h('button', { class: 'x', title: 'Move up', style: 'color:inherit', onclick: () => { if (i > 0) { [src.rows[i - 1], src.rows[i]] = [src.rows[i], src.rows[i - 1]]; drawRows(); this._changed(false); } } }, '↑'),
+              h('button', { class: 'x', title: 'Remove row', onclick: () => { src.rows.splice(i, 1); drawRows(); this._changed(false); } }, '×'));
+          }), h('div', { class: 'add' }, h('button', { onclick: () => { src.rows.push({ entity: '', attr: '', op: 'eq', val: 'on', text: '' }); drawRows(); } }, '+ Add entity')));
+        };
+        drawRows();
+        const tin = (k, ph, w, d) => h('input', { type: 'text', style: 'width:' + w + 'px', value: src[k] == null ? (d || '') : src[k], placeholder: ph, oninput: (e) => { src[k] = e.target.value; this._changed(false); } });
+        mlBox = h('div', null, h('div', { class: 'hint' }, 'Every entity whose state (or attribute) matches adds its text; the texts are joined into one. Several values in one field: “on, heat”. Example for zone heating: entity = the valve / climate, attribute empty, is “on” (or attribute hvac_action is “heating”), text = the room name.'), rowsBox,
+          h('div', { class: 'row' }, h('span', { class: 'w' }, 'Before the texts'), tin('pre', 'e.g. Heating: ', 150), h('span', { class: 'w' }, 'separator'), tin('sep', ', ', 90, ', '), h('span', { class: 'w' }, 'after'), tin('post', '', 90),
+            h('span', { class: 'w' }, 'when nothing matches show'), tin('none', 'e.g. Heating is off', 170)));
+      }
       let slRow = null;
       if (isSl) {
         const fk = src.fbKind || 'none';
@@ -648,7 +777,13 @@ textarea{width:100%;min-height:210px;font:12px/1.45 ui-monospace,Consolas,monosp
             const a2 = a.op === 'between' ? [h('span', { class: 'w' }, 'a'), h('input', { type: 'text', value: a.val2 || '', placeholder: 'to', oninput: (e) => { a.val2 = e.target.value; this._changed(false); } })] : null;
             const jn = h('select', { style: 'font-weight:600;color:var(--primary-color,#03a9f4)', onchange: (e) => { if (e.target.value === 'and') a.join = 'and'; else delete a.join; this._changed(true); } },
               h('option', { value: 'or', selected: a.join !== 'and' }, 'OR'), h('option', { value: 'and', selected: a.join === 'and' }, 'AND'));
-            return h('div', { class: 'row', style: 'margin-left:30px' }, jn, h('span', { class: 'w' }, 'if the value is'), sel, aEl, a2,
+            /* what is compared: the value above (default) or the state / an attribute of an entity – e.g. "state = playing AND attribute contains /track/" */
+            const sk = (a.src && a.src.kind) || '';
+            const srcSel = h('select', { title: 'What this comparison looks at', onchange: (e) => { if (!e.target.value) delete a.src; else a.src = Object.assign({ entity: '', attr: '' }, a.src || {}, { kind: e.target.value }); this._changed(true); } },
+              [['', 'if the value is'], ['state', 'if the state is'], ['attribute', 'if the attribute is']].map(([k, l]) => h('option', { value: k, selected: k === sk }, l)));
+            const srcExtra = sk ? [h('input', { type: 'text', value: a.src.entity || '', placeholder: 'entity (empty = same)', style: 'max-width:190px', oninput: (e) => { a.src.entity = e.target.value.trim(); this._changed(false); } }),
+              sk === 'attribute' ? h('input', { type: 'text', value: a.src.attr || '', placeholder: 'attribute', style: 'max-width:150px', oninput: (e) => { a.src.attr = e.target.value.trim(); this._changed(false); } }) : null] : [];
+            return h('div', { class: 'row', style: 'margin-left:30px' }, jn, srcSel, ...srcExtra, sel, aEl, a2,
               h('button', { class: 'x', title: 'Remove', onclick: () => { t.or.splice(i, 1); if (!t.or.length) delete t.or; this._changed(true); } }, '✕'));
           });
           const mix = t.or.some((a) => a.join === 'and') && t.or.some((a) => a.join !== 'and');
@@ -664,8 +799,8 @@ textarea{width:100%;min-height:210px;font:12px/1.45 ui-monospace,Consolas,monosp
       const fbIn = h('input', { type: 'text', style: 'width:200px', value: sp.fallback, placeholder: 'e.g. —  (empty = nothing)', oninput: (e) => { sp.fallback = e.target.value; this._changed(false); } });
       const fbAIn = h('input', { type: 'text', style: 'width:200px', value: sp.fallbackAttr || '', placeholder: 'e.g. not working  (empty = as below)', oninput: (e) => { sp.fallbackAttr = e.target.value; this._changed(false); } });
 
-      this._fbA = src.kind === 'attribute' ? h('div', { class: 'row' }, h('span', { class: 'w' }, 'If the entity does not report the attribute right now (e.g. in the idle state), show:'), fbAIn) : null;
-      this._fbE = h('div', { class: 'row' }, h('span', { class: 'w' }, src.kind === 'slider' ? 'If there is no value yet (the slider has not been moved and nothing is set above), show:' : 'If the entity does not exist, is unavailable or unknown, show:'), fbIn);
+      this._fbA = src.kind === 'attribute' ? h('div', { class: 'row' }, h('span', { class: 'w' }, 'If the entity does not report the attribute right now (e.g. in the idle state), show:'), fbAIn, this._libBtn((u) => { fbAIn.value = u; sp.fallbackAttr = u; this._changed(false); })) : null;
+      this._fbE = h('div', { class: 'row' }, h('span', { class: 'w' }, src.kind === 'slider' ? 'If there is no value yet (the slider has not been moved and nothing is set above), show:' : 'If the entity does not exist, is unavailable or unknown, show:'), fbIn, this._libBtn((u) => { fbIn.value = u; sp.fallback = u; this._changed(false); }));
       this._out = h('div', { class: 'out' }, h('small', null, 'Result now'), h('div', { class: 'v' }));
       this._code = h('textarea', { readonly: true, spellcheck: 'false' });
       const copyBtn = h('button', { class: 'pri', onclick: async () => { try { await navigator.clipboard.writeText(this._code.value); } catch (e) { this._code.select(); document.execCommand('copy'); } copyBtn.textContent = 'Copied ✓'; setTimeout(() => { copyBtn.textContent = 'Copy the template'; }, 1500); } }, 'Copy the template');
@@ -675,10 +810,10 @@ textarea{width:100%;min-height:210px;font:12px/1.45 ui-monospace,Consolas,monosp
         h('h3', null, bool ? 'Helper: condition (holds / does not hold)' : 'Template helper'),
         h('div', { class: 'hint' }, bool ? 'Build a condition from steps: find out the state or attribute of an entity, optionally adjust it, and at the end say when the condition should count as met. Below it you immediately see whether it holds now, and the finished template. You don’t need to program anything.' : 'Build a sentence from steps. Below it you immediately see the result and the finished template that you paste into a text or another field of the card. You don’t need to program anything.'),
         bool ? null : h('div', { class: 'bar' }, preSel),
-        row1, slRow, tip, rows,
+        row1, mlBox, tbHint, slRow, tip, rows,
         h('div', { class: 'add' }, addSel),
         bool ? null : this._fbA,
-        bool ? testRow : this._fbE,
+        bool ? testRow : (isMl ? null : this._fbE),
         bool || src.kind !== 'attribute' ? null : (this._fbN = h('div', { class: 'hint', style: 'margin:-4px 0 6px' }, 'Only the text that currently applies according to what the entity reports is shown. The other text stays saved and is used when that situation occurs.')),
         this._out,
         h('div', { class: 'hint', style: 'margin-bottom:2px' }, 'Finished template (paste it into a field in the card):'),
@@ -689,7 +824,7 @@ textarea{width:100%;min-height:210px;font:12px/1.45 ui-monospace,Consolas,monosp
     }
 
     _limitAt(i) {
-      const src = this._spec.source; if (src.kind === 'slider') return null; let lim = baseLimits(this._hass, src.entity || this._ent, src.kind, src.attr);
+      const src = this._spec.source; if (src.kind === 'slider' || src.kind === 'tab' || src.kind === 'multi') return null; let lim = baseLimits(this._hass, src.entity || this._ent, src.kind, src.attr);
       for (let k = 0; k < i && lim; k++) lim = foldLimit(lim, this._spec.steps[k]);
       return lim;
     }
@@ -717,6 +852,7 @@ textarea{width:100%;min-height:210px;font:12px/1.45 ui-monospace,Consolas,monosp
     /* explanation of why the result is empty */
     _diag() {
       const sp = this._spec, src = sp.source, hs = this._hass;
+      if (src.kind === 'tab') return 'The active tab exists only in the card on the dashboard (the tab that is shown now) – this preview cannot switch tabs, so it is empty here. Add the steps and rules as usual; they work on the dashboard.';
       if (src.kind === 'slider') return 'The slider value exists only in the card on the dashboard (while the slider is being dragged and after it) – this preview cannot move a slider, so it is empty here unless a value for “until the slider has been moved” is set.';
       const eid = src.entity || this._ent;
       if (!eid) return 'No entity is selected (and the card has no entity of its own).';
@@ -754,7 +890,7 @@ textarea{width:100%;min-height:210px;font:12px/1.45 ui-monospace,Consolas,monosp
       this._out.firstChild.textContent = noEnt ? 'Entity “' + sp.source.entity + '” was not found' : (bool ? 'Condition now' : 'Result now');
       this._code.value = generate(sp, this._mode);
       /* for an attribute only the text that currently applies is shown: entity available but the attribute not reported → the first; entity unavailable / missing → the second */
-      if (this._fbA && this._fbE) { const m = this._fbMode(); this._fbA.style.display = m === 'ent' ? 'none' : ''; this._fbE.style.display = m === 'attr' ? 'none' : ''; }
+      if (this._fbA && this._fbE && this._fbMode) { const m = this._fbMode(); this._fbA.style.display = m === 'ent' ? 'none' : ''; this._fbE.style.display = m === 'attr' ? 'none' : ''; }
       /* offer of steps and conditions by the value kind at the given place */
       (this._sels || []).forEach((z) => {
         const kind = this._kindAt(z.at);
@@ -797,6 +933,8 @@ textarea{width:100%;min-height:210px;font:12px/1.45 ui-monospace,Consolas,monosp
       gen: (s) => { const n = Math.max(0, Math.min(10, Math.round(JN(s.n)))); const e = n === 0 ? 'v | float(0) | round(0) | int' : `v | float(0) | round(${n})`; return s.comma ? `(${e}) | string | replace('.', ',')` : e; } },
     calc: { label: 'calculate', fields: [{ k: 'op', t: 'sel', def: '/', opts: [['+', 'add'], ['-', 'subtract'], ['*', 'multiply by'], ['/', 'divide by']] }, { k: 'val', t: 'num', def: 1000, pre: 'the number' }],
       gen: (s) => `(v | float(0)) ${s.op || '/'} ${JN(s.val)}` },
+    dur: { label: 'seconds → time', fields: [{ k: 'fmt', t: 'sel', def: 'auto', pre: 'format', opts: [['auto', 'm:ss, with hours only when needed (3:25 / 1:03:25)'], ['hms', 'hh:mm:ss (00:03:25)'], ['ms', 'mm:ss, minutes in total (205:09)']] }],
+      gen: (s) => { const A = '(v | float(0) | abs | int)'; if (s.fmt === 'hms') return `'%02d:%02d:%02d' | format(${A} // 3600, ${A} % 3600 // 60, ${A} % 60)`; if (s.fmt === 'ms') return `'%02d:%02d' | format(${A} // 60, ${A} % 60)`; return `(('%d:%02d:%02d' | format(${A} // 3600, ${A} % 3600 // 60, ${A} % 60)) if ${A} >= 3600 else ('%d:%02d' | format(${A} // 60, ${A} % 60)))`; } },
     percent: { label: 'convert to percent', fields: [{ k: 'max', t: 'num', def: 255, pre: 'maximum is' }], gen: (s) => `((v | float(0)) / ${JN(s.max) || 1} * 100) | round(0) | int` },
     int: { label: 'integer', fields: [], gen: () => 'v | int(0)' },
     prefix: { label: 'add text before', fields: [{ k: 'text', t: 'text', def: 'Temperature: ' }], gen: (s) => `${JQ(s.text)} ~ v` },
@@ -1075,15 +1213,10 @@ details{margin:8px 0}summary{cursor:pointer;font-size:14px;font-weight:500;paddi
     dlg.className = 'th-dlg';
     dlg.setAttribute('style', 'padding:0;border:0;margin:auto;max-width:min(760px,96vw);width:100%;max-height:92vh;overflow:auto;border-radius:14px;background:var(--card-background-color,#fff);color:var(--primary-text-color,#212121);box-shadow:0 10px 40px rgba(0,0,0,.4);font-family:var(--paper-font-body1_-_font-family,Roboto,sans-serif)');
     const el = document.createElement('magic-cards-template');
-    /* if the card passed an entity and the building blocks have none of their own, the entity is written directly into the "entity" field (it can be overwritten or cleared) */
+    /* the entity field stays empty until the user types one: empty = the object / card entity (the placeholder shows which) */
     let spec0 = opts.spec;
     if (spec0 && spec0.source && /^\s*\[\[\[/.test(spec0.source.entity || '')) { spec0 = JSON.parse(JSON.stringify(spec0)); spec0.source.entity = ''; } /* an old bug: a template instead of an entity */
-    /* a dynamic entity (changes by selection) is not written into the field – the template uses "entity", i.e. the currently selected one */
-    if (opts.cardEntity && !opts.dynEnt && !/^\s*\[\[\[/.test(opts.cardEntity) && !(spec0 && spec0.source && spec0.source.entity)) {
-      spec0 = JSON.parse(JSON.stringify(spec0 || defaultSpec()));
-      spec0.source = Object.assign({ kind: 'state', entity: '', attr: '' }, spec0.source, { entity: opts.cardEntity });
-    }
-    if (opts.cardEntity) el.cardEntity = opts.cardEntity; if (opts.mode) el.mode = opts.mode; if (spec0) el.value = spec0; el.hass = opts.hass;
+    if (opts.pickImage) el.pickImage = opts.pickImage; if (opts.tabs) el.tabs = opts.tabs; if (opts.cardEntity) el.cardEntity = opts.cardEntity; if (opts.mode) el.mode = opts.mode; if (spec0) el.value = spec0; el.hass = opts.hass;
     let done = false;
     const close = () => { if (done) return; done = true; try { dlg.close(); } catch (e) { /* */ } dlg.remove(); };
     const bs = 'font:inherit;padding:8px 14px;border-radius:8px;cursor:pointer;';
