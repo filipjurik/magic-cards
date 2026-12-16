@@ -27,7 +27,7 @@ Settings you do not use stay hidden – use **+ Add setting…** to bring them b
 | **Select** | A dropdown for an `input_select` / `select` entity, or custom options stored in the browser (“Select on this card”) – such a select can determine the entity of other objects. |
 | **Group** | A container for other objects. Without dimensions it adapts to its content. Layout: *Row*, *Column*, *Free* (X / Y), *Grid* (its own grid designer) or *Tabs*. *Import from library…* fills the group with a saved card. You move the whole group at once. |
 | **Tabs** | A group whose objects are pages; only one page is shown at a time, with a strip of tab buttons, animations, a return-to-tab timer and an optional PIN lock per tab. See [Tabs](tabs.md). |
-| **Shape** | A free outline drawn with lines and curves in the Shape editor (traced over the card below it), styled like other objects, usable as a mask, savable to the shape library. See [Shapes and the SVG editor](shapes-and-svg.md). |
+| **SVG** | Any SVG – picked from the library, imported from a file or drawn in the SVG editor (every line and curve an editable layer). Two ways to color it: the own colors of the file, or one color / gradient like a silhouette. Shadow, animation, mask. See [SVG object and the SVG editor](shapes-and-svg.md). |
 | **Ticker** | A status line of short messages (items with an icon, text, condition and action) in the modes *Crawl*, *Roll* or *Activity* (a log of changes, optionally with a trend arrow). |
 | **Media browser** | Choose what to play on a `media_player`: Music Assistant library tabs (playlists, albums, artists, tracks, radio) and the player's media browser, with search and three views. |
 | **Check resolution** | A readout of the real usable area, screen size and pixel ratio of the device – put it on the wall tablet before you design for it. |
@@ -61,6 +61,22 @@ A slider can also be used as a countdown: a timer that counts down to a time sta
 - Clicks into objects do not work on the editor canvas (it is for selecting and moving) – try the card in the preview or on the dashboard.
 - **Maxi Media Player** remembers the chosen player in the page address (`#media_player…`). In the edit mode of a dashboard Home Assistant rewrites the address and the choice jumps back – set `storePlayerInSessionStorage: true` in its YAML.
 
+## Glass, Edge light, Filters and blending
+
+Add them with **+ Add setting…** in the object panel.
+
+- **Glass** (Rectangle, Circle, Image, Icon, SVG) – blur, brightness, contrast, saturation, hue, tint, light direction, shine and lens flare act on everything under the object. **Glass on** adds magnification and bulge; **Magnify everything under the glass** also magnifies objects and text (Chromium browsers only). An Icon with a transparent background gets the shape of its symbol, an SVG the shape of its outline (**Show only the glass** hides the drawn SVG).
+- **Edge light** (Rectangle, Circle, Icon, Image, SVG) – one or more rings inside the object with distance, thickness, colour, opacity, blur and an arc.
+- **Filters (CSS filter)** (Rectangle, Circle, Text, Icon, SVG, Group) – blur, brightness, contrast, grayscale, hue rotate, invert, opacity, saturate, sepia and a drop shadow.
+- **Blending with the backdrop** works for every object, also inside groups and Tabs. A container with its own background, border, shadow, opacity, transform or filter is an isolated layer.
+- All of these can also change in an object state (**While hovered**, **While pressed**, **After a click / tap**, entity states).
+
+## Groups and several objects
+
+- A new group is **Free** (X / Y). Resizing a Free group by its handles or by typed Width / Height scales everything inside; a lock on an object inside only stops moving it against the others.
+- A new object appears in the middle of the card; a pasted object keeps its place on the card.
+- With several objects selected, **Scale together** scales them in proportion.
+- A Group also has **Action (tap / hold)** and **Ripple effect**.
 ## Rotating and resizing on the canvas
 
 - Drag a corner or side handle; **Shift** keeps the proportions, **Ctrl** resizes from the center, **Ctrl + Shift** both.

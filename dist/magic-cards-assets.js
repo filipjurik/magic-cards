@@ -1,4 +1,4 @@
-/* magic-cards-assets (v2026.12.327) – library of images and icons stored on the Home Assistant server
+/* magic-cards-assets (v2026.12.328) – library of images and icons stored on the Home Assistant server
  * It needs the optional integration "Magic Cards Assets Library" (magic_cards_assets), which keeps the files in
  * <config>/www/magic-cards/{images,icons}/ – they are then available as /local/magic-cards/<kind>/<name>.
  * The card editor loads this file only when the library is opened (it does not slow down the dashboard).
@@ -12,7 +12,7 @@
  */
 (() => {
   if (window.MagicCardsAssets) return;
-  const VERSION = '2026.12.327';
+  const VERSION = '2026.12.328';
   const WS = 'magic_cards_assets/', UPLOAD = '/api/magic_cards_assets/upload';
   const MAX_W = 1920;
   const NAME_FIX = /[^\w .()\-]/gu;

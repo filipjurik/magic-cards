@@ -1,4 +1,4 @@
-/* magic-cards-svg (v2026.12.327) – a small vector editor for SVG icons and pictures
+/* magic-cards-svg (v2026.12.328) – a small vector editor for SVG icons and pictures
  * Draw shapes and curves, give them colors and animations, import an SVG from the Assets Library (or a file / pasted code)
  * and save the result back to the library (or download it). The result is a plain SVG without scripts – animations are CSS keyframes in a <style>.
  * Loaded by the card editor only when it is opened.
@@ -8,7 +8,7 @@
  */
 (() => {
   if (window.MagicCardsSvg) return;
-  const VERSION = '2026.12.327';
+  const VERSION = '2026.12.328';
   const NS = 'http://www.w3.org/2000/svg';
   const R2 = (n) => Math.round(n * 100) / 100;
   const esc = (s) => String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');

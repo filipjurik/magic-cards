@@ -1,5 +1,5 @@
 /*!
- * magic-cards  (v2026.12.327) – part of the Magic Cards bundle
+ * magic-cards  (v2026.12.328) – part of the Magic Cards bundle
  * WYSIWYG card designer for Home Assistant – standalone, no dependency on custom:button-card.
  *   custom:magic-cards  – the card; drawn by its own renderer <mcd2-card>
  *   visual editor             – canvas (drag / resize), object tree,
@@ -2321,7 +2321,7 @@ c.stWhen = sts.map((x) => String(x.state == null ? '' : x.state));
       }
       if (o.kind === 'card') {
         cf[o.id] = { card: clone(isObj(o.card) ? o.card : { type: 'markdown', content: '' }) };
-        /* the Card object is a holder for a foreign card; since 2026.12.327 the holder may have a background, border, shadow, rounding and a backdrop filter (glass) */
+        /* the Card object is a holder for a foreign card; since 2026.12.328 the holder may have a background, border, shadow, rounding and a backdrop filter (glass) */
         Object.keys(css).forEach((k) => { if (/^(padding|overflow|color|font|text|letter|line-height)/.test(k)) delete css[k]; });
         if (css['border-radius']) css.overflow = 'hidden'; /* the rounding clips the embedded card */
         /* 'auto' explicitly: inside a Group / Tabs the parent is transparent to the mouse (none) and the embedded card would inherit it (no clicks) */
@@ -6863,7 +6863,7 @@ ha-icon.arr{flex:none;display:flex;--mdc-icon-size:20px;opacity:.75;transition:t
     const loadEditor = () => {
       if (customElements.get('magic-cards-editor')) return Promise.resolve(true);
       if (edP) return edP;
-      edP = fetch(edBase + 'magic-cards-editor.js?v=2026.12.327').then((r) => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.text(); })
+      edP = fetch(edBase + 'magic-cards-editor.js?v=2026.12.328').then((r) => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.text(); })
         .then((src) => { eval(src + '\n//# sourceURL=magic-cards-editor.js'); return !!customElements.get('magic-cards-editor'); }) /* direct eval: the editor sees the whole scope of define() */
         .catch((e) => { edP = null; console.warn('[magic-cards] failed to load the editor (magic-cards-editor.js)', e); return false; });
       return edP;
@@ -7901,7 +7901,7 @@ ha-icon.arr{flex:none;display:flex;--mdc-icon-size:20px;opacity:.75;transition:t
       window.customCards.push({ type: 'magic-cards', name: 'Magic Cards', preview: true,
         description: 'WYSIWYG card designer: objects, positions, colors, states, sliders, graphs, cameras….' });
     }
-    console.info('%c MAGIC-CARDS %c 2026.12.327 ', 'color:#000;background:#42a5f5;font-weight:700', 'color:#42a5f5;background:#222');
+    console.info('%c MAGIC-CARDS %c 2026.12.328 ', 'color:#000;background:#42a5f5;font-weight:700', 'color:#42a5f5;background:#222');
   };
 
   try { define(); } catch (e) { console.error('[magic-cards] startup error:', e); }

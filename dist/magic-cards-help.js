@@ -1,4 +1,4 @@
-/* magic-cards-help (v2026.12.327) – guide for Magic Cards
+/* magic-cards-help (v2026.12.328) – guide for Magic Cards
  * Loaded by the magic-cards editor only when the help is opened (it does not slow the dashboard down).
  * The same content is the source of the web manual (docs/).
  *
@@ -12,7 +12,7 @@
  * the examples stay here so that it can be turned on again.
  */
 (() => {
-  const VERSION = '2026.12.327';
+  const VERSION = '2026.12.328';
 
   /* ───────────── helpers for the examples ───────────── */
   const flexC = { display: 'flex', 'align-items': 'center', 'justify-content': 'center' };
@@ -177,7 +177,9 @@
 <li><b>Move</b>: arrows (1 px), Shift + arrows (10 px), Alt + arrows (0.5 px).</li>
 <li><b>Ctrl+D</b> duplicates, <b>Ctrl+C / Ctrl+V</b> copies and pastes, <b>Delete</b> deletes, <b>Ctrl+Z / Ctrl+Y</b> undo / redo.</li>
 <li><b>In a grid</b> (Card tab → Layout), an object in an <code>auto</code> or <code>1fr</code> row can be given <i>Min. width</i>, <i>Min. height</i> and an <i>Aspect ratio</i> (e.g. <code>1 / 1</code> = square). A minimum height keeps a <code>1fr</code> row (e.g. a slider with height 100%) from shrinking – the card grows instead of squeezing the object.</li>
-<li><b>Group</b> groups objects – they move together and can be arranged in a row or column.</li>
+<li><b>Group</b> groups objects – they move together and can be arranged in a row or column (a new Group is <i>Free</i> X / Y). A new object appears in the middle of the card; a pasted object keeps its place on the card, also when you paste it into or out of a group.</li>
+<li><b>Several objects selected</b>: <b>Scale together</b> in the side panel (slider, -10 % / +10 %; the option <i>Also scale the rounding, shadows, blur, borders and font</i>) scales all of them in proportion, also locked ones, which have no frame on the canvas.</li>
+<li><b>Typed Width / Height</b> resize the object around its center (dragging a handle resizes from the side you drag).</li>
 </ul>
 <p><b>The object list (layers)</b> – the top of the list is drawn on top of the canvas. Each row has:</p>
 <ul>
@@ -221,6 +223,7 @@
 <li>States can be combined with the conditions <b>and / or</b>.</li>
 <li>“Hide” in a state hides the object completely. <b>Show the object only in this state</b> is the opposite: the object is hidden whenever the condition is not met.</li>
 <li>The <b>State preview</b> switch above the canvas shows how the card will look in the given state.</li>
+<li>Object states also have <b>While hovered</b>, <b>While pressed</b> (as long as the pointer is down) and <b>After a click / tap (flash)</b> (about 0.4 s after a tap, with an optional <b>Tap animation</b>: jelly, bounce, pulse, its strength and duration). The first matching state from the top wins, so put these above the entity states. A state can change Glass, Edge light, Filters and Scale too.</li>
 </ul>`),
     T('actions', 'Objects', 'Actions (Tap, Double-tap, Hold)', `
 <ul>
@@ -296,7 +299,10 @@
 <p>The window has two buttons in the left column: <b>Card Library</b> (templates, described above) and <b>Assets Library</b> (shown only when the integration <code>magic_cards_assets</code> is installed): images and SVG files stored in <code>www/magic-cards/images</code> and <code>…/icons</code> on the Home Assistant server (the library shows only two kinds: <i>Images</i> and <i>SVG</i>) – import (several files at once; a file whose name already exists stays in the list with a hint so you can rename it or tick <i>Overwrite</i>), search, rename, export, delete. The same library opens from the <b>Library…</b> button beside every image field (Image object, card background, Camera image URL, helpers) with a <i>Use</i> button. Note: files in <code>www/</code> are reachable without a login by anyone who knows the address.</p>`),
     /* ── object kinds ── */
     T('k-box', 'Object kinds', 'Rectangle', `<p>The basic shape – background (color, gradient, image), corners, border, shadow. Circle = equal width and height + 50 % rounding. Often serves as a base for other objects.</p>
-<p><b>Glass lens</b> (+ Add setting…, also in the Image object): the object becomes a glass lens that shows a <b>magnified, bulged, blurred and colored copy of the picture that lies under it</b> – the lens finds that picture by itself (the topmost picture under its centre, otherwise the background picture of the card). Settings (all sliders): Magnification, Bulge (strongest in the middle, weaker towards the rim), Blur, Brightness, Contrast, Saturation, Hue shift, Tint + strength, Light direction and Shine (the highlights and the rim follow the direction of the light). Make the background of the object transparent, give it a large corner radius (a pill, a circle) and add Background filter (glass) for a real blur of what the lens does not cover. It magnifies pictures only – text and other objects under it stay small. With a tab animation that fades (Slide + fade, Fade, Zoom + fade) the lens is not seen during the transition: use Slide (no fade) or Zoom (no fade).</p>`, ['box', 'circle']),
+<p><b>Glass</b> (+ Add setting… – Rectangle, Circle, Image, Icon and SVG): the object becomes a piece of glass. <b>Blur</b>, <b>Brightness</b>, <b>Contrast</b>, <b>Saturation</b>, <b>Hue shift</b>, <b>Tint</b> + strength, <b>Light direction</b>, <b>Shine</b> and <b>Lens flare</b> work right away and act on everything under the glass. <b>Glass on (magnification and bulge)</b> adds <b>Magnification</b> and <b>Bulge</b> (a negative value makes a dent); <b>Magnify everything under the glass</b> also magnifies objects and text (Chrome and other Chromium browsers only – without it only pictures are magnified). Give the object a transparent background and a large corner radius for a pill or a circle. An <b>Icon</b> with a transparent background gets the glass in the shape of its symbol, an <b>SVG</b> in the shape of its outline (tick <i>Show only the glass</i> to hide the drawn SVG – its shadow stays). The glass can also change in an object state. With a tab animation that fades (Slide + fade, Fade, Zoom + fade) it is not seen during the transition: use Slide (no fade) or Zoom (no fade).</p>
+<p><b>Edge light</b> (+ Add setting… – Rectangle, Circle, Icon, Image, SVG): one or more rings inside the object – distance from the edge, thickness, color, opacity, blur and an arc (<i>From</i> / <i>To</i> angle with soft ends). Several rings stack like shadows. Also available in an object state.</p>
+<p><b>Filters (CSS filter)</b> (+ Add setting… – Rectangle, Circle, Text, Icon, SVG, Group, also in states): sliders for blur, brightness, contrast, grayscale, hue rotate, invert, opacity, saturate, sepia and a drop shadow. Note: an object with a filter is its own layer, so Glass or Blending of objects inside it no longer see what is below it.</p>
+<p><b>Blending with the backdrop</b> (blend mode in the shape settings) works for every object, also inside a Group, a Rectangle or Circle holding objects, and inside Tabs, and then blends with everything below the group. A container with its own background, border, shadow, opacity, transform or filter is an isolated layer: its objects blend only with the container.</p>`, ['box', 'circle']),
     T('k-text', 'Object kinds', 'Text', `<p>Plain text, HTML or a <code>[[[ … ]]]</code> template. Set the alignment in the Layout (flex) block, the font in the Text block. Long text: <code>white-space: nowrap</code> + <code>text-overflow: ellipsis</code> shortens it with “…”.</p>`, ['text']),
     T('k-icon', 'Object kinds', 'Icon', `<p>An <code>mdi:…</code> icon (or a template). Size: <code>--mdc-icon-size</code>, color: <code>color</code>. With the Tap action it works as a button.</p>`, ['icon']),
     T('k-image', 'Object kinds', 'Image', `<p>An image from a URL, <code>/local/…</code> or a template (e.g. <code>entity.attributes.entity_picture</code> for album art). <i>Fill</i> cover / contain decides the cropping. <b>Aspect ratio</b> (in <i>Size and position</i>) keeps the proportions: set the width or the height and the other follows (e.g. 16 / 9).</p>
@@ -326,7 +332,9 @@
 <ul><li><b>Layout</b>: <i>Row</i>, <i>Column</i> (objects line up with a gap), <i>Free</i> (X / Y positions), <i>Tabs</i> (see Tabs) or <i>Grid</i>. With <b>Grid</b> the <b>Grid designer</b> appears below the choice – the same designer as for the whole card (areas by object ID, columns, rows, gaps). Objects added to a Grid group are placed absolutely (X / Y) until you put them into an area. The grid lines are drawn on the canvas also inside a Grid group.</li>
 <li><b>Import from library…</b> fills the group with a card from the library. The group takes over the card’s layout (grid or X / Y), its size and background. If the group is not empty you are warned that its content will be replaced.</li>
 <li><b>Overflow</b> (what happens with content that sticks out of the group) and <b>Corner radius</b> of the group; <b>Fit the group to its objects</b> also measures objects sized in %, auto or other non-pixel units.</li>
-<li><b>Select everything in the group</b>: the icon next to a group in the object list (or a double-click on its row) selects the group and all objects in it – handy for moving, locking or copying everything at once.</li></ul>`, ['group']),
+<li><b>Select everything in the group</b>: the icon next to a group in the object list (or a double-click on its row) selects the group and all objects in it – handy for moving, locking or copying everything at once.</li>
+<li><b>Resizing a Free group</b> (dragging a handle or typing Width / Height) scales everything inside it, locked objects too. A <b>lock</b> on an object inside a group only stops moving it against the others – an unlocked group still moves with everything in it. Scale and rotation of a group pivot on its content.</li>
+<li>A Group also has the <b>Action (tap / hold)</b> and <b>Ripple effect</b> settings.</li></ul>`, ['group']),
     T('k-tabs', 'Object kinds', 'Tabs', `<p>A Group with the layout <b>Tabs</b> (<b>+ Object</b> → <b>Tabs</b>). Every object inside it is one <b>page</b>; only one page is shown at a time.</p>
 <ul><li>An object you add into a Tabs object is wrapped into its own free Group that fills the whole tab, so you can use X / Y positions, or switch that group to Grid. Select a page to set its <b>Tab name</b>, <b>Tab icon</b>, <b>Value</b> and <b>Hide the button</b> (the tab still works, only its button is not shown).</li>
 <li><b>Import from library…</b> (in the list of tabs): imports a card as a <b>new tab</b>, or into an <b>existing tab</b>. The card is always wrapped into its own group (grid or X / Y, as it was created) placed at X 0 / Y 0 with the size it has in the library. A new tab gets a group that fills the tab and the card group inside it. The imported card starts collapsed in the object list.</li>

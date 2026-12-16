@@ -10,7 +10,7 @@ The card editor has these parts:
 
 - **Card** – settings of the whole card (entity, size, background, corners, shadow, border, overflow, states, actions, lock, keypad).
 - **Design** – the canvas with the objects. Add objects with the **+ Object** button (a menu of all object kinds), move them by dragging and resize them with the handles.
-- **SVG editor** and **Assets Library** – in the left column (see [Shapes and the SVG editor](shapes-and-svg.md) and [Assets Library](assets-library.md)).
+- **SVG editor** and **Assets Library** – in the left column (see [SVG object and the SVG editor](shapes-and-svg.md) and [Assets Library](assets-library.md)).
 - **Full screen** – two steps: *Half full screen* and *Full screen*; Esc goes one step back.
 - **Library** – export and import templates, My templates (see [Template library](library.md)).
 - **Help** – the built-in help.

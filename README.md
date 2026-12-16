@@ -35,9 +35,9 @@ The template library – your own cards and objects, ready to use again:
 ## Features
 
 - **Visual editor** – drag, resize, group and align objects on a canvas; undo / redo; multi-select; copy / paste; a layer list with drag-and-drop ordering, collapsible groups and hide / lock switches.
-- **Many object kinds** – rectangle, text, icon, image, embedded card, buttons, slider, select, group, tabs, shape, ticker, song lyrics, media browser, graph, gauge, camera, vacuum map, switch, keypad, view switcher, check resolution.
+- **Many object kinds** – rectangle, text, icon, image, embedded card, buttons, slider, select, group, tabs, SVG, ticker, song lyrics, media browser, graph, gauge, camera, vacuum map, switch, keypad, view switcher, check resolution.
 - **Tabs** – pages with a tab strip, animations, return-to-tab timer and a PIN lock per tab.
-- **Shapes and SVG editor** – draw your own outlines (traced over the card), icons with animations, boolean operations, a shape library.
+- **SVG object and editor** – show any SVG with its own colors or as one color / gradient, draw your own outlines (traced over the card), import from a file, boolean operations, offset, an SVG library.
 - **Camera** – snapshot or live stream, go2rtc frames, digital zoom, show a camera live in another Camera object.
 - **Vacuum map** – the robot position and path over your own floor plan, aligned with control points.
 - **States** – change the look of an object (or the whole card) according to an entity state, without writing templates.
@@ -49,7 +49,7 @@ The template library – your own cards and objects, ready to use again:
 - **Popups** – any card can be a popup (a window or a drawer) opened from another card, an automation or a service call.
 - **Card lock** – lock a card with a PIN after a period of inactivity, with your own lock screen and keypad.
 - **Template library** – export objects or whole cards as `.json`, import them elsewhere, keep your own templates in **My templates**.
-- **Assets Library** (optional integration) – images, SVG icons and shapes stored on the Home Assistant server.
+- **Assets Library** (optional integration) – images and SVG files stored on the Home Assistant server.
 
 ## Installation
 
@@ -88,9 +88,9 @@ A longer walk-through is in [Getting started](docs/getting-started.md).
 | [Getting started](docs/getting-started.md) | The editor, your first card, card settings |
 | [Objects](docs/objects.md) | Every object kind and the shared settings |
 | [Tabs](docs/tabs.md) | Pages, the tab strip, animations, tab lock |
-| [Shapes and the SVG editor](docs/shapes-and-svg.md) | Shape object, Shape editor, SVG editor, shape library |
+| [SVG object and the SVG editor](docs/shapes-and-svg.md) | The SVG object, own colors or one color, the SVG editor |
 | [Camera and vacuum map](docs/camera-and-vacuum.md) | Camera sources, zoom, live target; the vacuum map and its alignment |
-| [Assets Library](docs/assets-library.md) | Images, icons and shapes on the server (optional integration) |
+| [Assets Library](docs/assets-library.md) | Images and SVG files on the server (optional integration) |
 | [States and themes](docs/states-and-themes.md) | Card / object states, light and dark theme |
 | [Templates and the Template helper](docs/templates.md) | `[[[ ]]]` templates and the click-to-build helper |
 | [Actions](docs/actions.md) | Tap / double-tap / hold actions and the service helper |
@@ -116,7 +116,7 @@ The popup feature of the card works on its own. If you want to open popups from 
 | `dist/magic-cards-help.js` | In-editor help |
 | `dist/magic-cards-library.js` | Template library (export / import / My templates) |
 | `dist/magic-cards-assets.js` | Assets Library window (images, icons, shapes) |
-| `dist/magic-cards-svg.js` | SVG editor and Shape editor |
+| `dist/magic-cards-svg.js` | SVG editor (also for the SVG object) |
 
 You only register `magic-cards.js`; it loads the others from the same folder when they are needed.
 

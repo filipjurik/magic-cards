@@ -16,7 +16,7 @@
  */
 (() => {
   if (window.MagicCardsLibrary) return;
-  const VERSION = '2026.12.327', FORMAT = 1;
+  const VERSION = '2026.12.328', FORMAT = 1;
   /* community (the catalog on GitHub, sharing) is turned off; turn on = true */
   const COMMUNITY_ENABLED = false;
   /* the Examples tab is turned off; turn on = true */

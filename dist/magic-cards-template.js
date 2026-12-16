@@ -16,7 +16,7 @@
  */
 (() => {
   'use strict';
-  const VERSION = '2026.12.327';
+  const VERSION = '2026.12.328';
   if (window.McdTemplateHelper && window.McdTemplateHelper.version === VERSION) return;
 
   /* ───────────────────────── model ───────────────────────── */
