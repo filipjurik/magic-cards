@@ -16,7 +16,7 @@
  */
 (() => {
   'use strict';
-  const VERSION = '2026.12.193';
+  const VERSION = '2026.12.327';
   if (window.McdTemplateHelper && window.McdTemplateHelper.version === VERSION) return;
 
   /* ───────────────────────── model ───────────────────────── */
@@ -235,6 +235,7 @@
     const E = eid ? `states[${J(eid)}]` : 'entity';
     /* slider: the live value of a slider object of the card (slider.<object id>.value, or slider.value = the slider moved last); optionally followed by a value used until the slider has been moved */
     const sl = src.kind === 'slider', tbk = src.kind === 'tab', mlt = src.kind === 'multi';
+    const keep = !!spec.keep && !sl && !tbk && !mlt; /* remember the last valid value and show it while the entity is unavailable / unknown */
     /* several entities: every row whose entity (state / attribute) matches adds its text; the texts are joined by the separator (the literal states["…"] lets the card redraw when any of the entities changes) */
     const mltEx = () => {
       const R = (src.rows || []).filter((r) => r && String(r.entity || '').trim());
@@ -253,10 +254,13 @@
       : src.kind === 'attribute' ? `${E}?.attributes?.[${J(src.attr || '')}]` : `${E}?.state`;
     const steps = (spec.steps || []).slice(0, upto == null ? undefined : upto).filter((s) => STEPS[s.type]);
     /* the simplest case: just the value → return entity?.state; */
-    if (!bool && !fb && !fbA && !steps.length) return `return ${ex};`;
+    if (!bool && !fb && !fbA && !steps.length && !keep) return `return ${ex};`;
     const L = [`let v = ${ex};`];
     if (steps.some((x) => x.type === 'attrtext' || x.type === 'statetext' || x.type === 'imgrule')) L.push(`const __ent = ${E};`);
     const bad = src.kind === 'attribute' || sl || tbk || mlt ? "v === undefined || v === null || v === ''" : "v === undefined || v === null || v === '' || v === 'unavailable' || v === 'unknown'";
+    if (keep) L.push(`{ const __e = ${E}; const __k = 'mcd-last:' + (__e ? __e.entity_id : '')${src.kind === 'attribute' ? ` + '|' + ${J(src.attr || '')}` : ''}; if (${bad}) { try { const __s = localStorage.getItem(__k); if (__s !== null) v = __s; } catch (e) { /* */ } } else { try { localStorage.setItem(__k, String(v)); } catch (e) { /* */ } } }`);
+    /* nothing remembered yet and the entity is unavailable: show the "show:" text, or nothing at all (not the word "unavailable") */
+    if (keep && src.kind !== 'attribute') L.push(`if (${bad}) return ${fb || none};`);
     if (fbA) {
       /* a separate text for a missing attribute; the text for an unavailable entity takes precedence */
       if (fb) L.push(`if (!${E} || ${E}.state === 'unavailable' || ${E}.state === 'unknown') return ${fb};`);
@@ -801,6 +805,8 @@ textarea{width:100%;min-height:210px;font:12px/1.45 ui-monospace,Consolas,monosp
 
       this._fbA = src.kind === 'attribute' ? h('div', { class: 'row' }, h('span', { class: 'w' }, 'If the entity does not report the attribute right now (e.g. in the idle state), show:'), fbAIn, this._libBtn((u) => { fbAIn.value = u; sp.fallbackAttr = u; this._changed(false); })) : null;
       this._fbE = h('div', { class: 'row' }, h('span', { class: 'w' }, src.kind === 'slider' ? 'If there is no value yet (the slider has not been moved and nothing is set above), show:' : 'If the entity does not exist, is unavailable or unknown, show:'), fbIn, this._libBtn((u) => { fbIn.value = u; sp.fallback = u; this._changed(false); }));
+      /* remember the last value: while the entity is unavailable (e.g. a select of a vacuum while it cleans) the last valid value is shown (kept in this browser) */
+      this._keepE = h('label', { class: 'row', style: 'cursor:pointer;gap:6px;align-items:center' }, h('input', { type: 'checkbox', checked: !!sp.keep, onchange: (e) => { if (e.target.checked) sp.keep = true; else delete sp.keep; this._changed(true); } }), h('span', { class: 'w' }, 'Remember the last value - while the entity is unavailable or unknown, show the last valid one (the text above is used only when there is none yet)'));
       this._out = h('div', { class: 'out' }, h('small', null, 'Result now'), h('div', { class: 'v' }));
       this._code = h('textarea', { readonly: true, spellcheck: 'false' });
       const copyBtn = h('button', { class: 'pri', onclick: async () => { try { await navigator.clipboard.writeText(this._code.value); } catch (e) { this._code.select(); document.execCommand('copy'); } copyBtn.textContent = 'Copied ✓'; setTimeout(() => { copyBtn.textContent = 'Copy the template'; }, 1500); } }, 'Copy the template');
@@ -814,6 +820,7 @@ textarea{width:100%;min-height:210px;font:12px/1.45 ui-monospace,Consolas,monosp
         h('div', { class: 'add' }, addSel),
         bool ? null : this._fbA,
         bool ? testRow : (isMl ? null : this._fbE),
+        bool || isMl || src.kind === 'slider' || src.kind === 'tab' ? null : this._keepE,
         bool || src.kind !== 'attribute' ? null : (this._fbN = h('div', { class: 'hint', style: 'margin:-4px 0 6px' }, 'Only the text that currently applies according to what the entity reports is shown. The other text stays saved and is used when that situation occurs.')),
         this._out,
         h('div', { class: 'hint', style: 'margin-bottom:2px' }, 'Finished template (paste it into a field in the card):'),

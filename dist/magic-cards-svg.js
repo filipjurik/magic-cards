@@ -1,4 +1,4 @@
-/* magic-cards-svg (v2026.12.193) – a small vector editor for SVG icons and pictures
+/* magic-cards-svg (v2026.12.327) – a small vector editor for SVG icons and pictures
  * Draw shapes and curves, give them colors and animations, import an SVG from the Assets Library (or a file / pasted code)
  * and save the result back to the library (or download it). The result is a plain SVG without scripts – animations are CSS keyframes in a <style>.
  * Loaded by the card editor only when it is opened.
@@ -8,7 +8,7 @@
  */
 (() => {
   if (window.MagicCardsSvg) return;
-  const VERSION = '2026.12.193';
+  const VERSION = '2026.12.327';
   const NS = 'http://www.w3.org/2000/svg';
   const R2 = (n) => Math.round(n * 100) / 100;
   const esc = (s) => String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
@@ -419,21 +419,53 @@
 
   /* ───── the window ───── */
   /* ───── boolean operations on two shapes (union / subtract / intersect) – the outlines are turned into polylines, cut at their crossings and the pieces are kept or dropped ───── */
-  const flatSubs = (subs) => {
+  /* SVG elliptical arc (endpoint form, node b.a = { rx, ry, rot, la, sw } from node a to node b) → center form (SVG spec F.6.5); null when it is a straight line */
+  const arcGeom = (a, b) => {
+    const A = b.a; let rx = Math.abs(A.rx), ry = Math.abs(A.ry); if (!(rx > 1e-9) || !(ry > 1e-9) || (Math.abs(a.x - b.x) < 1e-9 && Math.abs(a.y - b.y) < 1e-9)) return null;
+    const phi = (+A.rot || 0) * Math.PI / 180, cp = Math.cos(phi), sp = Math.sin(phi), la = +A.la ? 1 : 0, sw = +A.sw ? 1 : 0;
+    const dx = (a.x - b.x) / 2, dy = (a.y - b.y) / 2, x1 = cp * dx + sp * dy, y1 = -sp * dx + cp * dy, lam = x1 * x1 / (rx * rx) + y1 * y1 / (ry * ry);
+    if (lam > 1) { const s = Math.sqrt(lam); rx *= s; ry *= s; }
+    const num = rx * rx * ry * ry - rx * rx * y1 * y1 - ry * ry * x1 * x1, den = rx * rx * y1 * y1 + ry * ry * x1 * x1, co = (la === sw ? -1 : 1) * Math.sqrt(Math.max(0, num / (den || 1))), cx1 = co * rx * y1 / ry, cy1 = -co * ry * x1 / rx;
+    const cx = cp * cx1 - sp * cy1 + (a.x + b.x) / 2, cy = sp * cx1 + cp * cy1 + (a.y + b.y) / 2, ux = (x1 - cx1) / rx, uy = (y1 - cy1) / ry, vx = (-x1 - cx1) / rx, vy = (-y1 - cy1) / ry;
+    const ang = (ax, ay, bx, by) => { const s = ax * by - ay * bx >= 0 ? 1 : -1; return s * Math.acos(Math.max(-1, Math.min(1, (ax * bx + ay * by) / ((Math.hypot(ax, ay) * Math.hypot(bx, by)) || 1)))); };
+    const th1 = ang(1, 0, ux, uy); let dth = ang(ux, uy, vx, vy); if (!sw && dth > 0) dth -= 2 * Math.PI; if (sw && dth < 0) dth += 2 * Math.PI;
+    return { cx, cy, rx, ry, phi, th1, dth };
+  };
+  /* the points of an arc after its start up to and including its end */
+  const arcPts = (a, b, fine) => { const g = arcGeom(a, b); if (!g) return [[b.x, b.y]]; const n = Math.max(8, Math.ceil(Math.abs(g.dth) / (Math.PI / (fine ? 180 : 72)))), out = []; for (let i = 1; i <= n; i++) { const t = g.th1 + g.dth * i / n; out.push(i === n ? [b.x, b.y] : [g.cx + g.rx * Math.cos(t) * Math.cos(g.phi) - g.ry * Math.sin(t) * Math.sin(g.phi), g.cy + g.rx * Math.cos(t) * Math.sin(g.phi) + g.ry * Math.sin(t) * Math.cos(g.phi)]); } return out; };
+  /* every arc of the sub-paths becomes cubic Béziers of at most 90° each (error < 0.03 % of the radius) – the editor, boolean operations, Simplify and Offset then work on it as on any curve */
+  const arcsToBez = (subs) => (subs || []).forEach((sb) => {
+    const out = [];
+    sb.nodes.forEach((n, idx) => {
+      if (!n.a) { out.push(n); return; }
+      const prev = out[out.length - 1], g = idx > 0 && prev ? arcGeom(prev, n) : null; n.a = null; if (!g) { out.push(n); return; }
+      const m = Math.max(1, Math.ceil(Math.abs(g.dth) / (Math.PI / 2) - 1e-9)), th = g.dth / m, cp = Math.cos(g.phi), sp = Math.sin(g.phi);
+      const P = (t) => [g.cx + g.rx * Math.cos(t) * cp - g.ry * Math.sin(t) * sp, g.cy + g.rx * Math.cos(t) * sp + g.ry * Math.sin(t) * cp], D = (t) => [-g.rx * Math.sin(t) * cp - g.ry * Math.cos(t) * sp, -g.rx * Math.sin(t) * sp + g.ry * Math.cos(t) * cp];
+      for (let q = 0; q < m; q++) {
+        const t0 = g.th1 + th * q, t1 = t0 + th, k = 4 / 3 * Math.tan(th / 4), P0 = q === 0 ? [prev.x, prev.y] : P(t0), P3 = q === m - 1 ? [n.x, n.y] : P(t1), d0 = D(t0), d1 = D(t1);
+        out[out.length - 1].o = [P0[0] + k * d0[0], P0[1] + k * d0[1]];
+        const tg = q === m - 1 ? n : { x: P3[0], y: P3[1], i: null, o: null, a: null, sm: true }; tg.i = [P3[0] - k * d1[0], P3[1] - k * d1[1]]; out.push(tg);
+      }
+    });
+    sb.nodes = out;
+  });
+  const flatSubs = (subs, fine) => { /* fine: ~1° steps (Offset) – the polyline then lies within ~0.004 px of a curve of radius 100 */
     const out = [];
     (subs || []).forEach((sub) => {
       const N = sub.nodes || []; if (N.length < 2) return; const pts = [[N[0].x, N[0].y]], cnt = sub.closed ? N.length : N.length - 1;
       for (let k = 0; k < cnt; k++) {
         const a = N[k], b = N[(k + 1) % N.length];
+        if (b.a) { const ap = arcPts(a, b, fine); ap.forEach((q, qi) => { if (sub.closed && k === cnt - 1 && qi === ap.length - 1) return; pts.push(q); }); continue; }
         if (!a.o && !b.i) { if (k < cnt - 1 || !sub.closed) pts.push([b.x, b.y]); continue; }
-        const d = Math.hypot(b.x - a.x, b.y - a.y) + Math.hypot((a.o || [a.x, a.y])[0] - a.x, (a.o || [a.x, a.y])[1] - a.y) + Math.hypot((b.i || [b.x, b.y])[0] - b.x, (b.i || [b.x, b.y])[1] - b.y), steps = Math.max(8, Math.min(48, Math.round(d / 4)));
+        const d = Math.hypot(b.x - a.x, b.y - a.y) + Math.hypot((a.o || [a.x, a.y])[0] - a.x, (a.o || [a.x, a.y])[1] - a.y) + Math.hypot((b.i || [b.x, b.y])[0] - b.x, (b.i || [b.x, b.y])[1] - b.y), steps = fine ? Math.max(24, Math.min(240, Math.round(d / 1.2))) : Math.max(8, Math.min(48, Math.round(d / 4)));
         for (let st = 1; st <= steps; st++) { if (st === steps && k === cnt - 1 && sub.closed) break; pts.push(segPoint(a, b, st / steps).pt); }
       }
       if (pts.length >= 3) out.push(pts);
     });
     return out;
   };
-  const inRegion = (pt, cs) => { let ins = false; cs.forEach((c) => { for (let i = 0, j = c.length - 1; i < c.length; j = i++) { const a = c[i], b = c[j]; if ((a[1] > pt[1]) !== (b[1] > pt[1]) && pt[0] < (b[0] - a[0]) * (pt[1] - a[1]) / (b[1] - a[1]) + a[0]) ins = !ins; } }); return ins; };
+  const inRegion = (pt, cs) => inRegionEO(pt, cs);
+  const inRegionEO = (pt, cs) => { let ins = false; cs.forEach((c) => { for (let i = 0, j = c.length - 1; i < c.length; j = i++) { const a = c[i], b = c[j]; if ((a[1] > pt[1]) !== (b[1] > pt[1]) && pt[0] < (b[0] - a[0]) * (pt[1] - a[1]) / (b[1] - a[1]) + a[0]) ins = !ins; } }); return ins; };
   const splitEdges = (cs, others) => {
     const segs = [];
     cs.forEach((c) => {
@@ -466,6 +498,194 @@
     }
     /* remove points lying on a straight line */
     return out.map((c) => c.filter((pt, i) => { const a = c[(i + c.length - 1) % c.length], b = c[(i + 1) % c.length], cr = (pt[0] - a[0]) * (b[1] - pt[1]) - (pt[1] - a[1]) * (b[0] - pt[0]); return Math.abs(cr) > 1e-3 * (Math.hypot(b[0] - a[0], b[1] - a[1]) || 1); })).filter((c) => c.length >= 3);
+  };
+  /* ───── Simplify: a polyline (e.g. the result of Subtract / Union / Offset) is fitted with a few smooth cubic curves again (Schneider's algorithm); sharp corners stay sharp, straight runs stay straight ───── */
+  const vS = (a, b) => [a[0] - b[0], a[1] - b[1]], vA = (a, b) => [a[0] + b[0], a[1] + b[1]], vM = (a, k) => [a[0] * k, a[1] * k], vD = (a, b) => a[0] * b[0] + a[1] * b[1];
+  const vL = (a) => Math.hypot(a[0], a[1]), vN = (a) => { const l = vL(a) || 1; return [a[0] / l, a[1] / l]; }, vDist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+  const bzP = (c, t) => { const m = 1 - t, a = m * m * m, b = 3 * m * m * t, d = 3 * m * t * t, e = t * t * t; return [a * c[0][0] + b * c[1][0] + d * c[2][0] + e * c[3][0], a * c[0][1] + b * c[1][1] + d * c[2][1] + e * c[3][1]]; };
+  const bzD1 = (c, t) => { const m = 1 - t; return vA(vA(vM(vS(c[1], c[0]), 3 * m * m), vM(vS(c[2], c[1]), 6 * m * t)), vM(vS(c[3], c[2]), 3 * t * t)); };
+  const bzD2 = (c, t) => vA(vM(vA(vS(c[2], vM(c[1], 2)), c[0]), 6 * (1 - t)), vM(vA(vS(c[3], vM(c[2], 2)), c[1]), 6 * t));
+  const chordU = (P) => { const u = [0]; for (let i = 1; i < P.length; i++) u.push(u[i - 1] + vDist(P[i], P[i - 1])); const L = u[u.length - 1] || 1; return u.map((x) => x / L); };
+  const genBz = (P, u, t1, t2) => {
+    const f = P[0], l = P[P.length - 1]; let c00 = 0, c01 = 0, c11 = 0, x0 = 0, x1 = 0;
+    for (let i = 0; i < P.length; i++) { const t = u[i], m = 1 - t, A1 = vM(t1, 3 * t * m * m), A2 = vM(t2, 3 * t * t * m); c00 += vD(A1, A1); c01 += vD(A1, A2); c11 += vD(A2, A2); const tmp = vS(P[i], bzP([f, f, l, l], t)); x0 += vD(A1, tmp); x1 += vD(A2, tmp); }
+    const det = c00 * c11 - c01 * c01, seg = vDist(f, l); let a1 = det ? (x0 * c11 - x1 * c01) / det : 0, a2 = det ? (c00 * x1 - c01 * x0) / det : 0;
+    if (a1 < 1e-6 * seg || a2 < 1e-6 * seg) { a1 = a2 = seg / 3; }
+    return [f, vA(f, vM(t1, a1)), vA(l, vM(t2, a2)), l];
+  };
+  const maxErr = (P, c, u) => { let m = 0, k = Math.floor(P.length / 2); for (let i = 1; i < P.length - 1; i++) { const d = vDist(bzP(c, u[i]), P[i]); if (d > m) { m = d; k = i; } } return [m, k]; };
+  const fitCubic = (P, t1, t2, err, out, depth) => {
+    if (P.length === 2 || depth > 24) { const d = vDist(P[0], P[P.length - 1]) / 3; out.push([P[0], vA(P[0], vM(t1, d)), vA(P[P.length - 1], vM(t2, d)), P[P.length - 1]]); return; }
+    let u = chordU(P), c = genBz(P, u, t1, t2), [e, k] = maxErr(P, c, u);
+    if (e < err) { out.push(c); return; }
+    if (e < err * 4) for (let it = 0; it < 6; it++) {
+      u = u.map((t, i) => { const d = vS(bzP(c, t), P[i]), d1 = bzD1(c, t), d2 = bzD2(c, t), den = vD(d1, d1) + vD(d, d2); return den ? Math.max(0, Math.min(1, t - vD(d, d1) / den)) : t; });
+      c = genBz(P, u, t1, t2); [e, k] = maxErr(P, c, u); if (e < err) { out.push(c); return; }
+    }
+    k = Math.max(1, Math.min(P.length - 2, k)); const tc = vN(vS(P[k - 1], P[k + 1]));
+    fitCubic(P.slice(0, k + 1), t1, tc, err, out, (depth || 0) + 1); fitCubic(P.slice(k), vM(tc, -1), t2, err, out, (depth || 0) + 1);
+  };
+  /* points spaced evenly along a run (its two ends kept exactly) */
+  const resample = (P, step) => { const out = [P[0]]; let acc = 0; for (let i = 1; i < P.length; i++) { const a = P[i - 1], b = P[i], L = vDist(a, b); let s = step - acc; while (s < L) { out.push(vA(a, vM(vS(b, a), s / L))); s += step; } acc = (acc + L) % step; } const z = P[P.length - 1]; if (vDist(out[out.length - 1], z) > step * 0.3) out.push(z); else out[out.length - 1] = z; return out; };
+  /* corner indices of a polyline: the direction changes by more than ~40° within a short distance */
+  const cornersOf = (P, closed, win, forced) => {
+    const n = P.length, ang = new Array(n).fill(0), at = (i) => P[(i + n) % n];
+    for (let i = 0; i < n; i++) {
+      if (!closed && (i === 0 || i === n - 1)) continue;
+      let j = i, back = 0; while (back < win && (closed || j > 0) && j > i - n + 1) { back += vDist(at(j), at(j - 1)); j--; }
+      let k = i, fwd = 0; while (fwd < win && (closed || k < n - 1) && k < i + n - 1) { fwd += vDist(at(k), at(k + 1)); k++; }
+      const d1 = vS(P[i], at(j)), d2 = vS(at(k), P[i]); if (!vL(d1) || !vL(d2)) continue;
+      ang[i] = Math.acos(Math.max(-1, Math.min(1, vD(vN(d1), vN(d2)))));
+    }
+    const cs = new Set(forced || []);
+    for (let i = 0; i < n; i++) { if (ang[i] < 0.4) continue; /* ~23°: a kink of a drawn polygon stays sharp, a sampled curve does not reach it */ const p = ang[(i - 1 + n) % n], q = ang[(i + 1) % n]; if (ang[i] >= p && ang[i] >= q) cs.add(i); }
+    return [...cs].sort((a, b) => a - b);
+  };
+  /* one polyline → nodes of a path (closed or open) */
+  const fitPoly = (P0, closed, tol, forced) => {
+    let P = P0.filter((p, i) => i === 0 || vDist(p, P0[i - 1]) > 1e-6); if (closed && P.length > 2 && vDist(P[0], P[P.length - 1]) < 1e-6) P.pop();
+    if (P.length < 2) return null;
+    let cs = cornersOf(P, closed, Math.max(2, tol * 4), forced); const round = closed && !cs.length; /* no corner at all (e.g. a circle): the start point is smooth too */
+    if (closed) { if (!cs.length) cs = [0]; P = P.slice(cs[0]).concat(P.slice(0, cs[0])); const o = cs[0]; cs = cs.map((c) => (c - o + P.length) % P.length).sort((a, b) => a - b); P.push(P[0]); }
+    else { if (!cs.includes(0)) cs.unshift(0); if (!cs.includes(P.length - 1)) cs.push(P.length - 1); }
+    if (closed) cs.push(P.length - 1);
+    const curves = [], sharp = [];
+    for (let r = 0; r < cs.length - 1; r++) {
+      const run = P.slice(cs[r], cs[r + 1] + 1); if (run.length < 2) continue;
+      const a = run[0], b = run[run.length - 1], ch = vDist(a, b);
+      const straight = ch > 1e-6 && run.every((p) => Math.abs((b[0] - a[0]) * (a[1] - p[1]) - (a[0] - p[0]) * (b[1] - a[1])) / ch <= tol);
+      if (straight) { curves.push([a, null, null, b]); sharp.push(true); continue; }
+      const R = resample(run, Math.max(0.5, tol)), list = [];
+      if (round) { const tS = vN(vS(R[1], R[R.length - 2])); fitCubic(R, tS, vM(tS, -1), tol, list, 0); } /* one tangent through the start point – no kink there */
+      else fitCubic(R, vN(vS(R[1], R[0])), vN(vS(R[R.length - 2], R[R.length - 1])), tol, list, 0);
+      list.forEach((c, i) => { curves.push(c); sharp.push(i === 0); });
+    }
+    if (!curves.length) return null;
+    const r2 = (p) => (p ? [R2(p[0]), R2(p[1])] : null), nodes = [{ x: R2(curves[0][0][0]), y: R2(curves[0][0][1]), i: null, o: r2(curves[0][1]), a: null, sm: false }];
+    curves.forEach((c, i) => {
+      const nx = curves[i + 1];
+      if (closed && i === curves.length - 1) { nodes[0].i = r2(c[2]); nodes[0].sm = round || !sharp[0]; return; }
+      nodes.push({ x: R2(c[3][0]), y: R2(c[3][1]), i: r2(c[2]), o: nx ? r2(nx[1]) : null, a: null, sm: !!nx && !sharp[i + 1] });
+    });
+    return { closed, nodes };
+  };
+  /* a path → polylines with the original sharp nodes marked, so Simplify keeps them */
+  const flatSub = (sub) => {
+    const N = sub.nodes || []; if (N.length < 2) return null; const pts = [[N[0].x, N[0].y]], forced = [], cnt = sub.closed ? N.length : N.length - 1;
+    /* a node is kept as a corner only when it joins curves (has a handle) and is not smooth; plain polyline points are judged by their angle (cornersOf) */
+    const isCorner = (n) => !n.sm && !!(n.i || n.o);
+    if (isCorner(N[0])) forced.push(0);
+    for (let k = 0; k < cnt; k++) {
+      const a = N[k], b = N[(k + 1) % N.length], last = sub.closed && k === cnt - 1;
+      if (b.a) { const ap = arcPts(a, b); ap.forEach((q, qi) => { if (last && qi === ap.length - 1) return; pts.push(q); }); }
+      else if (!a.o && !b.i) { if (!last) pts.push([b.x, b.y]); }
+      else { const steps = Math.max(10, Math.min(80, Math.round((vDist([a.x, a.y], [b.x, b.y]) + 1) / 2))); for (let st = 1; st <= steps; st++) { if (last && st === steps) break; pts.push(segPoint(a, b, st / steps).pt); } }
+      if (!last && isCorner(b) && (k + 1) < N.length) forced.push(pts.length - 1);
+    }
+    return { pts, closed: !!sub.closed, forced };
+  };
+  const simplifySubs = (subs, tol) => (subs || []).map((sb) => { if ((sb.nodes || []).some((n) => n.a)) return sb; const f = flatSub(sb); if (!f) return sb; return fitPoly(f.pts, f.closed, tol, f.forced) || sb; });
+  /* ───── Offset: every closed outline grows (d > 0) or shrinks (d < 0) by |d| everywhere; the raw offset is cut at its own crossings and only pieces lying |d| away from the original stay ───── */
+  const segDist = (p, a, b) => { const ab = vS(b, a), L2 = vD(ab, ab); let t = L2 ? vD(vS(p, a), ab) / L2 : 0; t = Math.max(0, Math.min(1, t)); return vDist(p, vA(a, vM(ab, t))); };
+  const chainSegs = (keep) => {
+    const key = (pt) => Math.round(pt[0] * 50) + ',' + Math.round(pt[1] * 50), by = {};
+    keep.forEach((g, i) => { [0, 1].forEach((e) => { const k = key(g[e]); (by[k] = by[k] || []).push(i); }); });
+    const used = new Array(keep.length).fill(false), out = [];
+    for (let i = 0; i < keep.length; i++) {
+      if (used[i]) continue; used[i] = true; const c = [keep[i][0], keep[i][1]], k0 = key(keep[i][0]); let end = keep[i][1];
+      for (let n = 0; n < keep.length + 2; n++) { const ke = key(end); if (ke === k0) break; const j = (by[ke] || []).find((x) => !used[x]); if (j === undefined) break; used[j] = true; const g = keep[j]; end = key(g[0]) === ke ? g[1] : g[0]; c.push(end); }
+      if (c.length > 3) { c.pop(); out.push(c); }
+    }
+    return out;
+  };
+  /* inside by the non-zero rule (like the fill of the Shape): overlapping outlines – e.g. two merged copies of the same layer – count as one filled area, they do not cancel out */
+  const inNZ = (pt, cs) => { let wn = 0; cs.forEach((c) => { for (let i = 0; i < c.length; i++) { const a = c[i], b = c[(i + 1) % c.length]; if (a[1] <= pt[1]) { if (b[1] > pt[1] && (b[0] - a[0]) * (pt[1] - a[1]) - (pt[0] - a[0]) * (b[1] - a[1]) > 0) wn++; } else if (b[1] <= pt[1] && (b[0] - a[0]) * (pt[1] - a[1]) - (pt[0] - a[0]) * (b[1] - a[1]) < 0) wn--; } }); return wn !== 0; };
+  const offsetPolys = (polys, d, sharp, evenOdd) => {
+    const inRegion = evenOdd ? inRegionEO : inNZ;
+    /* an outline that lies on another one (within 0.5 px, e.g. a merged duplicate of the same layer) is dropped – it would only add noise */
+    const near = (A, B) => A.every((p) => { let m = Infinity; for (let i = 0; i < B.length && m > 0.5; i++) m = Math.min(m, segDist(p, B[i], B[(i + 1) % B.length])); return m <= 0.5; });
+    polys = polys.filter((c, i) => !polys.some((o, j) => j < i && near(c, o) && near(o, c)));
+    const ad = Math.abs(d), rings = [];
+    polys.forEach((c) => {
+      const n = c.length; if (n < 3) return;
+      let li = 0, ll = 0; for (let i = 0; i < n; i++) { const L = vDist(c[i], c[(i + 1) % n]); if (L > ll) { ll = L; li = i; } }
+      const e0 = vN(vS(c[(li + 1) % n], c[li])), nl = [-e0[1], e0[0]], mid = vM(vA(c[li], c[(li + 1) % n]), 0.5);
+      const s = inRegion(vA(mid, vM(nl, Math.min(0.05, ll / 10))), polys) ? -1 : 1; /* the side of the left normal that is outside */
+      const nrm = (i) => { const e = vN(vS(c[(i + 1) % n], c[i])); return vM([-e[1], e[0]], s * d); };
+      const out = [];
+      for (let i = 0; i < n; i++) {
+        const p = c[i], n1 = nrm((i - 1 + n) % n), n2 = nrm(i), A = vA(p, n1), B = vA(p, n2);
+        out.push(A);
+        let a1 = Math.atan2(n1[1], n1[0]), a2 = Math.atan2(n2[1], n2[0]), da = a2 - a1; while (da > Math.PI) da -= 2 * Math.PI; while (da < -Math.PI) da += 2 * Math.PI;
+        /* the join is filled only where the moved edges open a gap; where they run into each other (a closing corner) the crossing is cut off later – a miter there would stick out across the outline */
+        const e1 = vN(vS(p, c[(i - 1 + n) % n])), e2 = vN(vS(c[(i + 1) % n], p));
+        const opening = vD(vS(B, A), vA(e1, e2)) > 1e-9; /* the end of the moved edge 1 (A) and the start of the moved edge 2 (B): B lies ahead of A = a gap, behind it = the edges cross */
+        if (opening && Math.abs(da) > 0.02) {
+          if (sharp && Math.cos(da / 2) > 0.5) { const h = Math.cos(da / 2), m = vN(vA(n1, n2)); out.push(vA(p, vM(m, ad / h))); } /* a pointed corner (miter limit 2); a sharper one gets a round join – a bevel would cut closer than |d| to the vertex and be dropped, breaking the outline */
+          else { const steps = Math.ceil(Math.abs(da) / (Math.PI / 90)); for (let k = 1; k < steps; k++) { const a = a1 + da * k / steps; out.push([p[0] + Math.cos(a) * ad, p[1] + Math.sin(a) * ad]); } } /* 2° steps: the pieces lie on the circle of radius |d| around the vertex (buildExact turns them back into true arcs) */
+        }
+        out.push(B);
+      }
+      rings.push(out.filter((p, i) => vDist(p, out[(i + out.length - 1) % out.length]) > 1e-6));
+    });
+    const segs = splitEdges(rings, rings), keep = [];
+    segs.forEach((g) => {
+      const m = vM(vA(g[0], g[1]), 0.5); let md = Infinity;
+      polys.forEach((c) => { for (let i = 0; i < c.length && md >= ad * 0.97; i++) md = Math.min(md, segDist(m, c[i], c[(i + 1) % c.length])); });
+      if (md < ad * 0.97) return;
+      if (inRegion(m, polys) !== (d < 0)) return;
+      keep.push(g);
+    });
+    const res = chainSegs(keep); res.verts = polys.flat(); res.ad = ad; /* the original vertices: the centers of the round joins */
+    return res;
+  };
+  /* An exact outline from the polyline of an offset of a straight-edged shape: straight runs stay straight, the pieces of a round join (points at the distance |d| from one original vertex) become a true circular arc (cubic Béziers, error < 0.001 px), tangent joints are smooth, the rest are corners */
+  const buildExact = (ring, V, ad) => {
+    const n = ring.length; if (n < 3) return null; const tolR = 0.0006 * ad + 1e-7;
+    const cen = (a, b) => { let best = -1, bd = Infinity; for (let i = 0; i < V.length; i++) { const da = Math.abs(vDist(a, V[i]) - ad), db = Math.abs(vDist(b, V[i]) - ad); if (da <= tolR && db <= tolR && da + db < bd) { bd = da + db; best = i; } } return best; };
+    const segs = []; for (let k = 0; k < n; k++) { const a = ring[k], b = ring[(k + 1) % n]; if (vDist(a, b) < 1e-9) continue; const c = cen(a, b); segs.push({ a, b, c: c < 0 ? -1 : c }); }
+    if (segs.length < 2) return null;
+    const dirOf = (s) => vN(vS(s.b, s.a)), same = (s, t) => (s.c >= 0 ? t.c === s.c || (t.c >= 0 && vDist(V[t.c], V[s.c]) < 1e-9) : t.c < 0 && Math.abs(dirOf(s)[0] * dirOf(t)[1] - dirOf(s)[1] * dirOf(t)[0]) < 1e-9 && vD(dirOf(s), dirOf(t)) > 0);
+    let st = -1; for (let k = 0; k < segs.length; k++) { if (!same(segs[(k + segs.length - 1) % segs.length], segs[k])) { st = k; break; } }
+    const runs = [];
+    if (st < 0) { /* one single arc all around: a full circle */
+      const c = V[segs[0].c], a0 = Math.atan2(segs[0].a[1] - c[1], segs[0].a[0] - c[0]), dir = ((segs[0].a[0] - c[0]) * (segs[0].b[1] - c[1]) - (segs[0].a[1] - c[1]) * (segs[0].b[0] - c[0])) > 0 ? 1 : -1;
+      for (let q = 0; q < 4; q++) runs.push({ arc: true, c, r: ad, a0: a0 + dir * q * Math.PI / 2, da: dir * Math.PI / 2, S: [c[0] + ad * Math.cos(a0 + dir * q * Math.PI / 2), c[1] + ad * Math.sin(a0 + dir * q * Math.PI / 2)] });
+    } else {
+      let cur = null;
+      for (let q = 0; q < segs.length; q++) {
+        const s = segs[(st + q) % segs.length];
+        if (cur && same(cur.last, s)) { cur.E = s.b; cur.last = s; continue; }
+        cur = { arc: s.c >= 0, cI: s.c, S: s.a, E: s.b, last: s }; runs.push(cur);
+      }
+      runs.forEach((r) => { if (!r.arc) return; const c = V[r.cI]; r.c = c; r.r = ad; r.a0 = Math.atan2(r.S[1] - c[1], r.S[0] - c[0]); let da = Math.atan2(r.E[1] - c[1], r.E[0] - c[0]) - r.a0; while (da > Math.PI) da -= 2 * Math.PI; while (da < -Math.PI) da += 2 * Math.PI; const first = r.last && segs.find((x) => x.a === r.S); const sgn = ((r.S[0] - c[0]) * (r.last.b[1] - c[1]) - (r.S[1] - c[1]) * (r.last.b[0] - c[0])) > 0 ? 1 : -1; if (da * sgn < 0) da += sgn * 2 * Math.PI; r.da = da; });
+    }
+    /* nodes: one at the start of each run, plus inner nodes for arcs of more than 90° */
+    const nodes = [], f2 = (p) => (p ? [R2x(p[0]), R2x(p[1])] : null), R2x = (v) => Math.round(v * 1e4) / 1e4;
+    const tanAt = (r, end) => { if (!r.arc) return vN(vS(r.E, r.S)); const a = end ? r.a0 + r.da : r.a0, sg = r.da > 0 ? 1 : -1; return [-Math.sin(a) * sg, Math.cos(a) * sg]; };
+    runs.forEach((r, j) => {
+      const nx = runs[(j + 1) % runs.length], S = r.S, E = nx.S;
+      if (!r.arc) { nodes.push({ x: R2x(S[0]), y: R2x(S[1]), i: null, o: null, a: null, sm: false }); return; }
+      const m = Math.max(1, Math.ceil(Math.abs(r.da) / (Math.PI / 2) - 1e-9)), th = r.da / m;
+      for (let q = 0; q < m; q++) {
+        const a = r.a0 + th * q, P0 = q === 0 ? S : [r.c[0] + r.r * Math.cos(a), r.c[1] + r.r * Math.sin(a)], k = 4 / 3 * Math.tan(th / 4) * r.r, P1 = [P0[0] - k * Math.sin(a), P0[1] + k * Math.cos(a)];
+        nodes.push({ x: R2x(P0[0]), y: R2x(P0[1]), i: null, o: f2(P1), a: null, sm: false, _q: q });
+      }
+      r._m = m; r._th = th;
+    });
+    /* the incoming handle of every node = the end of the arc piece before it */
+    let idx = 0; const startOf = []; runs.forEach((r) => { startOf.push(idx); idx += r.arc ? r._m : 1; });
+    runs.forEach((r, j) => {
+      const nxI = startOf[(j + 1) % runs.length]; if (!r.arc) return;
+      for (let q = 0; q < r._m; q++) {
+        const a = r.a0 + r._th * q, a2 = a + r._th, k = 4 / 3 * Math.tan(r._th / 4) * r.r, P3 = q === r._m - 1 ? runs[(j + 1) % runs.length].S : [r.c[0] + r.r * Math.cos(a2), r.c[1] + r.r * Math.sin(a2)], P2 = [r.c[0] + r.r * Math.cos(a2) + k * Math.sin(a2), r.c[1] + r.r * Math.sin(a2) - k * Math.cos(a2)], tgt = q === r._m - 1 ? nxI : startOf[j] + q + 1;
+        nodes[tgt].i = f2(P2); if (q === r._m - 1) nodes[tgt].x = R2x(P3[0]), nodes[tgt].y = R2x(P3[1]);
+      }
+    });
+    /* smooth (tangent) joints */
+    runs.forEach((r, j) => { const nx = runs[(j + 1) % runs.length], t1 = tanAt(r, true), t2 = tanAt(nx, false), ang = Math.acos(Math.max(-1, Math.min(1, vD(t1, t2)))); const ni = startOf[(j + 1) % runs.length]; nodes[ni].sm = (r.arc || nx.arc) && ang < 0.02; if (r.arc) for (let q = 1; q < r._m; q++) nodes[startOf[j] + q].sm = true; });
+    nodes.forEach((nd) => { delete nd._q; });
+    return { closed: true, nodes };
   };
   const shapeD = (s) => {
     const f = R2; let d = '';
@@ -504,6 +724,89 @@
     const doc = effDoc(doc0, false); let d = '', skipped = 0;
     doc.shapes.forEach((s) => { if (s.hidden) return; const x = shapeD(s); if (x === null) skipped++; else d += x; });
     return { d, skipped };
+  };
+  /* ───── import of outlines (Shape editor): every line / curve / shape of an SVG file becomes one editable path; the transforms of the file (groups, Inkscape layers …) are baked into the points ───── */
+  const outlinesOf = (text) => {
+    const dom = new DOMParser().parseFromString(String(text || ''), 'image/svg+xml'), svg = dom.documentElement;
+    if (!svg || svg.localName !== 'svg' || dom.querySelector('parsererror')) throw new Error('This is not a valid SVG.');
+    sanitize(svg);
+    const holder = document.createElement('div'); holder.style.cssText = 'position:fixed;left:-99999px;top:0;width:1000px;height:1000px;visibility:hidden;pointer-events:none';
+    const root = document.importNode(svg, true); root.setAttribute('width', '1000'); root.setAttribute('height', '1000'); holder.append(root); document.body.append(holder);
+    const layers = [], notes = new Set();
+    try {
+      const rc = root.getScreenCTM(); if (!rc) throw new Error('The SVG could not be measured.'); const ri = rc.inverse();
+      root.querySelectorAll('path,rect,circle,ellipse,line,polyline,polygon,use,text,image').forEach((el) => {
+        const tag = el.localName; if (el.closest('defs,clipPath,mask,symbol,pattern,marker')) return;
+        try { if (getComputedStyle(el).display === 'none') return; } catch (e) { /* */ }
+        if (/^(use|text|image)$/.test(tag)) { notes.add(tag); return; }
+        const num = (n) => parseFloat(el.getAttribute(n)) || 0; let d = '';
+        if (tag === 'path') d = el.getAttribute('d') || '';
+        else if (tag === 'rect') d = shapeD(newShape('rect', { x: num('x'), y: num('y'), w: num('width'), h: num('height'), rx: num('rx') || num('ry') })) || '';
+        else if (tag === 'circle') d = shapeD(newShape('ellipse', { cx: num('cx'), cy: num('cy'), rx: num('r'), ry: num('r') })) || '';
+        else if (tag === 'ellipse') d = shapeD(newShape('ellipse', { cx: num('cx'), cy: num('cy'), rx: num('rx'), ry: num('ry') })) || '';
+        else if (tag === 'line') d = `M${num('x1')} ${num('y1')}L${num('x2')} ${num('y2')}`;
+        else { const p = String(el.getAttribute('points') || '').trim().split(/[\s,]+/).map(parseFloat).filter((x) => !isNaN(x)); for (let q = 0; q + 1 < p.length; q += 2) d += (q ? 'L' : 'M') + p[q] + ' ' + p[q + 1]; if (tag === 'polygon' && d) d += 'Z'; }
+        const subs = d ? parsePath(d) : []; if (!subs || !subs.length) return;
+        arcsToBez(subs); /* arcs become Béziers first, so any transform (also a skew) can be baked into the points */
+        const m = ri.multiply(el.getScreenCTM()), P = (x, y) => [m.a * x + m.c * y + m.e, m.b * x + m.d * y + m.f];
+        subs.forEach((sb) => sb.nodes.forEach((n) => { const p = P(n.x, n.y); n.x = p[0]; n.y = p[1]; if (n.i) n.i = P(n.i[0], n.i[1]); if (n.o) n.o = P(n.o[0], n.o[1]); }));
+        /* the look of the element as the browser resolves it (classes, inherited values …); a gradient / pattern cannot be reproduced here (null = the editor default) */
+        let look = {}; try { const cs = getComputedStyle(el), pc = (v) => (v && v !== 'none' && !/url\(/i.test(v) ? v : v === 'none' ? 'none' : null); look = { fill: pc(cs.fill), stroke: pc(cs.stroke), sw: parseFloat(cs.strokeWidth) || 0, op: cs.opacity === '' ? 1 : parseFloat(cs.opacity) }; } catch (e) { /* */ }
+        layers.push({ name: el.getAttribute('id') || (tag === 'path' ? 'Path' : tag[0].toUpperCase() + tag.slice(1)), subs, look });
+      });
+    } finally { holder.remove(); }
+    /* the file itself (sanitized, with a viewBox) – an object that shows the SVG with its own colors draws exactly this */
+    let mk = ''; try { const c = svg.cloneNode(true); if (!c.getAttribute('viewBox')) c.setAttribute('viewBox', '0 0 ' + (parseFloat(c.getAttribute('width')) || 100) + ' ' + (parseFloat(c.getAttribute('height')) || 100)); mk = new XMLSerializer().serializeToString(c); if (mk.length > 300000) mk = ''; } catch (e) { mk = ''; }
+    return { layers, notes: [...notes], mk };
+  };
+  /* the layer look from the file (own = keep the colors of the file; otherwise the editor look for tracing) */
+  const layerShape = (l, subs, own, dflt) => {
+    const lk = own && l.look ? l.look : null, closed = subs.some((sb) => sb.closed);
+    return newShape('path', Object.assign({ subs, name: l.name || 'Imported', fill: lk ? (lk.fill === null ? dflt : lk.fill || 'none') : (closed ? dflt : 'none') },
+      lk ? { stroke: lk.stroke === null ? '#1c3d5a' : lk.stroke || 'none', sw: lk.sw > 0 ? lk.sw : (lk.stroke && lk.stroke !== 'none' ? 1 : 0), op: isNaN(lk.op) ? 1 : lk.op } : {}));
+  };
+  /* an SVG (e.g. an icon from the Assets Library) → the data of a Shape object: { d, vw, vh, src }; every line / curve becomes an editable layer.
+     W only: the drawing is scaled to this width, vh follows its proportions; W and H: it is fitted into that box (proportions kept) and centered, vw × vh = W × H */
+  const shapeFromSvg = (text, W, H) => {
+    const r = outlinesOf(text), L = r.layers.filter((l) => l.subs && l.subs.length);
+    if (!L.length) throw new Error('No lines or curves were found in this SVG' + (r.notes.length ? ' (' + r.notes.join(', ') + ' cannot be used).' : '.'));
+    let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; L.forEach((l) => flatSubs(l.subs).forEach((c) => c.forEach((p) => { x0 = Math.min(x0, p[0]); y0 = Math.min(y0, p[1]); x1 = Math.max(x1, p[0]); y1 = Math.max(y1, p[1]); })));
+    if (x0 > x1) { x0 = y0 = 0; x1 = y1 = 1; }
+    const bw = Math.max(1e-6, x1 - x0), bh = Math.max(1e-6, y1 - y0); W = W > 0 ? W : 100;
+    const k = H > 0 ? Math.min(W / bw, H / bh) : W / bw, vw = R2(W), vh = R2(H > 0 ? H : Math.max(1, bh * k)), tx = (vw - bw * k) / 2 - x0 * k, ty = (vh - bh * k) / 2 - y0 * k, F = (p) => [R2(p[0] * k + tx), R2(p[1] * k + ty)];
+    const shapes = L.map((l) => {
+      const subs = clone(l.subs); subs.forEach((sb) => sb.nodes.forEach((n) => { const p = F([n.x, n.y]); n.x = p[0]; n.y = p[1]; if (n.i) n.i = F(n.i); if (n.o) n.o = F(n.o); }));
+      const s = layerShape(l, subs, true, 'rgba(77,163,255,.35)'); if (s.sw) s.sw = R2(s.sw * k); return s; /* the colors of the file stay; the stroke follows the scale */
+    });
+    return { d: docToD({ shapes }).d, vw, vh, src: { shapes: clone(shapes) }, notes: r.notes, mk: r.mk };
+  };
+  /* the SVG of an SVG object: with own colors the stored file; otherwise the layers in the color / gradient / stroke of the object (L = { color }) */
+  const svgOfShape = (S, L) => {
+    L = L || {}; if (S.mode === 'own' && S.mk) return S.mk;
+    const vw = +S.vw > 0 ? +S.vw : 100, vh = +S.vh > 0 ? +S.vh : 100, layers = (S.src && Array.isArray(S.src.shapes) && S.src.shapes.length ? clone(S.src.shapes) : [newShape('path', { subs: parsePath(S.d || '') })]).filter((q) => q.t !== 'raw');
+    let fill = L.color || '#42a5f5', defs = ''; const g = isObjC(S.grad) ? S.grad : null;
+    if (g && g.c1 && g.c2) { const cs = [g.c1, g.c3, g.c2].filter(Boolean), ang = isNaN(parseFloat(g.a)) ? 90 : parseFloat(g.a); defs = `<linearGradient id="mcdg" x1="0" y1="0" x2="1" y2="0" gradientTransform="rotate(${ang} .5 .5)">${cs.map((c, i) => `<stop offset="${cs.length > 1 ? Math.round(i / (cs.length - 1) * 100) : 0}%" stop-color="${esc(c)}"/>`).join('')}</linearGradient>`; fill = 'url(#mcdg)'; }
+    const sw = parseFloat(S.sw) > 0 && S.sc ? parseFloat(S.sw) : 0;
+    layers.forEach((s) => { s.fill = fill; s.stroke = sw ? S.sc : 'none'; s.sw = sw; s.op = 1; s.hidden = false; s.x0 = Object.assign({}, s.x0, { 'fill-rule': S.eo === false ? 'nonzero' : 'evenodd' }); });
+    return toSvg(effDoc({ w: vw, h: vh, x0: 0, y0: 0, bg: '', defs, shapes: layers, dur: 2, loop: true }, false));
+  };
+  const isObjC = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
+  /* a small dialog: the name → the SVG goes to the Assets Library */
+  const saveToLibrary = async (ed, H, svg, name, onSaved) => {
+    const { h } = H; if (!window.MagicCardsAssets && window.__mcdAssetsLoad) await window.__mcdAssetsLoad();
+    const A = window.MagicCardsAssets, M = ed._modal(460); M.show();
+    const fail = (t) => { M.dlg.replaceChildren(M.head('Save to the library', 'mdi:content-save-outline'), h('div', { style: 'padding:16px' }, t)); };
+    if (!A || !A.upload) { fail('The Assets Library is not available.'); return; }
+    const info = await A.available(ed._hass); if (!info) { fail('The Assets Library integration is not set up.'); return; }
+    const nameIn = h('input', { type: 'text', value: A.cleanName(String(name || 'drawing').replace(/\.svg$/i, '') + '.svg'), style: 'width:100%;box-sizing:border-box' }), over = h('input', { type: 'checkbox' }), em = h('div', { style: 'color:var(--error-color,#c62828);min-height:16px;margin-top:6px;font-size:12px' });
+    const b = (t, fn, st) => h('button', { class: 'tb', type: 'button', style: 'padding:4px 10px;' + (st || ''), onclick: fn }, t);
+    M.dlg.replaceChildren(M.head('Save to the library', 'mdi:content-save-outline'), h('div', { style: 'padding:14px 16px' }, h('div', { style: 'margin:0 0 4px' }, 'File name'), nameIn, h('label', { style: 'display:flex;gap:6px;align-items:center;margin-top:8px' }, over, 'Overwrite a file with the same name'), em,
+      h('div', { style: 'margin-top:8px;text-align:right;display:flex;gap:8px;justify-content:flex-end' }, b('Cancel', () => M.close()), b('Save', async () => {
+        em.textContent = ''; let n = A.cleanName(nameIn.value.trim()); if (!/\.svg$/i.test(n)) n += '.svg';
+        try { const it = await A.upload(ed._hass, 'icons', n, new Blob([svg], { type: 'image/svg+xml' }), over.checked); M.close(); window.dispatchEvent(new Event('mcd-assets-changed')); if (onSaved) onSaved(it); }
+        catch (e) { em.textContent = e.code === 'exists' ? 'A file with this name exists – tick Overwrite or change the name.' : e.message; }
+      }, 'background:var(--primary-color,#03a9f4);color:#fff;border-color:transparent'))));
+    nameIn.focus();
   };
   const open = async (ed, H, opts) => {
     const { h } = H; opts = opts || {};
@@ -634,8 +937,24 @@
     const sn = (v) => (snap ? Math.round(v / snap) * snap : v);
     const snp = (p) => [sn(p[0]), sn(p[1])];
     const setSel = (id, keepNode) => { msel.clear(); sel = id; if (!keepNode) pnode = null; pset.clear(); renderCanvas(); drawSide(); };
+    /* Continue the path: the pen goes on from an end of an open path of the layer s (fromStart: from its first point) */
+    const startCont = (s, si, fromStart) => {
+      const sub = s && s.subs && s.subs[si]; if (!sub || sub.closed) return false;
+      if (sub.nodes.some((n) => n.a)) { say('This path contains arcs – convert it with Simplify first, then continue it.', true); return false; }
+      let N = clone(sub.nodes); if (fromStart) N = N.reverse().map((n) => Object.assign({}, n, { i: n.o, o: n.i }));
+      pen = { nodes: N, cursor: null, cont: { id: s.id, si } }; tool = 'pen'; sel = s.id; msel.clear(); pnode = null; pset.clear(); drawAll();
+      say('Continue the path: click (drag = curve) to add points, double-click to finish, click its first point to close it. Esc / Cancel keeps the path as it was.');
+      return true;
+    };
+    /* an open end of any path near p (for the pen: a click on an end point continues that path) */
+    const openEndAt = (p) => { let best = null; doc.shapes.forEach((s) => { if (s.t !== 'path' || s.hidden || hasTl(s)) return; s.subs.forEach((sub, si) => { if (sub.closed || sub.nodes.length < 2) return; [[0, true], [sub.nodes.length - 1, false]].forEach(([ni, fs]) => { const n = sub.nodes[ni], d = Math.hypot(n.x - p[0], n.y - p[1]); if (d < 8 / zoom && (!best || d < best.d)) best = { d, s, si, fs }; }); }); }); return best; };
     const finishPen = (closed) => {
-      if (!pen) return; const nodes = pen.nodes; pen = null;
+      if (!pen) return; const nodes = pen.nodes, ct = pen.cont; pen = null;
+      if (ct) { /* continuing an existing path: its sub-path is replaced by the extended one */
+        const s = find(ct.id);
+        if (s && s.subs && s.subs[ct.si] && nodes.length >= 2) { s.subs[ct.si] = { closed: !!closed, nodes }; if (closed && s.fill === 'none') s.fill = SH ? 'rgba(77,163,255,.35)' : '#4da3ff'; sel = s.id; commit(); }
+        tool = 'select'; drawAll(); return;
+      }
       if (nodes.length >= 2) { const s = newShape('path', { subs: [{ closed: !!closed, nodes }], fill: closed ? (SH ? 'rgba(77,163,255,.35)' : '#4da3ff') : 'none' }); doc.shapes.push(s); sel = s.id; commit(); tool = 'select'; drawAll(); }
       else { drawAll(); }
     };
@@ -674,6 +993,7 @@
       if (tplay) { tplay = false; cancelAnimationFrame(raf); drawTl(); } const t = e.target, p = ptOf(e);
       if (tool === 'pen') {
         e.preventDefault(); const [x, y] = snp(p);
+        if (!pen) { const oe = openEndAt(p); if (oe) { startCont(oe.s, oe.si, oe.fs); return; } } /* a click on an open end of a path continues it */
         if (!pen) pen = { nodes: [], cursor: null };
         if (pen.nodes.length >= 2 && Math.hypot(x - pen.nodes[0].x, y - pen.nodes[0].y) < 8 / zoom) { finishPen(true); return; }
         const n = { x, y, i: null, o: null, a: null, sm: false }; pen.nodes.push(n); drag = { k: 'pen', n, x, y }; svgEl.setPointerCapture(e.pointerId); renderOverlay(); drawSide(); return;
@@ -856,16 +1176,36 @@
     const say = (t, err) => { msg = t; mcls = err ? 'err' : ''; updBar(); setTimeout(() => { if (msg === t) { msg = ''; mcls = ''; updBar(); } }, err ? 8000 : 3500); };
     const download = () => { const b = new Blob([toSvg(effDoc(doc, false))], { type: 'image/svg+xml' }), a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = (fname || 'drawing.svg').replace(/(\.svg)?$/i, '.svg'); document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); };
     const load = (d, name, keepHist) => { msel.clear(); doc = d; if (!(doc.dur > 0)) doc.dur = 2; if (doc.loop === undefined) doc.loop = true; tplay = false; tkey = null; ptime = 0; if (name != null) fname = name; sel = null; pnode = null; pset.clear(); pen = null; fit(); if (!keepHist) { hist = []; hpos = -1; } commit(); dirty = false; drawAll(); if (d.notes && d.notes.length) say('Some parts (' + [...new Set(d.notes)].join(', ') + ') were kept as they are – they can be moved, reordered and deleted, but not edited.'); };
-    const importText = (txt, name) => { try { load(parseSvg(txt), name); } catch (e) { say(e.message || 'Could not read the SVG.', true); } };
+    /* Shape editor: the imported outlines are added as new layers, scaled to fit the object box (the proportions are kept) and centered */
+    const placeLayers = (layers, notes) => {
+      const L = (layers || []).filter((x) => x.subs && x.subs.length); if (!L.length) { say('Nothing that could be used as an outline was found' + (notes && notes.length ? ' (' + notes.join(', ') + ' cannot be imported).' : '.'), true); return; }
+      let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; L.forEach((l) => flatSubs(l.subs).forEach((c) => c.forEach((p) => { x0 = Math.min(x0, p[0]); y0 = Math.min(y0, p[1]); x1 = Math.max(x1, p[0]); y1 = Math.max(y1, p[1]); })));
+      if (x0 > x1) { x0 = y0 = 0; x1 = y1 = 1; }
+      const bw = Math.max(1e-6, x1 - x0), bh = Math.max(1e-6, y1 - y0), k = Math.min(doc.w / bw, doc.h / bh), tx = (doc.w - bw * k) / 2 - x0 * k, ty = (doc.h - bh * k) / 2 - y0 * k, F = (p) => [R2(p[0] * k + tx), R2(p[1] * k + ty)];
+      let last = null;
+      L.forEach((l) => {
+        const subs = clone(l.subs); subs.forEach((sb) => sb.nodes.forEach((n) => { const p = F([n.x, n.y]); n.x = p[0]; n.y = p[1]; if (n.i) n.i = F(n.i); if (n.o) n.o = F(n.o); if (n.a) { n.a.rx = R2(n.a.rx * k); n.a.ry = R2(n.a.ry * k); } }));
+        last = layerShape(l, subs, !!SH.own, 'rgba(77,163,255,.35)'); if (SH.own && last.sw) last.sw = R2(last.sw * k); doc.shapes.push(last); /* in an object with own colors the imported layers keep the colors of the file */
+      });
+      sel = last.id; msel.clear(); pnode = null; pset.clear(); tool = 'select'; commit(); drawAll();
+      say(L.length + (L.length === 1 ? ' layer was' : ' layers were') + ' imported and fitted into the object' + (notes && notes.length ? ' (' + notes.join(', ') + ' skipped).' : '.') + ' Ctrl+Z takes it back.');
+    };
+    const importText = (txt, name) => { try { if (SH) { const r = outlinesOf(txt); placeLayers(r.layers, r.notes); } else load(parseSvg(txt), name); } catch (e) { say(e.message || 'Could not read the SVG.', true); } };
+    const dropMenu = (label, title, items) => btn(label, title, (e) => {
+      const m = h('div', { style: 'position:absolute;z-index:4;background:var(--card-background-color,#fff);border:1px solid var(--divider-color,#ccc);border-radius:8px;box-shadow:0 4px 16px rgba(0,0,0,.25);padding:4px;display:flex;flex-direction:column;min-width:190px' }, ...items.map(([t, fn]) => btn(t, '', () => { m.remove(); fn(); }, 'border:0;text-align:left')));
+      const r = e.currentTarget.getBoundingClientRect(), fr = frame.getBoundingClientRect(); frame.style.position = 'relative'; m.style.left = (r.left - fr.left) + 'px'; m.style.top = (r.bottom - fr.top + 2) + 'px'; frame.append(m);
+      const away = (ev) => { if (!m.contains(ev.target)) { m.remove(); frame.removeEventListener('pointerdown', away, true); } }; setTimeout(() => frame.addEventListener('pointerdown', away, true), 0);
+    });
     const fromLibrary = () => {
-      ed._assetsDlg({ kind: 'icons', shapes: true, title: 'Pick an SVG or a shape to edit', onPick: async (url, it) => {
+      ed._assetsDlg({ kind: 'icons', shapes: true, title: 'Pick an SVG to edit', onPick: async (url, it) => {
         if (it && it.kind === 'shapes') { /* a stored Shape: its layers (or the outline) open as a drawing */
           try {
             const r = await fetch(url + (url.includes('?') ? '&' : '?') + 't=' + Date.now()), j = await r.json(), g = j && j.shp; if (!r.ok || !g || typeof g.d !== 'string') throw new Error('This file is not a Magic Cards shape.');
             const vw = +g.vw > 0 ? +g.vw : 100, vh = +g.vh > 0 ? +g.vh : 100, L = j.look || {}, d0 = { w: vw, h: vh, x0: 0, y0: 0, bg: '', defs: '', shapes: [], dur: 2, loop: true };
             if (g.src && Array.isArray(g.src.shapes) && g.src.shapes.length) g.src.shapes.forEach((q) => d0.shapes.push(JSON.parse(JSON.stringify(q))));
             else d0.shapes.push(newShape('path', { subs: parsePath(g.d), fill: typeof L.color === 'string' && !/[<>;{}]/.test(L.color) ? L.color : '#4da3ff', stroke: '#1c3d5a', sw: 1.5, name: String(it.name).replace(/\.json$/i, '') }));
-            load(d0, String(it.name).replace(/\.json$/i, ''));
+            if (SH) placeLayers(d0.shapes.filter((q) => q.t !== 'raw' && !q.hidden).map((q) => ({ name: q.name, subs: shapeSubsOf(q) })));
+            else load(d0, String(it.name).replace(/\.json$/i, ''));
           } catch (e) { say(e.message, true); }
           return;
         }
@@ -889,7 +1229,7 @@
         h('div', { style: 'margin:10px 0 4px' }, 'File name'), nameIn, h('label', { style: 'display:flex;gap:6px;align-items:center;margin-top:8px' }, over, 'Overwrite a file with the same name'), em,
         h('div', { style: 'margin-top:8px;text-align:right;display:flex;gap:8px;justify-content:flex-end' }, btn('Cancel', '', () => box.remove()), btn('Save', '', async () => {
           em.textContent = ''; let n = A.cleanName(nameIn.value.trim()); if (!/\.svg$/i.test(n)) n += '.svg';
-          try { const it = await A.upload(hass(), 'icons', n, new Blob([toSvg(effDoc(doc, false))], { type: 'image/svg+xml' }), over.checked); fname = it ? it.name : n; dirty = false; box.remove(); say('Saved as ' + fname); window.dispatchEvent(new Event('mcd-assets-changed')); if (opts.onSaved) opts.onSaved(it && it.url, it); }
+          try { const it = await A.upload(hass(), 'icons', n, new Blob([toSvg(effDoc(doc, false))], { type: 'image/svg+xml' }), over.checked); fname = it ? it.name : n; if (!SH) dirty = false; box.remove(); say('Saved as ' + fname); window.dispatchEvent(new Event('mcd-assets-changed')); if (opts.onSaved) opts.onSaved(it && it.url, it); }
           catch (e) { em.textContent = e.code === 'exists' ? 'A file with this name exists – tick Overwrite or change the name.' : e.message; }
         }, 'background:var(--primary-color,#03a9f4);color:#fff;border-color:transparent'))));
       frame.style.position = 'relative'; frame.append(box); nameIn.focus();
@@ -899,10 +1239,13 @@
       const dimIn = (k) => { const i = h('input', { type: 'number', min: '1', max: '4096', value: doc[k], style: 'width:64px' }); i.addEventListener('change', () => { const v = Math.max(1, Math.min(4096, parseFloat(i.value) || doc[k])); doc[k] = v; commit(); fit(); renderCanvas(); updBar(); }); return i; };
       if (SH) {
         const sep = () => h('span', { style: 'width:1px;height:20px;background:var(--divider-color,#ccc);margin:0 4px' });
-        top.replaceChildren(
+        top.replaceChildren(...[ /* filtered: an empty item (no card below) must not show as the text "null" */
           btn('Clear', 'Delete the whole drawing', () => { if (doc.shapes.length && !confirmNew) { confirmNew = true; say('Press Clear again to delete everything.', true); setTimeout(() => { confirmNew = false; }, 4000); return; } confirmNew = false; doc.shapes = []; sel = null; pen = null; commit(); drawAll(); }),
+          dropMenu('Import ▾', 'Add the lines, curves and shapes of an SVG as new layers (scaled to fit the object)', [['From the library…', fromLibrary], ['From a file…', fromFile], ['Paste SVG code…', pasteCode]]),
+          dropMenu('Export ▾', 'Save the drawing as an SVG', [['Save to the library…', saveDlg], ['Download .svg', download], ['Copy SVG code', copyCode]]),
           sep(), ibtn('mdi:undo', 'Undo (Ctrl+Z)', undo), ibtn('mdi:redo', 'Redo (Ctrl+Y)', redo), sep(),
-          ibtn('mdi:magnify-minus-outline', 'Zoom out', () => setZoom(zoom / 1.25)), ibtn('mdi:magnify-plus-outline', 'Zoom in (Ctrl + mouse wheel)', () => setZoom(zoom * 1.25)), btn('Fit', 'Fit to the window', () => { fit(); renderCanvas(); updBar(); }), sep(),
+          ibtn('mdi:magnify-minus-outline', 'Zoom out', () => setZoom(zoom / 1.25)), ibtn('mdi:magnify-plus-outline', 'Zoom in (Ctrl + mouse wheel)', () => setZoom(zoom * 1.25)), btn('Fit', 'Fit to the window', () => { fit(); renderCanvas(); updBar(); }),
+          btn('Area…', 'Make the drawing area bigger (or smaller) on any side – the drawing keeps its size and its place on the card', areaDlg), sep(),
           btn('Merge layers', 'Merge all the layers (with Subtract / Union / Intersect) into one plain outline – you cannot edit the separate layers afterwards (Ctrl+Z takes it back)', mergeLayers),
           h('span', { style: 'font-size:12px;margin-left:6px' }, 'Snap'), sel1(snap, [[0, 'off'], [1, '1'], [2, '2'], [5, '5'], [10, '10']], (v) => { snap = +v; renderOverlay(); }),
           h('label', { style: 'display:flex;gap:4px;align-items:center;font-size:12px' }, h('input', { type: 'checkbox', checked: showGrid, onchange: (e) => { showGrid = e.target.checked; renderOverlay(); } }), 'grid'),
@@ -914,7 +1257,7 @@
             return i; })()),
           h('span', { style: 'flex:1' }),
           btn('Apply to the shape', 'Use this drawing as the outline of the Shape object', applyShape, 'background:var(--primary-color,#03a9f4);color:#fff;border-color:transparent'),
-          h('button', { class: 'tb', title: 'Close without applying', style: 'padding:4px 10px', onclick: () => closeAsk() }, '✕'));
+          h('button', { class: 'tb', title: 'Close without applying', style: 'padding:4px 10px', onclick: () => closeAsk() }, '✕')].filter(Boolean));
         return;
       }
       top.replaceChildren(
@@ -942,15 +1285,54 @@
       const sh = newShape('path', { subs: parsePath(r.d), fill: 'rgba(77,163,255,.7)', stroke: '#1c3d5a', sw: 1.5, name: 'Shape' });
       doc.shapes = [sh]; sel = sh.id; msel.clear(); pnode = null; pset.clear(); commit(); drawAll(); say('The layers were merged into one outline (Ctrl+Z takes it back).');
     };
+    /* merges only the selected layers into one path (their live Subtract / Union / Intersect among themselves are applied); the other layers stay as they are */
+    const mergeSel = () => {
+      const L = ids(); if (L.length < 2) { say('Select at least two layers first (Shift / Ctrl + click, or drag a rectangle on the empty canvas).', true); return; }
+      const S = new Set(L), shs = doc.shapes.filter((x) => S.has(x.id));
+      if (shs.some((x) => x.t === 'raw' || hasTl(x))) { say('An imported part or a layer with a timeline animation cannot be merged.', true); return; }
+      if (shs.some((x) => x.bool && find(x.bool.to) && !S.has(x.bool.to))) { say('A selected layer acts on a layer that is not selected – select that layer too, or set “This layer acts on” to none first.', true); return; }
+      const E = effDoc(Object.assign({}, doc, { shapes: shs }), false);
+      let d = ''; E.shapes.forEach((x) => { if (x.hidden) return; const y = shapeD(x); if (y) d += y; });
+      if (!d) { say('Nothing is left to merge.', true); return; }
+      const base = S.has(sel) && find(sel) ? find(sel) : shs[shs.length - 1], look = {};
+      ['fill', 'stroke', 'sw', 'op', 'cap', 'join', 'dash'].forEach((k) => { if (base[k] !== undefined) look[k] = base[k]; });
+      if (look.fill === 'none' || !look.fill) delete look.fill;
+      const nw = newShape('path', Object.assign({ fill: SHAPE_MODE ? 'rgba(77,163,255,.35)' : '#4da3ff' }, look, { subs: parsePath(d), name: 'Merged' }));
+      const top = Math.max(...shs.map((x) => doc.shapes.indexOf(x))), out = []; /* the merged layer takes the place of the topmost selected one */
+      doc.shapes.forEach((x, i) => { if (!S.has(x.id)) out.push(x); else if (i === top) out.push(nw); });
+      out.forEach((x) => { if (x.bool && S.has(x.bool.to)) x.bool = Object.assign({}, x.bool, { to: nw.id }); }); /* a layer that acted on a merged one now acts on the result */
+      doc.shapes = out; sel = nw.id; msel.clear(); pnode = null; pset.clear(); commit(); drawAll(); say(L.length + ' layers were merged into one (Ctrl+Z takes it back).');
+    };
     const applyShape = () => {
       const r = docToD(doc);
       if (!r.d) { say('Draw the shape first.', true); return; }
-      SH.onApply(r.d, R2(doc.w), R2(doc.h), { shapes: JSON.parse(JSON.stringify(doc.shapes)) }); dirty = false; tplay = false; M.close();
+      SH.onApply(r.d, R2(doc.w), R2(doc.h), { shapes: JSON.parse(JSON.stringify(doc.shapes)) }, toSvg(effDoc(doc, false)), Object.assign({}, areaShift)); dirty = false; tplay = false; M.close(); /* the last values: the drawing as an SVG – an object with own colors shows exactly this */
+    };
+    /* Area…: the drawing area (= the box of the object) grows or shrinks on any side; the drawing keeps its size and its place on the card – the host moves and resizes the box when the drawing is applied */
+    const areaShift = { l: 0, t: 0, r: 0, b: 0 };
+    const extendArea = (l, t, r, b) => {
+      l = +l || 0; t = +t || 0; r = +r || 0; b = +b || 0; if (!(l || t || r || b)) return;
+      const nw = doc.w + l + r, nh = doc.h + t + b; if (nw < 8 || nh < 8) { say('The area would be smaller than 8 px.', true); return; }
+      if (l || t) doc.shapes.forEach((s) => moveShape(s, l, t));
+      doc.w = R2(nw); doc.h = R2(nh); areaShift.l += l; areaShift.t += t; areaShift.r += r; areaShift.b += b;
+      if (underInner && underInner._u) { underInner._u.x -= l; underInner._u.y -= t; } /* the card below stays under the drawing */
+      commit(); fit(); drawAll(); say('The area is now ' + doc.w + ' × ' + doc.h + ' px. The drawing did not move – it is placed on the card when you press Apply to the shape (Ctrl+Z takes this back).');
+    };
+    const areaDlg = () => {
+      const f = (ph) => h('input', { type: 'number', value: '0', step: '1', placeholder: ph, style: 'width:100%;box-sizing:border-box' }), iL = f('left'), iT = f('top'), iR = f('right'), iB = f('bottom');
+      const cell = (lab, i) => h('label', { style: 'display:flex;flex-direction:column;gap:2px;font-size:12px' }, lab, i);
+      const box = h('div', { style: 'position:absolute;inset:0;z-index:5;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center' }, h('div', { style: 'width:min(420px,90%);background:var(--card-background-color,#fff);border-radius:12px;padding:14px' },
+        h('b', {}, 'Drawing area (now ' + doc.w + ' × ' + doc.h + ' px)'),
+        h('div', { style: 'font-size:12px;opacity:.75;margin:6px 0 10px;line-height:1.4' }, 'How many px to add on each side (a negative number takes them away). The drawing keeps its size and its place on the card – there is just more room to draw. The object box on the card grows with it.'),
+        h('div', { style: 'display:grid;grid-template-columns:1fr 1fr;gap:8px' }, cell('Left', iL), cell('Top', iT), cell('Right', iR), cell('Bottom', iB)),
+        h('div', { style: 'margin-top:10px;text-align:right;display:flex;gap:8px;justify-content:flex-end' }, btn('Cancel', '', () => box.remove()), btn('Extend', '', () => { box.remove(); extendArea(iL.value, iT.value, iR.value, iB.value); }, 'background:var(--primary-color,#03a9f4);color:#fff;border-color:transparent'))));
+      frame.style.position = 'relative'; frame.append(box); iR.focus(); iR.select();
     };
     const closeAsk = () => { if (dirty && !confirmClose) { confirmClose = true; say('There are unsaved changes – press ✕ again to close without saving.', true); setTimeout(() => { confirmClose = false; }, 4000); return; } M.close(); };
     const colorHex = (c) => { try { const cv = document.createElement('canvas').getContext('2d'); cv.fillStyle = '#000'; cv.fillStyle = c; const v = cv.fillStyle; return /^#[0-9a-f]{6}$/i.test(v) ? v : '#000000'; } catch (e) { return '#000000'; } };
     const drawSide0 = () => {
-      const s = cur(); const sv = s && animMode && hasTl(s) ? evalAt(doc, s, ptime).s2 : s; const rows = []; if (ids().length > 1) rows.push(h('div', { style: 'font-size:12px;margin:4px 0 8px;padding:6px 8px;border-radius:6px;background:color-mix(in srgb,var(--primary-color,#03a9f4) 12%,transparent)' }, ids().length + ' layers selected – drag one to move them all (or use the arrow keys), Delete removes them. Shift / Ctrl + click adds or removes a layer, dragging a rectangle on the empty canvas selects the layers it touches. The settings below belong to the last selected layer.'));
+      const s = cur(); const sv = s && animMode && hasTl(s) ? evalAt(doc, s, ptime).s2 : s; const rows = []; if (ids().length > 1) rows.push(h('div', { style: 'font-size:12px;margin:4px 0 8px;padding:6px 8px;border-radius:6px;background:color-mix(in srgb,var(--primary-color,#03a9f4) 12%,transparent)' }, ids().length + ' layers selected – drag one to move them all (or use the arrow keys), Delete removes them. Shift / Ctrl + click adds or removes a layer, dragging a rectangle on the empty canvas selects the layers it touches. The settings below belong to the last selected layer.'),
+        h('div', { style: 'margin:0 0 8px' }, btn('Merge selected', 'Merge only the selected layers into one path (their own Subtract / Union / Intersect are applied); the other layers stay. Ctrl+Z takes it back.', mergeSel)));
       const sec = (t) => h('div', { style: 'font-weight:600;margin:12px 0 6px;color:var(--secondary-text-color,#666);text-transform:uppercase;font-size:11px;letter-spacing:.5px' }, t);
       const field = (lab, el) => h('label', { style: 'display:flex;flex-direction:column;gap:2px;margin:4px 0;font-size:12px' }, lab, el);
       const numIn = (v, fn, o) => { const i = h('input', Object.assign({ type: 'number', value: v === undefined || v === '' ? '' : R2(+v), style: 'width:100%;box-sizing:border-box' }, o || {})); i.addEventListener('change', () => fn(i.value === '' ? '' : parseFloat(i.value))); return i; };
@@ -973,7 +1355,7 @@
         h('ha-icon', { icon: x.hidden ? 'mdi:eye-off-outline' : 'mdi:eye-outline', style: '--mdc-icon-size:16px', title: 'Show / hide', onclick: (e) => { e.stopPropagation(); x.hidden = !x.hidden; commit(); drawAll(); } }))));
       rows.push(L);
       if (pen) rows.push(h('div', { style: 'margin:8px 0' }, btn('Finish the path', '', () => finishPen(false), 'background:var(--primary-color,#03a9f4);color:#fff;border-color:transparent'), ' ', btn('Close it', '', () => finishPen(true)), ' ', btn('Cancel', '', () => { pen = null; drawAll(); })));
-      if (!s) { rows.push(sec('Page'), field('Background (empty = transparent)', txtIn(doc.bg, (v) => { doc.bg = v; commit(); renderShapes(); }, 'e.g. #ffffff')), h('div', { style: 'margin-top:10px;opacity:.7;font-size:12px;line-height:1.5' }, 'Tools: V select · R rectangle · E ellipse · L line · P pen. Drag a point for a curve, double-click a point to make it round or sharp, double-click a line of a path to add a point, Delete removes the selected point or shape. Arrow keys move the shape (Shift = 10).')); side.replaceChildren(...rows); return; }
+      if (!s) { rows.push(sec('Page'), field('Background (empty = transparent)', txtIn(doc.bg, (v) => { doc.bg = v; commit(); renderShapes(); }, 'e.g. #ffffff')), h('div', { style: 'margin-top:10px;opacity:.7;font-size:12px;line-height:1.5' }, 'Tools: V select · R rectangle · E ellipse · L line · P pen. Drag a point for a curve, double-click a point to make it round or sharp, double-click a line of a path to add a point, Delete removes the selected point or shape. Arrow keys move the shape (Shift = 10).')); side.replaceChildren(...rows.filter(Boolean)); return; }
       rows.push(sec('Shape'), field('Name', txtIn(s.name, (v) => { s.name = v; commit(); drawSide(); }, typeName[s.t])));
       if ((canScale(s) || animMode) && !s.hidden) {
         const b = bboxOf(s) || { x: 0, y: 0, w: 0, h: 0 }, szOk = canScale(s) && !inAnim(s);
@@ -1010,6 +1392,39 @@
             })) : null);
         }
       }
+      /* outline tools: Simplify, Offset, Continue the path */
+      if ((s.t === 'path' || s.t === 'rect' || s.t === 'ellipse') && !hasTl(s) && !(s.tl && s.tl.morph)) {
+        let tol = 0.5, od = 5, osh = false; try { tol = parseFloat(localStorage.getItem('mcd-svg-tol')) || 0.5; od = parseFloat(localStorage.getItem('mcd-svg-off')) || 5; osh = localStorage.getItem('mcd-svg-offsh') === '1'; } catch (e) { /* */ }
+        const keep = (k, v) => { try { localStorage.setItem(k, String(v)); } catch (e) { /* */ } };
+        const tolIn = numIn(tol, (v) => { if (v > 0) keep('mcd-svg-tol', v); }, { min: 0.05, step: 0.1 });
+        const offIn = numIn(od, (v) => { if (v) keep('mcd-svg-off', v); }, { step: 1 });
+        const shSel = h('select', { style: 'width:100%' }, h('option', { value: '0', selected: !osh }, 'round corners'), h('option', { value: '1', selected: osh }, 'sharp corners'));
+        shSel.addEventListener('change', () => keep('mcd-svg-offsh', shSel.value));
+        const nPts = (x) => (x.subs || []).reduce((n, q) => n + q.nodes.length, 0);
+        const doSimplify = () => {
+          if (s.t !== 'path' && !toPathShape(s)) return;
+          const t0 = parseFloat(tolIn.value) || 0.5, before = nPts(s), subs = simplifySubs(s.subs, t0);
+          s.subs = subs; pnode = null; pset.clear(); commit(); drawAll(); say('Simplified: ' + before + ' → ' + nPts(s) + ' points (precision ' + t0 + ' px). Ctrl+Z takes it back.');
+        };
+        const doOffset = () => {
+          const d = parseFloat(offIn.value); if (!d) { say('Enter the offset in px (e.g. 5 to grow, -5 to shrink).', true); return; }
+          const polys = flatSubs(shapeSubsOf(s).filter((q) => q.closed), true).filter((c) => c.length >= 3); if (!polys.length) { say('Offset works on closed outlines only.', true); return; }
+          const res = offsetPolys(polys, d, shSel.value === '1'); if (!res.length) { say('Nothing is left – the outline is too small for this offset.', true); return; }
+          /* straight-edged outline: an exact result (straight edges, true arcs); an outline with curves: a close fit (0.05 px, finer than the Simplify precision) */
+          const straight = shapeSubsOf(s).filter((q) => q.closed).every((q) => q.nodes.every((n) => !n.i && !n.o && !n.a));
+          const subs = res.map((c) => (straight && buildExact(c, res.verts, res.ad)) || fitPoly(c, true, Math.min(0.01, parseFloat(tolIn.value) || 0.01)) || { closed: true, nodes: c.map(([x, y]) => ({ x: R2(x), y: R2(y), i: null, o: null, a: null, sm: false })) });
+          const look = {}; ['fill', 'stroke', 'sw', 'op', 'cap', 'join', 'dash'].forEach((k) => { if (s[k] !== undefined) look[k] = s[k]; });
+          const nw = newShape('path', Object.assign(look, { subs, name: (s.name || label(s)) + ' ' + (d > 0 ? '+' : '') + d })); if (!nw.fill || nw.fill === 'none') nw.fill = SH ? 'rgba(77,163,255,.35)' : '#4da3ff';
+          doc.shapes.splice(doc.shapes.indexOf(s) + 1, 0, nw); sel = nw.id; msel.clear(); pnode = null; pset.clear(); commit(); drawAll(); say('Offset ' + (d > 0 ? '+' : '') + d + ' px added as a new layer above the original (Ctrl+Z takes it back).');
+        };
+        rows.push(sec('Outline'),
+          h('div', { style: 'display:grid;grid-template-columns:1fr auto;gap:0 8px;align-items:end' }, field('Simplify – precision (px)', tolIn), h('div', { style: 'margin:4px 0' }, btn('Simplify', 'Fewer points, smooth curves again (e.g. after Subtract / Union / Merge / Offset). Smaller precision = closer to the original, more points.', doSimplify))),
+          h('div', { style: 'display:grid;grid-template-columns:1fr 1fr auto;gap:0 8px;align-items:end' }, field('Offset (px, − = shrink)', offIn), field('Corners', shSel), h('div', { style: 'margin:4px 0' }, btn('Offset', 'A new layer: this outline grown (or shrunk with a negative number) by the same distance everywhere; it is simplified with the precision above', doOffset))));
+        if (s.t === 'path') {
+          const oi = s.subs.findIndex((q) => !q.closed && q.nodes.length >= 2);
+          if (oi >= 0 && !pen) rows.push(h('div', { style: 'display:flex;gap:6px;flex-wrap:wrap;margin:4px 0' }, btn('Continue from the end', 'Add more points after the last point of this open path (with the pen you can also click its end point)', () => startCont(s, oi, false)), btn('Continue from the start', 'Add more points before the first point', () => startCont(s, oi, true))));
+        }
+      }
       if (s.t === 'path') {
         const sub = s.subs[0]; rows.push(h('div', { style: 'margin:6px 0' }, btn(sub && sub.closed ? 'Open the path' : 'Close the path', '', () => { if (s.tl && s.tl.morph) { say('Remove the shape animation (its Shape track) first.', true); return; } s.subs.forEach((q) => { q.closed = !(sub && sub.closed); }); commit(); drawAll(); })));
         if (pset.size > 1) rows.push(h('div', { style: 'font-size:12px;opacity:.75' }, pset.size + ' points selected – drag one to move them all, Delete removes them. Shift + click adds / removes a point, dragging a rectangle on the empty canvas selects the points inside it (Shift keeps the previous selection).'));
@@ -1034,7 +1449,7 @@
         if (s.animRaw) rows.push(h('div', { style: 'font-size:12px;opacity:.7;margin-top:4px' }, 'This shape also has animations from the imported file (kept as they are).'));
       }
       rows.push(sec('Arrange'), h('div', { style: 'display:flex;flex-wrap:wrap;gap:6px' }, btn('To front', '', () => order('front')), btn('Up', '', () => order(1)), btn('Down', '', () => order(-1)), btn('To back', '', () => order('back')), canScale(s) ? btn('Flip ↔', '', () => flip(true)) : null, canScale(s) ? btn('Flip ↕', '', () => flip(false)) : null, btn('Duplicate', 'Ctrl+D', dup), btn('Copy', 'Ctrl+C – the layers can be pasted into another drawing or Shape', copy), btn('Paste', 'Ctrl+V', paste), btn('Delete', 'Delete', del, 'color:var(--error-color,#c62828)')));
-      side.replaceChildren(...rows);
+      side.replaceChildren(...rows.filter(Boolean)); /* replaceChildren(null) would show the text "null" */
     };
     const setT = (t, redraw) => { ptime = Math.max(0, Math.min(maxT(), R3(t))); if (phEl) phEl.style.left = (ptime / maxT() * 100) + '%'; if (tLab) tLab.textContent = ptime.toFixed(2) + ' / ' + maxT().toFixed(2) + ' s'; renderShapes(); renderOverlay(); if (redraw) drawSide(); };
     const tick = (ts) => {
@@ -1156,5 +1571,5 @@
     let src = null; if (shp.src && Array.isArray(shp.src.shapes)) { src = { shapes: JSON.parse(JSON.stringify(shp.src.shapes)) }; src.shapes.forEach(mv); }
     return { d: toD(tmp.subs), vw: R2(x1 - x0 + 2 * pad), vh: R2(y1 - y0 + 2 * pad), src, bx: x0, by: y0, bw: x1 - x0, bh: y1 - y0 };
   };
-  window.MagicCardsSvg = { version: VERSION, open, toSvg, parseSvg, parsePath, toD, fitShape };
+  window.MagicCardsSvg = { version: VERSION, open, toSvg, parseSvg, parsePath, toD, fitShape, shapeFromSvg, svgOfShape, saveToLibrary, _calc: { flatSubs, offsetPolys, fitPoly, simplifySubs, splitEdges, inNZ, arcsToBez, buildExact } }; /* _calc: the geometry helpers, for tests */
 })();

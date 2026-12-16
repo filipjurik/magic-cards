@@ -1,4 +1,4 @@
-/* magic-cards-assets (v2026.12.193) – library of images and icons stored on the Home Assistant server
+/* magic-cards-assets (v2026.12.327) – library of images and icons stored on the Home Assistant server
  * It needs the optional integration "Magic Cards Assets Library" (magic_cards_assets), which keeps the files in
  * <config>/www/magic-cards/{images,icons}/ – they are then available as /local/magic-cards/<kind>/<name>.
  * The card editor loads this file only when the library is opened (it does not slow down the dashboard).
@@ -12,7 +12,7 @@
  */
 (() => {
   if (window.MagicCardsAssets) return;
-  const VERSION = '2026.12.193';
+  const VERSION = '2026.12.327';
   const WS = 'magic_cards_assets/', UPLOAD = '/api/magic_cards_assets/upload';
   const MAX_W = 1920;
   const NAME_FIX = /[^\w .()\-]/gu;
@@ -91,7 +91,7 @@
     const { h } = H; opts = opts || {};
     const M = ed._modal(980); M.show();
     const scope = opts.kind === 'shapes' ? 'shapes' : opts.onPick && !opts.shapes ? 'pics' : 'manage'; /* shapes: a picker of shapes; pics: a picker of pictures (shapes hidden); manage: everything */
-    const S = { scope, look: true, items: [], q: '', filter: !opts.shapes && (opts.kind === 'images' || opts.kind === 'icons') || opts.kind === 'shapes' ? opts.kind : 'all', sort: 'name', err: '', msg: '', rename: null, del: null, imp: [], shrink: true, busy: false, info: null };
+    const S = { scope, look: true, items: [], q: '', filter: !opts.shapes && (opts.kind === 'images' || opts.kind === 'icons') ? opts.kind : 'all', /* the shape picker starts with shapes and SVG icons together */ sort: 'name', err: '', msg: '', rename: null, del: null, imp: [], shrink: true, busy: false, info: null };
     const hass = () => ed._hass;
     const dlg = M.dlg;
     const body = h('div', { style: 'padding:12px 16px;overflow:auto;max-height:calc(90vh - 56px);min-height:320px' });
@@ -177,7 +177,7 @@
         ...S.imp.map((r) => h('div', { style: 'display:flex;align-items:center;gap:8px;margin:6px 0;flex-wrap:wrap' },
           h('div', { style: 'width:44px;height:44px;border-radius:6px;background:repeating-conic-gradient(#ddd 0 25%,#fff 0 50%) 0 0/12px 12px;display:flex;align-items:center;justify-content:center;overflow:hidden;flex:none' }, r.url ? h('img', { src: r.url, style: 'max-width:100%;max-height:100%' }) : null),
           h('input', { type: 'text', value: r.name, style: 'flex:1;min-width:160px', disabled: r.state === 'ok' || S.busy, oninput: (e) => { r.name = e.target.value; if (r.state === 'exists' || (r.state === 'err' && r.file)) { r.state = ''; r.note = ''; } }, onchange: (e) => { r.name = e.target.value.trim(); } }),
-          h('select', { disabled: r.state === 'ok' || S.busy, onchange: (e) => { r.kind = e.target.value; } }, h('option', { value: 'images', selected: r.kind === 'images' }, 'Image'), h('option', { value: 'icons', selected: r.kind === 'icons' }, 'Icon'), h('option', { value: 'shapes', selected: r.kind === 'shapes' }, 'Shape')),
+          h('select', { disabled: r.state === 'ok' || S.busy, onchange: (e) => { r.kind = e.target.value; } }, ...(r.kind === 'shapes' ? [h('option', { value: 'shapes', selected: true }, 'SVG (saved shape)')] : [h('option', { value: 'images', selected: r.kind === 'images' }, 'Image'), h('option', { value: 'icons', selected: r.kind === 'icons' }, 'SVG')])),
           r.state === 'exists' ? h('label', { style: 'display:flex;align-items:center;gap:4px;font-size:13px' }, h('input', { type: 'checkbox', checked: r.over, onchange: (e) => { r.over = e.target.checked; r.state = ''; r.note = ''; draw(); } }), 'Overwrite') : null,
           h('span', { style: 'font-size:12px;min-width:120px;' + (r.state === 'ok' ? 'color:var(--success-color,#2e7d32)' : r.state ? 'color:var(--error-color,#c62828)' : 'opacity:.7') }, r.note || fmtSize(r.file.size)))),
         pending ? h('div', { style: 'margin-top:8px' }, h('button', { class: 'tb', disabled: S.busy, style: 'background:var(--primary-color);color:#fff;border-color:var(--primary-color)', onclick: runImport }, S.busy ? 'Importing…' : 'Import')) : null);
@@ -189,7 +189,7 @@
       const th = h('div', { style: 'height:96px;border-radius:8px;background:repeating-conic-gradient(#ddd 0 25%,#fff 0 50%) 0 0/14px 14px;display:flex;align-items:center;justify-content:center;overflow:hidden' + (isShape ? ';padding:8px;box-sizing:border-box' : '') },
         isShape ? null : h('img', { src: it.url + '?t=' + Math.round(it.mtime), loading: 'lazy', style: 'max-width:100%;max-height:100%;object-fit:contain' }));
       let layers = 0, lab = null;
-      if (isShape) loadShape(it).then((doc) => { const sv = shapeSvg(doc); if (sv) th.replaceChildren(sv); else th.textContent = '?'; layers = doc && doc.shp && doc.shp.src && doc.shp.src.shapes ? doc.shp.src.shapes.length : 0; if (layers > 1 && lab) lab.textContent = 'Shape · ' + layers + ' layers'; });
+      if (isShape) loadShape(it).then((doc) => { const sv = shapeSvg(doc); if (sv) th.replaceChildren(sv); else th.textContent = '?'; layers = doc && doc.shp && doc.shp.src && doc.shp.src.shapes ? doc.shp.src.shapes.length : 0; if (layers > 1 && lab) lab.textContent = 'SVG · ' + layers + ' layers'; });
       const nameRow = S.rename === k
         ? h('input', { type: 'text', 'data-rn': true, value: it.name, style: 'width:100%;box-sizing:border-box', onkeydown: async (e) => {
           e.stopPropagation();
@@ -215,31 +215,33 @@
           btn('mdi:delete-outline', 'Delete', () => { S.del = k; S.rename = null; draw(); }, true));
       return h('div', { style: 'border:1px solid var(--divider-color);border-radius:10px;padding:8px;display:flex;flex-direction:column;gap:6px;min-width:0' },
         th, nameRow,
-        h('div', { style: 'font-size:11px;opacity:.7;display:flex;justify-content:space-between' }, lab = h('span', {}, isShape ? 'Shape' : (it.kind === 'icons' ? 'Icon' : 'Image') + ' · ' + it.ext.toUpperCase()), h('span', {}, fmtSize(it.size))),
+        h('div', { style: 'font-size:11px;opacity:.7;display:flex;justify-content:space-between' }, lab = h('span', {}, isShape ? 'SVG' : it.kind === 'icons' ? 'SVG' : 'Image · ' + it.ext.toUpperCase()), h('span', {}, fmtSize(it.size))),
         act);
     };
 
     const view = () => {
       if (!S.info) return notInstalled();
       const oldSrv = !(S.info.kinds || []).includes('shapes'); /* an older version of the integration does not know shapes */
-      let list = S.items.filter((i) => (S.scope === 'shapes' ? i.kind === 'shapes' : S.scope === 'pics' ? i.kind !== 'shapes' && (S.filter === 'all' || i.kind === S.filter) : (S.filter === 'all' || i.kind === S.filter)) && (!S.q || i.name.toLowerCase().includes(S.q.toLowerCase())));
+      /* one kind for the user: “SVG” = the SVG files (folder icons) and the older saved shapes (.json); the picker of the SVG object offers only these */
+      const kindOk = (i) => S.filter === 'all' || (S.filter === 'svg' ? i.kind === 'icons' || i.kind === 'shapes' : i.kind === S.filter);
+      let list = S.items.filter((i) => (S.scope === 'shapes' ? i.kind === 'shapes' || (i.kind === 'icons' && i.ext === 'svg') : S.scope === 'pics' ? i.kind !== 'shapes' && kindOk(i) : kindOk(i)) && (!S.q || i.name.toLowerCase().includes(S.q.toLowerCase())));
       list = list.slice().sort((a, b) => (S.sort === 'newest' ? b.mtime - a.mtime : S.sort === 'size' ? b.size - a.size : a.name.toLowerCase().localeCompare(b.name.toLowerCase())));
       const fi = h('input', { type: 'file', multiple: true, accept: (S.info.extensions || []).map((x) => '.' + x).join(','), style: 'display:none', onchange: (e) => { const f = [...e.target.files]; e.target.value = ''; if (f.length) addFiles(f); } });
       return [
         S.err ? h('div', { style: 'background:var(--error-color,#c62828);color:#fff;padding:8px 12px;border-radius:8px;margin-bottom:10px;font-size:13px' }, S.err) : null,
         S.msg ? h('div', { style: 'background:var(--success-color,#2e7d32);color:#fff;padding:8px 12px;border-radius:8px;margin-bottom:10px;font-size:13px' }, S.msg) : null,
         oldSrv && S.scope !== 'pics' ? h('div', { style: 'background:var(--warning-color,#ef6c00);color:#fff;padding:8px 12px;border-radius:8px;margin-bottom:10px;font-size:13px' }, 'Shapes need a newer version of the integration Magic Cards Assets Library (1.1.0). Copy its new files into custom_components/magic_cards_assets and restart Home Assistant.') : null,
-        S.scope === 'shapes' ? h('label', { style: 'display:flex;align-items:center;gap:6px;font-size:13px;margin-bottom:10px', title: 'The file also holds the fill color / gradient, stroke, shadow and animation of the shape' },
+        S.scope === 'shapes' && S.items.some((i) => i.kind === 'shapes') ? h('label', { style: 'display:flex;align-items:center;gap:6px;font-size:13px;margin-bottom:10px', title: 'An older saved shape also holds the fill color / gradient, stroke, shadow and animation' },
           h('input', { type: 'checkbox', checked: S.look, onchange: (e) => { S.look = e.target.checked; } }), 'Also apply the look of the shape (color, gradient, stroke, shadow, animation) when using it') : null,
         h('div', { style: 'display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px' },
           h('input', { type: 'search', placeholder: 'Search…', value: S.q, style: 'flex:1;min-width:160px', oninput: (e) => { S.q = e.target.value; const pos = e.target.selectionStart; draw(); const i = body.querySelector('input[type=search]'); if (i) { i.focus(); try { i.setSelectionRange(pos, pos); } catch (er) { /* */ } } } }),
-          ...(S.scope === 'shapes' ? [] : [chip('All', 'all', 'filter'), chip('Images', 'images', 'filter'), chip('Icons', 'icons', 'filter')].concat(S.scope === 'manage' ? [chip('Shapes', 'shapes', 'filter')] : [])),
+          ...(S.scope === 'shapes' ? [] : [chip('All', 'all', 'filter'), chip('Images', 'images', 'filter'), chip('SVG', 'svg', 'filter')]),
           h('select', { title: 'Sort', onchange: (e) => { S.sort = e.target.value; draw(); } }, h('option', { value: 'name', selected: S.sort === 'name' }, 'Sort: name'), h('option', { value: 'newest', selected: S.sort === 'newest' }, 'Sort: newest'), h('option', { value: 'size', selected: S.sort === 'size' }, 'Sort: size')),
           fi, ed._svgDlg && S.scope !== 'shapes' ? h('button', { class: 'tb', title: 'Draw a new SVG icon or picture', onclick: () => ed._svgDlg({ onSaved: () => load() }) }, h('ha-icon', { icon: 'mdi:vector-curve', style: '--mdc-icon-size:16px' }), 'SVG editor') : null, h('button', { class: 'tb', style: 'background:var(--primary-color);color:#fff;border-color:var(--primary-color)', onclick: () => fi.click() }, 'Import files…')),
         importPanel(),
         list.length
           ? h('div', { style: 'display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px' }, list.map(card))
-          : h('div', { style: 'padding:30px;text-align:center;opacity:.7' }, S.items.length ? 'Nothing matches the search.' : (S.scope === 'shapes' ? 'No shapes saved yet. Use “Save to library…” in the Shape section of an object.' : 'The library is empty. Use “Import files…” to add images (PNG, JPEG, WebP, GIF, AVIF), SVG icons and shapes.')),
+          : h('div', { style: 'padding:30px;text-align:center;opacity:.7' }, S.items.length ? 'Nothing matches the search.' : (S.scope === 'shapes' ? 'No SVG yet. Use “Import files…” to add one, or “Save to library…” in the SVG section of an object.' : 'The library is empty. Use “Import files…” to add images (PNG, JPEG, WebP, GIF, AVIF), SVG icons and shapes.')),
         h('div', { style: 'margin-top:12px;font-size:12px;opacity:.7' }, `${S.items.length} file${S.items.length === 1 ? '' : 's'} · stored in www/magic-cards on the server (/local/magic-cards/…) · SVG files must not contain scripts or external links.`)];
     };
 
