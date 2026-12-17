@@ -128,9 +128,9 @@ Found a bug or have an idea? Please open an [issue](https://github.com/filipjuri
 
 ## Support the project
 
-Magic Cards is free and developed in my spare time. If it saves you time and you would like to support further development, you can buy me a coffee via [PayPal](https://paypal.me/filipjurik). Thank you!
+Magic Cards is free and developed in my spare time. If it saves you time and you would like to support further development, you can buy me a coffee via [PayPal](https://paypal.me/fijur76). Thank you!
 
-[![Support via PayPal](https://img.shields.io/badge/Support-PayPal-0070ba?logo=paypal&logoColor=white)](https://paypal.me/filipjurik)
+[![Support via PayPal](https://img.shields.io/badge/Support-PayPal-0070ba?logo=paypal&logoColor=white)](https://paypal.me/fijur76)
 
 ## License
 
