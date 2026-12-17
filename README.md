@@ -109,7 +109,8 @@ The popup feature of the card works on its own. If you want to open popups from 
 
 | File | Purpose |
 | --- | --- |
-| `dist/magic-cards.js` | The card and the editor (the file registered as a dashboard resource) |
+| `dist/magic-cards.js` | The card and all its objects (the file registered as a dashboard resource) |
+| `dist/magic-cards-editor.js` | The card editor (loaded only when a card is edited, not on the dashboard) |
 | `dist/magic-cards-popup.js` | Popup engine (loaded together with the card) |
 | `dist/magic-cards-template.js` | Template helper (loaded when the editor needs it) |
 | `dist/magic-cards-action.js` | Service helper for the *Call service* action |
