@@ -65,9 +65,10 @@ A slider can also be used as a countdown: a timer that counts down to a time sta
 
 Add them with **+ Add setting…** in the object panel.
 
-- **Glass** (Rectangle, Circle, Image, Icon, SVG) – blur, brightness, contrast, saturation, hue, tint, light direction, shine and lens flare act on everything under the object. **Glass on** adds magnification and bulge; **Magnify everything under the glass** also magnifies objects and text (Chromium browsers only). An Icon with a transparent background gets the shape of its symbol, an SVG the shape of its outline (**Show only the glass** hides the drawn SVG).
+- **Glass** (Rectangle, Circle, Image, Icon, SVG) – blur, brightness, contrast, saturation, hue, tint, light direction, shine and lens flare act on everything under the object. **Glass on** adds magnification and bulge; **Magnify everything under the glass** also magnifies objects and text (Chromium browsers only); with it, **Edge refraction** and **Edge reach** bend the picture only near the rim of the glass, like the thick edge of a lens. An Icon with a transparent background gets the shape of its symbol, an SVG the shape of its outline (**Show only the glass** hides the drawn SVG).
 - **Edge light** (Rectangle, Circle, Icon, Image, SVG) – one or more rings inside the object with distance, thickness, colour, opacity, blur and an arc.
 - **Filters (CSS filter)** (Rectangle, Circle, Text, Icon, SVG, Group) – blur, brightness, contrast, grayscale, hue rotate, invert, opacity, saturate, sepia and a drop shadow.
+- **Mask:** when a single shape cuts something out of an object at full strength, the soft edge of the object's blur is kept. A mask that is a group, an icon or a text, or has an opacity below 100 %, cuts at the edge of the object box.
 - **Blending with the backdrop** works for every object, also inside groups and Tabs. A container with its own background, border, shadow, opacity, transform or filter is an isolated layer.
 - All of these can also change in an object state (**While hovered**, **While pressed**, **After a click / tap**, entity states).
 
@@ -77,6 +78,17 @@ Add them with **+ Add setting…** in the object panel.
 - A new object appears in the middle of the card; a pasted object keeps its place on the card.
 - With several objects selected, **Scale together** scales them in proportion.
 - A Group also has **Action (tap / hold)** and **Ripple effect**.
+- Moving layers into a Free group in the layer list makes the group wrap them at once (the objects stay where they were on the card); **Fit the group to its objects** also counts groups inside it that have no size of their own.
+- Copy, duplicate and paste keep everything as it is, including the locks of the objects inside a group.
+
+## Working in the editor
+
+- The toolbar and the canvas are pinned at the top while you scroll the settings. A zoomed canvas keeps its position when you change layers.
+- A setting added with **+ Add setting...** is placed at the top of the list, next to the canvas.
+- **Copy / Paste of one setting:** every setting has Copy and Paste icons in its header. Copy a setting of one object and paste it into the same setting of another object (for example the Glass of a Rectangle into a Circle). Settings an object does not have cannot be pasted into it.
+- Numbers and texts typed into fields are applied when you press Enter or leave the field; colour palettes and sliders update the canvas while you drag. A change that moves or resizes nothing is shown in the preview without rebuilding the whole card, so animations keep running.
+- The popup setting and Views are in the **Card** tab; **Design** only has a switch between the views.
+
 ## Rotating and resizing on the canvas
 
 - Drag a corner or side handle; **Shift** keeps the proportions, **Ctrl** resizes from the center, **Ctrl + Shift** both.

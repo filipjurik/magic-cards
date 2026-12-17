@@ -1,5 +1,5 @@
 /*!
- * magic-cards  (v2026.12.328) – part of the Magic Cards bundle
+ * magic-cards  (v2026.12.355) – part of the Magic Cards bundle
  * WYSIWYG card designer for Home Assistant – standalone, no dependency on custom:button-card.
  *   custom:magic-cards  – the card; drawn by its own renderer <mcd2-card>
  *   visual editor             – canvas (drag / resize), object tree,
@@ -589,16 +589,25 @@
    * (m = modified by id, n = new, d = deleted ids, o = id order); otherwise it is a key → difference map. */
   const TH_KEYS = ['theme_base', 'themes'];
   const thStrip = (c) => { const o = Object.assign({}, c); TH_KEYS.forEach((k) => { delete o[k]; }); return o; };
-  const thSame = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+  /* deep equality without building strings (JSON.stringify of both sides at every level of thDiff cost ~45 ms per edit on a 100 kB card with three extra themes); undefined values count as missing keys, like in JSON */
+  const thSame = (a, b) => {
+    if (a === b) return true;
+    if (!a || !b || typeof a !== 'object' || typeof b !== 'object') return false;
+    const aa = Array.isArray(a); if (aa !== Array.isArray(b)) return false;
+    if (aa) { if (a.length !== b.length) return false; for (let i = 0; i < a.length; i++) if (!thSame(a[i], b[i])) return false; return true; }
+    let n = 0; for (const k in a) { if (a[k] === undefined) continue; n++; if (!thSame(a[k], b[k])) return false; }
+    for (const k in b) if (b[k] !== undefined) n--;
+    return n === 0;
+  };
   const thIdKeyed = (a) => Array.isArray(a) && a.length > 0 && a.every((x) => isObj(x) && typeof x.id === 'string' && x.id !== '') && new Set(a.map((x) => x.id)).size === a.length;
   function thDiff(a, b) {
-    if (thSame(a, b)) return undefined;
-    if (isObj(a) && isObj(b)) {
+    if (isObj(a) && isObj(b)) { /* no whole-tree comparison first: every child decides for itself (equal children give undefined) */
       const d = {};
       Object.keys(a).forEach((k) => { if (!(k in b)) d[k] = { $del: 1 }; });
       Object.keys(b).forEach((k) => { if (!(k in a)) d[k] = { $set: clone(b[k]) }; else { const x = thDiff(a[k], b[k]); if (x !== undefined) d[k] = x; } });
-      return d;
+      return Object.keys(d).length ? d : undefined;
     }
+    if (thSame(a, b)) return undefined;
     if (thIdKeyed(a) && (thIdKeyed(b) || (Array.isArray(b) && !b.length))) {
       const ma = new Map(a.map((x) => [x.id, x])), mb = new Map(b.map((x) => [x.id, x]));
       const A = { m: {}, n: [], d: [] };
@@ -629,6 +638,9 @@
     const m = thStrip(full), b = full && full.theme_base, d = full && full.themes && full.themes[t];
     return !b || t === b || !isObj(d) ? m : thApply(m, d);
   }
+  /* the theme chosen on THIS device by the "Switch theme" action ('' = automatic: light / dark by Home Assistant) */
+  const devTheme = () => { try { return localStorage.getItem('mcd-theme') || ''; } catch (e) { return ''; } };
+  const setDevTheme = (n) => { try { if (!n || n === 'auto') localStorage.removeItem('mcd-theme'); else localStorage.setItem('mcd-theme', n); } catch (e) { /* */ } window.dispatchEvent(new CustomEvent('mc-theme-set')); };
 
   /* ───── responsive layouts ─────
    * cfg.layouts = [{ id, max_width, height?, grid?, objects?: { <object id>: { <geometry css keys>, abs? } } }]
@@ -713,7 +725,7 @@
   /* "freezing" the other theme when the base is edited: the look of existing objects and of the card in the other theme stays, the structure is shared
    * (new / deleted / reordered objects and views) and the content keys (entity, actions, name…) */
   const TH_SHARED_OBJ = ['id', 'kind', 'name', 'tab', 'entity', 'tap_action', 'hold_action', 'double_tap_action', 'lockrole', 'view', 'locked', 'hidden', 'abs', 'popup'];
-  const TH_KEEP_CARD = ['css', 'objects', 'views', 'theme_base', 'themes'];
+  const TH_KEEP_CARD = ['css', 'objects', 'views', 'theme_base', 'themes', 'bg_image', 'states'];
   function thFreeze(oldM, newM, oldO) {
     const syncList = (nl, ol, oldl) => {
       nl = Array.isArray(nl) ? nl : []; ol = Array.isArray(ol) ? ol : []; oldl = Array.isArray(oldl) ? oldl : [];
@@ -734,6 +746,8 @@
     Object.keys(newM).forEach((k) => { if (!TH_KEEP_CARD.includes(k)) out[k] = clone(newM[k]); });
     Object.keys(out).forEach((k) => { if (!TH_KEEP_CARD.includes(k) && !(k in newM)) delete out[k]; });
     out.objects = syncList(newM.objects, out.objects, oldM.objects);
+    /* the card background image and the looks of the card states belong to the theme (not shared): the other theme keeps its own, a new state comes from the edited one */
+    if (isObj(newM.states)) { const os = isObj(oldO.states) ? oldO.states : {}, ns = {}; Object.keys(newM.states).forEach((id) => { ns[id] = clone(id in os ? os[id] : newM.states[id]); }); out.states = ns; } else delete out.states;
     if (newM.views) out.views = syncList(newM.views, out.views, oldM.views); else delete out.views;
     return out;
   }
@@ -1738,7 +1752,7 @@ c.stWhen = sts.map((x) => String(x.state == null ? '' : x.state));
     if ((o.kind !== 'box' && o.kind !== 'circle' && o.kind !== 'image' && o.kind !== 'icon' && o.kind !== 'shape') || !isObj(o.lens)) return '';
     { const L0 = o.lens; if (L0.v === 2 ? !Object.keys(L0).some((k) => k !== 'v' && L0[k] !== '' && L0[k] !== undefined && L0[k] !== false) : !L0.on) return ''; } /* Glass v2 works without 'on' (blur / colors); 'on' = the magnification */
     /* Glass (v = 2): one block = blur / colors of everything under the object + optional magnification of the pictures under it + highlights. A lens saved before (no v) keeps its old defaults (150 % / 60 %) and its blur only blurs the magnified copy. */
-    const L = o.lens, c = { v: L.v, on: L.on, all: L.all, fl: L.flare ? 1 : undefined, fa: L.flareAmt, fz: L.flareSize, z: L.zoom, b: L.bulge, bl: L.blur, br: L.bri, ct: L.con, sa: L.sat, hu: L.hue, tc: L.tint, ta: L.tintAmt, la: L.light, ls: L.shine, r: o.css && o.css['border-radius'] };
+    const L = o.lens, c = { v: L.v, on: L.on, all: L.all, fl: L.flare ? 1 : undefined, fa: L.flareAmt, fz: L.flareSize, z: L.zoom, b: L.bulge, es: L.edge, ed: L.edgeDist, bl: L.blur, br: L.bri, ct: L.con, sa: L.sat, hu: L.hue, tc: L.tint, ta: L.tintAmt, la: L.light, ls: L.shine, r: o.css && o.css['border-radius'] };
     if (L.v !== 2) { if (c.z === undefined || c.z === '') c.z = 150; if (c.b === undefined || c.b === '') c.b = 60; }
     if (o.kind === 'image' && L.v === 2 && LM && o.src && !/\[\[\[/.test(o.src)) { c.mu = o.src; c.ms = LM.sz; c.mp = LM.pos; }
     /* Icon: when the background of the object is completely transparent the glass has the shape of the glyph (mcd2-lens reads its path from the ha-icon next to it), otherwise the shape of the whole object */
@@ -2215,6 +2229,8 @@ c.stWhen = sts.map((x) => String(x.state == null ? '' : x.state));
       : `<path fill-rule='evenodd' d='M0 0H${T.w}V${T.h}H0Z${shape}'/>`;
     const svg = `<svg xmlns='http://www.w3.org/2000/svg' width='${T.w}' height='${T.h}' viewBox='0 0 ${T.w} ${T.h}'>${body}</svg>`;
     const url = `url("data:image/svg+xml,${encodeURIComponent(svg)}")`, sz = `${T.w}px ${T.h}px`;
+    /* "cut out" of a single shape with the full strength: a mask image covers only the box of the object, so everything of the object outside its box (the soft edge of a blur / drop-shadow filter, a glow) was cut off and a blurred object looked as if its filter was ignored (mask-clip: no-clip does not help in Chromium, tested). A clip-path (a huge rectangle with the shape cut out, evenodd) is applied AFTER the filter and is not limited to the box. A group mask, an icon / text mask and a mask object with opacity < 1 (partial cut) still use the mask image. */
+    if (o.mask.mode !== 'in' && !isGrp && !glyph && shape && al >= 1) return { 'clip-path': `path(evenodd, "M-100000 -100000H100000V100000H-100000Z${shape}")` };
     return { '-webkit-mask-image': url, 'mask-image': url, '-webkit-mask-size': sz, 'mask-size': sz, '-webkit-mask-repeat': 'no-repeat', 'mask-repeat': 'no-repeat', '-webkit-mask-position': '0 0', 'mask-position': '0 0' };
   }
   /* Card object: a state can have its own embedded card. An embedded card cannot be switched by a template, so every such card is drawn as a separate layer
@@ -2321,7 +2337,7 @@ c.stWhen = sts.map((x) => String(x.state == null ? '' : x.state));
       }
       if (o.kind === 'card') {
         cf[o.id] = { card: clone(isObj(o.card) ? o.card : { type: 'markdown', content: '' }) };
-        /* the Card object is a holder for a foreign card; since 2026.12.328 the holder may have a background, border, shadow, rounding and a backdrop filter (glass) */
+        /* the Card object is a holder for a foreign card; since 2026.12.355 the holder may have a background, border, shadow, rounding and a backdrop filter (glass) */
         Object.keys(css).forEach((k) => { if (/^(padding|overflow|color|font|text|letter|line-height)/.test(k)) delete css[k]; });
         if (css['border-radius']) css.overflow = 'hidden'; /* the rounding clips the embedded card */
         /* 'auto' explicitly: inside a Group / Tabs the parent is transparent to the mouse (none) and the embedded card would inherit it (no clicks) */
@@ -5663,16 +5679,29 @@ svg{position:absolute;inset:0;width:100%;height:100%;display:block;overflow:visi
 .fl::after{transform:rotate(90deg)}`;
     const MAPS = new Map();
     /* the displacement map of a lens w x h: magnification m(r) = zoom * (1 + bulge * (1 - r^2)), r = the normalised distance from the centre (ellipse); R / G channel = the shift of the sample point */
-    const lensMap = (w, h, z, b) => {
-      const key = [Math.round(w), Math.round(h), z, b].join('|'); let r = MAPS.get(key); if (r) return r;
-      const cw = Math.max(2, Math.min(512, Math.ceil(w))), ch = Math.max(2, Math.min(512, Math.ceil(h))), c = document.createElement('canvas'); c.width = cw; c.height = ch;
-      const g = c.getContext('2d'), id = g.createImageData(cw, ch), d = id.data, kmax = Math.max(0.0001, Math.abs(1 - 1 / (z * (1 + b))), Math.abs(1 - 1 / z)), S = Math.max(2, kmax * Math.max(w, h) * 1.02);
+    /* es = edge refraction strength (px of shift at the edge, + = the picture is pulled from outside = compressed rim, - = from inside), ed = how far from the edge it reaches (px), R = corner radius (px). The size is rounded UP to 8 px steps, so dragging a resize handle reuses the cached maps (the feImage stretches the map to the real size). */
+    const lensMap = (w0, h0, z, b, es, ed, R0) => {
+      es = es || 0; ed = Math.max(1, ed || 12); const w = Math.max(8, Math.ceil(w0 / 8) * 8), h = Math.max(8, Math.ceil(h0 / 8) * 8), R = Math.max(0, Math.min(R0 || 0, Math.min(w, h) / 2));
+      const key = [w, h, z, b, es, ed, Math.round(R)].join('|'); let r = MAPS.get(key); if (r) return r;
+      const cw = Math.max(2, Math.min(512, w)), ch = Math.max(2, Math.min(512, h)), c = document.createElement('canvas'); c.width = cw; c.height = ch;
+      const g = c.getContext('2d'), id = g.createImageData(cw, ch), d = id.data, kmax = Math.max(0.0001, Math.abs(1 - 1 / (z * (1 + b))), Math.abs(1 - 1 / z)), S = Math.max(2, kmax * Math.max(w, h) * 1.02, Math.abs(es) * 1.02);
+      const hx = w / 2, hy = h / 2, ex = !!es;
       for (let y = 0; y < ch; y++) for (let x = 0; x < cw; x++) {
         const u = (x + 0.5) / cw * 2 - 1, v = (y + 0.5) / ch * 2 - 1, r2 = Math.min(1, u * u + v * v), k = 1 - 1 / (z * (1 + b * (1 - r2))), p = (y * cw + x) * 4;
-        d[p] = Math.max(0, Math.min(255, Math.round(128 + (-k * u * w / 2) / S * 255))); d[p + 1] = Math.max(0, Math.min(255, Math.round(128 + (-k * v * h / 2) / S * 255))); d[p + 2] = 128; d[p + 3] = 255;
+        let sx = -k * u * w / 2, sy = -k * v * h / 2;
+        if (ex) { /* rounded-rectangle distance from the edge (px) and the outward normal */
+          const px = u * hx, py = v * hy, qx = Math.abs(px) - (hx - R), qy = Math.abs(py) - (hy - R), ox = Math.max(qx, 0), oy = Math.max(qy, 0), ol = Math.hypot(ox, oy);
+          const dist = R - (ol + Math.min(Math.max(qx, qy), 0)); /* > 0 inside */
+          if (dist < ed * 5) {
+            let nx, ny; if (ol > 0) { nx = ox / ol; ny = oy / ol; } else if (qx > qy) { nx = 1; ny = 0; } else { nx = 0; ny = 1; }
+            const f = es * Math.exp(-Math.max(0, dist) / ed); sx += f * nx * (px < 0 ? -1 : 1); sy += f * ny * (py < 0 ? -1 : 1);
+          }
+        }
+        d[p] = Math.max(0, Math.min(255, Math.round(128 + sx / S * 255))); d[p + 1] = Math.max(0, Math.min(255, Math.round(128 + sy / S * 255))); d[p + 2] = 128; d[p + 3] = 255;
       }
       g.putImageData(id, 0, 0); r = { url: c.toDataURL(), S }; if (MAPS.size > 40) MAPS.clear(); MAPS.set(key, r); return r;
     };
+    const radOf = (el, w, h) => { const s = getComputedStyle(el).borderTopLeftRadius || '0'; let v = parseFloat(s) || 0; if (/%/.test(s)) v = v * Math.min(w, h) / 100; return Math.min(v, Math.min(w, h) / 2); };
     /* the outermost absolute z-index on the way up to the card (the stacking order of the top-level object that contains el) */
     const topZ = (el, host) => { let z = 0, n = el, g = 0; while (n && n !== host && g++ < 80) { if (n.nodeType === 1) { const cs = getComputedStyle(n); if (cs.position !== 'static' && cs.zIndex !== 'auto' && !isNaN(+cs.zIndex)) z = +cs.zIndex; } n = n.parentNode || n.host; } return z; };
     const par = (fit, pos) => { /* SVG preserveAspectRatio from a CSS fit and position */
@@ -5780,13 +5809,13 @@ svg{position:absolute;inset:0;width:100%;height:100%;display:block;overflow:visi
             this._bk.style.webkitMask = mk; this._bk.style.mask = mk;
           }
         }
-        const mag = c.v === 2 && c.on && (nn0(c.z, 100) > 100 || nn0(c.b, 0) !== 0);
+        const mag = c.v === 2 && c.on && (nn0(c.z, 100) > 100 || nn0(c.b, 0) !== 0 || nn0(c.es, 0) !== 0);
         if (c.v === 2 && (!mag || c.all)) {
           /* Glass without magnification: no copy of the pictures, only the blur / colors of what is under it. With "Magnify everything" (c.all) the magnification is part of the backdrop-filter itself (an SVG displacement filter, Chromium only), so objects and text under the glass are magnified too (and no copy is needed). */
           const o0 = cl.querySelector('.s'); if (o0) o0.remove(); const sgr = (r) => [r.left, r.top, r.width, r.height].map((v) => Math.round(v * 2) / 2).join(','); this._srefs = this._gi ? [this._gi] : []; this._sig = [sgr(me)].concat(this._srefs.map((e) => sgr(e.getBoundingClientRect()))).join('|');
           let fk = this.querySelector(':scope > .fk'); /* the SVG filter is a light child of the host (shown through the slot): url(#id) is looked up in the tree of the host */
           if (mag && c.all) {
-            const sc2 = me.width / (this.offsetWidth || me.width) || 1, lw2 = me.width / sc2, lh2 = me.height / sc2, z2 = Math.max(1, nn0(c.z, 100) / 100), b2 = Math.max(-0.9, nn0(c.b, 0) / 100), mp2 = lensMap(lw2, lh2, z2, b2), id2 = 'k' + this._fk, k2 = [Math.round(lw2), Math.round(lh2), z2, b2].join('|');
+            const sc2 = me.width / (this.offsetWidth || me.width) || 1, lw2 = me.width / sc2, lh2 = me.height / sc2, z2 = Math.max(1, nn0(c.z, 100) / 100), b2 = Math.max(-0.9, nn0(c.b, 0) / 100), es2 = nn0(c.es, 0), ed2 = nn0(c.ed, 12), mp2 = lensMap(lw2, lh2, z2, b2, es2, ed2, radOf(this, lw2, lh2)), id2 = 'k' + this._fk, k2 = [Math.round(lw2), Math.round(lh2), z2, b2, es2, ed2, Math.round(radOf(this, lw2, lh2))].join('|');
             if (!fk || fk.__k !== k2) {
               if (fk) fk.remove();
               fk = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); fk.setAttribute('class', 'fk'); fk.setAttribute('width', '0'); fk.setAttribute('height', '0'); fk.style.cssText = 'position:absolute;left:0;top:0'; fk.__k = k2;
@@ -5803,8 +5832,8 @@ svg{position:absolute;inset:0;width:100%;height:100%;display:block;overflow:visi
         this._srefs = srcs.map((s) => s.el); this._sig = [sg(me)].concat(srcs.map((s) => sg(s.rect))).join('|');
         const old = cl.querySelector('.s'); if (!srcs.length) { if (old) old.remove(); return; }
         const n = (v, d) => (v === undefined || v === null || v === '' || isNaN(+v) ? d : +v);
-        const lw = me.width / sc, lh = me.height / sc, z = Math.max(1, n(c.z, c.v === 2 ? 100 : 150) / 100), b = Math.max(-0.9, n(c.b, c.v === 2 ? 0 : 60) / 100), mp = lensMap(lw, lh, z, b), id = 'f' + this._fk;
-        const key = [Math.round(lw), Math.round(lh), z, b].concat(srcs.map((s) => [s.url, Math.round((s.rect.left - me.left) / sc), Math.round((s.rect.top - me.top) / sc), Math.round(s.rect.width / sc), Math.round(s.rect.height / sc), s.fit, s.pos, s.op].join(','))).join('|');
+        const lw = me.width / sc, lh = me.height / sc, z = Math.max(1, n(c.z, c.v === 2 ? 100 : 150) / 100), b = Math.max(-0.9, n(c.b, c.v === 2 ? 0 : 60) / 100), es = n(c.es, 0), ed = n(c.ed, 12), rd = radOf(this, lw, lh), mp = lensMap(lw, lh, z, b, es, ed, rd), id = 'f' + this._fk;
+        const key = [Math.round(lw), Math.round(lh), z, b, es, ed, Math.round(rd)].concat(srcs.map((s) => [s.url, Math.round((s.rect.left - me.left) / sc), Math.round((s.rect.top - me.top) / sc), Math.round(s.rect.width / sc), Math.round(s.rect.height / sc), s.fit, s.pos, s.op].join(','))).join('|');
         const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/"/g, '&quot;');
         if (!old || old.__k !== key) {
           const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); s.setAttribute('class', 's'); s.__k = key;
@@ -6584,6 +6613,7 @@ ha-icon.arr{flex:none;display:flex;--mdc-icon-size:20px;opacity:.75;transition:t
         else if (a.action === 'magic-popup') { if (a.popup && window.MagicCardsPopup) window.MagicCardsPopup.open(popupReq(a)); }
         else if (a.action === 'magic-keypad') fire(this, 'mc-keypad', { key: a.key || '1' });
         else if (a.action === 'magic-lock') fire(this, 'mc-lock', {});
+        else if (a.action === 'magic-theme') fire(this, 'mc-theme', { theme: a.theme });
         else if (a.action === 'magic-state') fire(this, 'mc-state', { state: a.state, mode: a.mode });
         else if (a.action === 'perform-action' || a.action === 'call-service') {
           const [d, s] = String(a.perform_action || a.service || '').split('.');
@@ -6773,10 +6803,15 @@ ha-icon.arr{flex:none;display:flex;--mdc-icon-size:20px;opacity:.75;transition:t
       _crawl(ents) {
         const c = this._c, v = this._view, gap = c.gap || '40px';
         const build = (k) => { const tr = document.createElement('div'); tr.className = 'track' + (c.dir === 'rtl' ? '' : ' rev'); for (let n = 0; n < k; n++) { const s = document.createElement('div'); s.className = 'seq'; s.style.paddingRight = gap; ents.forEach((en, j) => { const e = this._el(en); if (j) e.style.marginLeft = gap; s.append(e); }); tr.append(s); } return tr; };
-        v.innerHTML = ''; v.style.padding = ''; const tr = build(1); v.append(tr); this._tr = tr;
+        /* the card is re-created on every config change (the editor preview): the measured width of this very content is remembered per object (window.__mcdTk), so the NEW ticker starts at once in the right phase and is not re-measured / replaced (before it showed one frame at the start position and then jumped) */
+        const cw = this._S.cw && this._S.cw.key === this._sig ? this._S.cw : null;
+        v.innerHTML = ''; v.style.padding = ''; const tr = build(cw ? cw.k : 1); if (cw) { tr.style.setProperty('--tkw', cw.W + 'px'); this._anim(tr, cw.W); } v.append(tr); this._tr = tr;
         const fit = () => {
           const sq = tr.querySelector('.seq'); const W = sq.offsetWidth, vw = v.clientWidth; if (!W || !vw) return;
-          const k = Math.max(2, Math.ceil(vw / W) + 1), t2 = build(k);
+          const k = Math.max(2, Math.ceil(vw / W) + 1);
+          this._S.cw = { key: this._sig, W, k };
+          if (cw && Math.abs(cw.W - W) < 0.5 && cw.k === k) return; /* the remembered numbers were right: nothing to replace */
+          const t2 = build(k);
           tr.replaceWith(t2); this._tr = t2; t2.style.setProperty('--tkw', W + 'px'); this._anim(t2, W);
         };
         requestAnimationFrame(fit); if (!this._ro && window.ResizeObserver) { this._ro = new ResizeObserver(() => { if (this._disp === 'crawl') this._upd2(); }); this._ro.observe(this); }
@@ -6791,13 +6826,14 @@ ha-icon.arr{flex:none;display:flex;--mdc-icon-size:20px;opacity:.75;transition:t
         const c = this._c, v = this._view; v.style.padding = ''; v.style.setProperty('--tt', (c.trans > 0 ? c.trans : 0.5) + 's');
         const J = { start: 'flex-start', end: 'flex-end' }[c.justify] || 'center', T = (c.trans > 0 ? c.trans : 0.5) * 1000;
         const slide = (en) => { const s = document.createElement('div'); s.className = 'sl'; s.style.justifyContent = J; if (c.pad) s.style.padding = '0 ' + c.pad; s.append(this._el(en)); return s; };
+        if (this._ci === undefined && this._S.ci !== undefined) { this._ci = this._S.ci; this._cts = this._S.cts; } /* a re-created ticker (editor preview) continues with the item it showed */
         let ix = ents.findIndex((x) => x.i === this._ci && x.ts === this._cts); if (ix < 0) ix = 0;
         if (jump) ix = c.newLast ? ents.length - 1 : 0;
         const en = ents[ix], old = this._sl;
         if (!old || !old.parentNode) { v.innerHTML = ''; const s = slide(en); v.append(s); this._sl = s; }
         else if (jump) { const s = slide(en); s.style.transform = 'translateY(100%)'; v.append(s); void s.offsetWidth; old.style.transform = 'translateY(-100%)'; s.style.transform = 'translateY(0)'; this._sl = s; setTimeout(() => { try { old.remove(); } catch (e) { /* */ } }, T + 60); }
         else { const s = slide(en); old.replaceWith(s); this._sl = s; }
-        this._ci = en.i; this._cts = en.ts;
+        this._ci = en.i; this._cts = en.ts; this._S.ci = en.i; this._S.cts = en.ts;
         clearInterval(this._rt); this._rt = 0;
         if (ents.length > 1) this._rt = setInterval(() => this._next(), (c.hold > 0 ? c.hold * 1000 : 3000) + T);
       }
@@ -6806,7 +6842,7 @@ ha-icon.arr{flex:none;display:flex;--mdc-icon-size:20px;opacity:.75;transition:t
         let j = ents.findIndex((x) => x.i === this._ci && x.ts === this._cts); j = (j + 1) % ents.length;
         const en = ents[j], old = this._sl, J = { start: 'flex-start', end: 'flex-end' }[c.justify] || 'center';
         const s = document.createElement('div'); s.className = 'sl'; s.style.justifyContent = J; if (c.pad) s.style.padding = '0 ' + c.pad; s.append(this._el(en)); s.style.transform = 'translateY(100%)'; v.append(s); void s.offsetWidth;
-        old.style.transform = 'translateY(-100%)'; s.style.transform = 'translateY(0)'; this._sl = s; this._ci = en.i; this._cts = en.ts;
+        old.style.transform = 'translateY(-100%)'; s.style.transform = 'translateY(0)'; this._sl = s; this._ci = en.i; this._cts = en.ts; this._S.ci = en.i; this._S.cts = en.ts;
         setTimeout(() => { try { old.remove(); } catch (e) { /* */ } }, ((c.trans > 0 ? c.trans : 0.5) * 1000) + 60);
       }
       _bind(d, i) {
@@ -6834,6 +6870,7 @@ ha-icon.arr{flex:none;display:flex;--mdc-icon-size:20px;opacity:.75;transition:t
         else if (a.action === 'magic-page') fire(this, 'mc-view', { page: a.page || 'next' });
         else if (a.action === 'magic-tab') tabAct(this, a);
         else if (a.action === 'magic-popup') { if (a.popup && window.MagicCardsPopup) window.MagicCardsPopup.open(popupReq(a)); }
+        else if (a.action === 'magic-theme') fire(this, 'mc-theme', { theme: a.theme });
         else if (a.action === 'magic-state') fire(this, 'mc-state', { state: a.state, mode: a.mode });
         else if (a.action === 'perform-action' || a.action === 'call-service') {
           const [d, s] = String(a.perform_action || a.service || '').split('.');
@@ -6863,7 +6900,7 @@ ha-icon.arr{flex:none;display:flex;--mdc-icon-size:20px;opacity:.75;transition:t
     const loadEditor = () => {
       if (customElements.get('magic-cards-editor')) return Promise.resolve(true);
       if (edP) return edP;
-      edP = fetch(edBase + 'magic-cards-editor.js?v=2026.12.328').then((r) => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.text(); })
+      edP = fetch(edBase + 'magic-cards-editor.js?v=2026.12.355').then((r) => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.text(); })
         .then((src) => { eval(src + '\n//# sourceURL=magic-cards-editor.js'); return !!customElements.get('magic-cards-editor'); }) /* direct eval: the editor sees the whole scope of define() */
         .catch((e) => { edP = null; console.warn('[magic-cards] failed to load the editor (magic-cards-editor.js)', e); return false; });
       return edP;
@@ -7092,6 +7129,7 @@ ha-icon.arr{flex:none;display:flex;--mdc-icon-size:20px;opacity:.75;transition:t
           case 'magic-popup': if (a.popup && window.MagicCardsPopup) window.MagicCardsPopup.open(popupReq(a)); break;
           case 'magic-keypad': this._fire('mc-keypad', { key: a.key || '1' }); break;
           case 'magic-lock': this._fire('mc-lock', {}); break;
+          case 'magic-theme': this._fire('mc-theme', { theme: a.theme }); break;
           case 'magic-state': this._fire('mc-state', { state: a.state, mode: a.mode }); break;
           default: break;
         }
@@ -7479,6 +7517,8 @@ ha-icon.arr{flex:none;display:flex;--mdc-icon-size:20px;opacity:.75;transition:t
         this.addEventListener('mc-keypad', (e) => { e.stopPropagation(); this._kpKey(e.detail); });
         this.addEventListener('mc-lock', (e) => { e.stopPropagation(); this._lkLock(); });
         /* "Switch card state" action: the chosen card state is shown (or the card returns to its normal states); a nested card passes it up to the card that owns the state */
+        /* "Switch theme" action: the theme is remembered on this device only (localStorage), all Magic Cards on the page follow */
+        this.addEventListener('mc-theme', (e) => { if (!this._cfg.theme_base) return; e.stopPropagation(); const d = e.detail || {}, th = this._cfg.themes, names = ['light', 'dark'].concat(Object.keys(isObj(th) ? th : {}).filter((k) => k !== 'light' && k !== 'dark')), cur = this._themeName(); let n = d.theme || 'toggle'; if (n === 'toggle') n = cur === 'dark' ? 'light' : 'dark'; else if (n === 'next') n = names[(Math.max(0, names.indexOf(cur)) + 1) % names.length]; setDevTheme(n); });
         this.addEventListener('mc-state', (e) => { const d = e.detail || {}; if (!d.state || !(this._cfg.state_defs || []).some((x) => x.id === d.state)) return; e.stopPropagation(); this._setForced(d.mode, d.state); });
         this.addEventListener('mcd2-keypad', (e) => { const S = this._lk, d = e.detail; if (!(S && S.locked) || !this._lkCfg() || !d || d.result !== undefined) return; e.stopPropagation(); const ok = this._lkVerify(d.code); d.result = ok; if (ok) setTimeout(() => this._lkUnlock(), 350); });
         ['pointerdown', 'keydown', 'touchstart', 'wheel'].forEach((t) => this.addEventListener(t, () => this._lkTouch(), { capture: true, passive: true }));
@@ -7495,11 +7535,12 @@ ha-icon.arr{flex:none;display:flex;--mdc-icon-size:20px;opacity:.75;transition:t
         if (!this._evL) { this._evL = (e) => { const v = e.detail; if (this._views && this._views.ids.includes(v) && this._inCardEditor()) this._goView(v); }; window.addEventListener('mc-edit-view', this._evL); }
         if (!this._stL) { this._stL = () => { if (this._inCardEditor() && !this._views) this._render(); }; window.addEventListener('mc-edit-state', this._stL); }
         this._lkTouch();
+        if (!this._dtL) { this._dtL = () => { if (this._cfg.theme_base && this.isConnected && this._themeName() !== this._tn) this._render(); }; window.addEventListener('mc-theme-set', this._dtL); }
         if (!this._thL) { this._thL = () => { if (this._inCardEditor() && this._cfg.theme_base) this._render(); }; window.addEventListener('mc-edit-theme', this._thL); }
         if (!this._lyL) { this._lyL = () => { if (this._inCardEditor() && this._cfg.__preview === undefined) this._render(); }; window.addEventListener('mc-edit-lay', this._lyL); } /* the layout being edited */
         if (this._cfg && (this._cfg.preview_width || window.__mcEditLayW) && this._inCardEditor() && (!this._cfg.width || isRelDim(this._cfg.width) || isRelDim(this._cfg.height))) this._render(); /* the preview in the card edit window takes the canvas size */
         else if (window.__mcEditState && !this._views && this._inCardEditor()) this._render();
-        else if (this._cfg.theme_base && this._dk !== undefined && this._isDark() !== this._dk) this._render(); /* the theme guess before attaching did not match */
+        else if (this._cfg.theme_base && this._tn !== undefined && this._themeName() !== this._tn) this._render(); /* the theme guess before attaching did not match */
         if (this._views && window.__mcEditView && this._vid !== window.__mcEditView && this._views.ids.includes(window.__mcEditView) && this._inCardEditor()) this._render();
         if (!this._selL) { this._selL = () => { if (!this._dyn) return; const sg = dynSig(this._cfg, this._hass); if (sg !== this._sig) { this._sig = sg; this._render(); } }; window.addEventListener('mcd-sel-change', this._selL); window.addEventListener('mcd-tab-pub', this._selL); } }
       /* sections view / auto height: the card must never be shorter than its grid content. The row is resized to the measured content height
@@ -7519,15 +7560,16 @@ ha-icon.arr{flex:none;display:flex;--mdc-icon-size:20px;opacity:.75;transition:t
         if (!this._fitRO && window.ResizeObserver) { this._fitW = 0; this._fitRO = new ResizeObserver(() => { const w = this.clientWidth; if (Math.abs(w - this._fitW) > 0.5) { this._fitW = w; this._fit(); } }); this._fitRO.observe(this); }
         requestAnimationFrame(() => this._fit()); clearTimeout(this._fitT); this._fitT = setTimeout(() => this._fit(), 400); setTimeout(() => this._fit(), 1500);
       }
-      disconnectedCallback() { this._popSync(); if (this._lk) clearTimeout(this._lk.t); if (this._thL) { window.removeEventListener('mc-edit-theme', this._thL); this._thL = null; } if (this._stL) { window.removeEventListener('mc-edit-state', this._stL); this._stL = null; } if (this._evL) { window.removeEventListener('mc-edit-view', this._evL); this._evL = null; } if (this._lyL) { window.removeEventListener('mc-edit-lay', this._lyL); this._lyL = null; } if (this._selL) { window.removeEventListener('mcd-sel-change', this._selL); window.removeEventListener('mcd-tab-pub', this._selL); this._selL = null; } }
-      setConfig(c) {
+      disconnectedCallback() { this._popSync(); if (this._lk) clearTimeout(this._lk.t); if (this._thL) { window.removeEventListener('mc-edit-theme', this._thL); this._thL = null; if (this._dtL) { window.removeEventListener('mc-theme-set', this._dtL); this._dtL = null; } } if (this._stL) { window.removeEventListener('mc-edit-state', this._stL); this._stL = null; } if (this._evL) { window.removeEventListener('mc-edit-view', this._evL); this._evL = null; } if (this._lyL) { window.removeEventListener('mc-edit-lay', this._lyL); this._lyL = null; } if (this._selL) { window.removeEventListener('mcd-sel-change', this._selL); window.removeEventListener('mcd-tab-pub', this._selL); this._selL = null; } }
+      setConfig(c, soft) {
+        this._softR = !!soft; /* read by _render0 (an in-place update of the shown card) */
         this._cfg = normalize(clone(c || {})); this._dyn = dynList(this._cfg).length > 0; this._sig = this._dyn ? dynSig(this._cfg, this._hass) : '';
         /* a card marked as a popup registers in the list for magic-cards-popup (by name) */
         /* on renaming (typing the name) the old name of this instance is removed so that "m, me, med…" do not stay in the list */
         { const cc = clone(c || {}); delete cc._in_popup; this._popRaw = cc; this._popName = this._cfg.popup && !this._cfg._in_popup ? String(this._cfg.popup_name || this._cfg.title || '').trim() : ''; this._popSync(); }
         /* sections view: a card with a % height fills the area HA gives it; the minimum height comes from grid_options.rows (56 px rows + gaps), so the card never collapses to a thin line */
         this._hostSize(c); this._layHs = -1;
-        this._render(); this._icn = 0; this._iconWait();
+        try { this._render(); } finally { this._softR = false; } this._icn = 0; this._iconWait();
         this._fitSoon(); this._layWatch();
       }
       /* the height of the card element on the dashboard (also for the selected responsive layout, which may have its own height / grid) */
@@ -7550,14 +7592,15 @@ ha-icon.arr{flex:none;display:flex;--mdc-icon-size:20px;opacity:.75;transition:t
       set preview(v) { const b = !!v; if (b !== this._pv) { this._pv = b; if (this._cfg.popup) this._render(); } }
       get preview() { return !!this._pv; }
       /* theme: in the card editor the theme being edited is shown, otherwise the Home Assistant mode (dark / light) */
-      _isDark() {
-        if (window.__mcEditTheme && (!this.isConnected || this._inCardEditor())) return window.__mcEditTheme === 'dark'; /* a not yet attached element (HA creates it on every change and only then inserts it into the preview) already uses the theme being edited – otherwise it would first be drawn in the HA mode and flicker right after */
-        if (this._cfg.always_dark) return true; /* "Always dark": always the dark theme, regardless of the Home Assistant mode */
-        const hs = this._hass; return !!(hs && hs.themes && hs.themes.darkMode);
-      }
-      _themed() {
+      _themeName() {
+        if (window.__mcEditTheme && (!this.isConnected || this._inCardEditor())) return window.__mcEditTheme; /* a not yet attached element (HA creates it on every change and only then inserts it into the preview) already uses the theme being edited - otherwise it would first be drawn in the HA mode and flicker right after */
+        const ov = devTheme(), th = this._cfg.themes;
+        if (ov && (ov === 'dark' || ov === 'light' || (isObj(th) && isObj(th[ov])))) return ov; /* chosen on this device by the "Switch theme" action */
+        if (this._cfg.always_dark) return 'dark'; /* "Always dark": always the dark theme, regardless of the Home Assistant mode */
+        const hs = this._hass; return hs && hs.themes && hs.themes.darkMode ? 'dark' : 'light';
+      }      _themed() {
         let c = this._cfg;
-        if (c.theme_base) { this._dk = this._isDark(); c = thEff(c, this._dk ? 'dark' : 'light'); }
+        if (c.theme_base) { this._tn = this._themeName(); c = thEff(c, this._tn); }
         /* responsive layout: by the width of the card on the dashboard (the editor preview shows the edited layout itself and has no "layouts") */
         const L = this._cfg.layouts, edL = window.__mcEditLayOn && this._cfg.__preview === undefined && this._inCardEditor(), li = Array.isArray(L) && L.length ? (edL ? (window.__mcEditLayW ? layPick(this._cfg, window.__mcEditLayW) : -1) : layPick(this._cfg, this.clientWidth)) : -1;
         this._layCur = li;
@@ -7737,7 +7780,7 @@ ha-icon.arr{flex:none;display:flex;--mdc-icon-size:20px;opacity:.75;transition:t
       _popupEdit() { return this._em || this._pv || /[?&]edit=1/.test(location.search); }
       set hass(hs) {
         this._hass = hs;
-        if (this._cfg.theme_base && this._isDark() !== this._dk) { this._render(); return; } /* switching the light / dark mode */
+        if (this._cfg.theme_base && this._themeName() !== this._tn) { this._render(); return; } /* switching the light / dark mode */
         /* dynamic entity: when the chosen entity changes (e.g. an input_select), the card is recalculated */
         if (this._dyn) { const sg = dynSig(this._cfg, hs); if (sg !== this._sig) { this._sig = sg; this._render(); return; } }
         if (this._views) Object.values(this._views.els).forEach((el) => { el.hass = hs; });
@@ -7797,10 +7840,19 @@ ha-icon.arr{flex:none;display:flex;--mdc-icon-size:20px;opacity:.75;transition:t
         this._lkBase = base;
         if (hasViews(base) && !base.__view) return this._renderViews(base);
         this._views = null;
-        const el = document.createElement(window.MCD_RENDERER === 'button-card' && customElements.get('button-card') ? 'button-card' : 'mcd2-card');
+        const tag = window.MCD_RENDERER === 'button-card' && customElements.get('button-card') ? 'button-card' : 'mcd2-card';
         const pvSt = this._editState(base);
+        let bc; try { bc = buildConfig(pvSt ? Object.assign({}, base, { __preview: pvSt }) : base); } catch (e) { return this._err(e); }
+        /* SOFT update (the editor, a change that moves / resizes / adds nothing): the card that is shown is updated in place - its fields, nested cards and animations stay (only what changed is written), instead of building the whole card again (~60 ms on a big card, a ticker starts again) */
+        if (this._softR && tag === 'mcd2-card' && this._cur && this._cur.isConnected && this._cur.localName === 'mcd2-card' && typeof this._cur.setConfig === 'function') {
+          try { this._cur.setConfig(bc, true); } catch (e) { return this._err(e); }
+          if (this._hass && this._cur.hass !== this._hass) this._cur.hass = this._hass;
+          if (pvSt || this._pvF) { this._pvF = !!pvSt; this._fitSoon(); }
+          return;
+        }
+        const el = document.createElement(tag);
         el._mcRoot = this;
-        try { el.setConfig(buildConfig(pvSt ? Object.assign({}, base, { __preview: pvSt }) : base)); } catch (e) { return this._err(e); }
+        try { el.setConfig(bc); } catch (e) { return this._err(e); }
         if (this._hass) el.hass = this._hass;
         if (pvSt || this._pvF) { this._pvF = !!pvSt; this._fitSoon(); } /* the preview of a state in the card editor: the card grows with the state's grid (and returns) */
         const old = this._cur; this._cur = el;
@@ -7901,7 +7953,7 @@ ha-icon.arr{flex:none;display:flex;--mdc-icon-size:20px;opacity:.75;transition:t
       window.customCards.push({ type: 'magic-cards', name: 'Magic Cards', preview: true,
         description: 'WYSIWYG card designer: objects, positions, colors, states, sliders, graphs, cameras….' });
     }
-    console.info('%c MAGIC-CARDS %c 2026.12.328 ', 'color:#000;background:#42a5f5;font-weight:700', 'color:#42a5f5;background:#222');
+    console.info('%c MAGIC-CARDS %c 2026.12.355 ', 'color:#000;background:#42a5f5;font-weight:700', 'color:#42a5f5;background:#222');
   };
 
   try { define(); } catch (e) { console.error('[magic-cards] startup error:', e); }

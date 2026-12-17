@@ -1,4 +1,4 @@
-/* magic-cards-editor (v2026.12.328) - the card editor (the magic-cards-editor element) of Magic Cards
+/* magic-cards-editor (v2026.12.355) - the card editor (the magic-cards-editor element) of Magic Cards
  * Loaded by magic-cards.js only when a card is edited (not on a dashboard): it is about half of all the code.
  * NOT a standalone script: magic-cards.js runs it with a direct eval (loadEditor), so that it sees everything defined there
  * (h, walk, clone, normalize, newObj, KIND_LABEL, McdCard, ...). Keep it in the same folder as magic-cards.js. */
@@ -87,8 +87,8 @@
     const STRUCT = new Set(['transition', 'left', 'top', 'width', 'height', 'z-index', 'overflow', 'padding', 'background', 'border', 'border-width', 'border-style', 'border-color', 'mix-blend-mode', 'background-blend-mode',
       'border-radius', 'box-shadow', 'color', 'font-size', 'font-weight', 'font-family', 'text-align', 'align-items', 'justify-content', 'letter-spacing', 'line-height']);
     const ROOT_STRUCT = new Set(['transition', 'background', 'border-radius', 'border', 'box-shadow', 'mix-blend-mode', 'background-blend-mode']);
-  const ACTIONS = ['', 'toggle', 'more-info', 'navigate', 'url', 'perform-action', 'magic-page', 'magic-tab', 'magic-live', 'magic-popup', 'magic-keypad', 'magic-lock', 'magic-state', 'none'];
-    const ACTION_LBL = { '': '(none)', none: 'No action (click off)', toggle: 'Toggle', 'more-info': 'More info', navigate: 'Navigate', url: 'Open URL', 'perform-action': 'Call service', 'magic-page': 'Switch card view', 'magic-tab': 'Switch tab', 'magic-live': 'Show Camera live in…', 'magic-popup': 'Open popup', 'magic-state': 'Switch card state', 'magic-keypad': 'Keypad key', 'magic-lock': 'Lock card', none: 'None' };
+  const ACTIONS = ['', 'toggle', 'more-info', 'navigate', 'url', 'perform-action', 'magic-page', 'magic-tab', 'magic-live', 'magic-popup', 'magic-keypad', 'magic-lock', 'magic-state', 'magic-theme', 'none'];
+    const ACTION_LBL = { '': '(none)', none: 'No action (click off)', toggle: 'Toggle', 'more-info': 'More info', navigate: 'Navigate', url: 'Open URL', 'perform-action': 'Call service', 'magic-page': 'Switch card view', 'magic-tab': 'Switch tab', 'magic-live': 'Show Camera live in…', 'magic-popup': 'Open popup', 'magic-state': 'Switch card state', 'magic-theme': 'Switch theme', 'magic-keypad': 'Keypad key', 'magic-lock': 'Lock card', none: 'None' };
     const hex6 = (v) => {
       v = v || '';
       if (/^#[0-9a-f]{6}$/i.test(v)) return v;
@@ -118,6 +118,8 @@
       t.dispatchEvent(new Event('change', { bubbles: true }));
     };
     window.__mcNumKey = numKey;
+    /* keys whose change moves / resizes something or changes the structure: such a change is sent to Home Assistant at once (see _emitOut); everything else (color, opacity, glass, text ...) is a quiet in-place update of the preview */
+    const QUIET_LOUD = /^(left|top|right|bottom|width|height|transform|transform-origin|aspect-ratio|margin|padding|z-index|position|display|flex|gap|order|children|objects|kind|id|type|dir|group|tab|views|layouts|grid|columns|rows)$/;
     const spin = (input, defUnit, base) => {
       const step = (dir, ev) => {
         const raw = input.value.trim();
@@ -279,6 +281,7 @@
       .tb.dim{opacity:.4}
       .canvaswrap{position:relative;overflow:auto;resize:vertical;min-height:70px;border:1px solid var(--divider-color);border-radius:8px;padding:12px;margin-bottom:10px;
         background:conic-gradient(rgba(127,127,127,.12) 25%,transparent 0 50%,rgba(127,127,127,.12) 0 75%,transparent 0) 0 0/16px 16px;outline:none}
+      .pinned{position:sticky;top:0;z-index:4;background:var(--card-background-color,#fff);padding:4px 0 2px;margin-bottom:6px} /* the toolbar and the canvas stay in view while the settings below scroll */
       .zoomwrap{position:relative;margin:0 auto}
       .stage{position:absolute;left:0;top:0;transform-origin:0 0}
       .item.vbar{background:rgba(3,169,244,.07);background:color-mix(in srgb,var(--primary-color,#03a9f4) 8%,transparent);border:1px solid rgba(3,169,244,.35);border-color:color-mix(in srgb,var(--primary-color,#03a9f4) 40%,transparent);border-radius:12px}
@@ -379,7 +382,7 @@
       _thBgCss() {
         const F = this._full || this._cfg; if (!F || !F.theme_base) return '';
         if (this._vbg) return this._vbg; /* the own background of the dashboard view (color / image) takes precedence over the theme */
-        const t = this._th || F.theme_base, hs = this._hass, th = hs && hs.themes;
+        const t0 = this._th || F.theme_base, t = (t0 === 'dark' || t0 === 'light') ? t0 : F.theme_base, hs = this._hass, th = hs && hs.themes; /* a named theme looks like its base */
         let v = '';
         try {
           if (th && !!th.darkMode === (t === 'dark')) { const cs = getComputedStyle(this); v = cs.getPropertyValue('--lovelace-background').trim() || cs.getPropertyValue('--primary-background-color').trim(); }
@@ -455,6 +458,22 @@
         this._hist = null; this._view = 'main'; this._lay = ''; this._full = null;
         try { this._dev = localStorage.getItem('mcd-dev') || ''; } catch (e) { this._dev = ''; }
         this.shadowRoot.addEventListener('keydown', numKey);
+        /* speed: a drag in a color palette / on a slider updates the editor canvas live, but the heavy update of the Home Assistant preview waits until the drag pauses (300 ms) or ends (_soft, see _emitOut) */
+        this.shadowRoot.addEventListener('input', (e) => { const t = e.target; if (t && (t.type === 'range' || t.type === 'color')) { this._soft = true; clearTimeout(this._softT); this._softT = setTimeout(() => { this._soft = false; }, 0); } }, true);
+        this.shadowRoot.addEventListener('change', (e) => { const t = e.target; if (t && (t.type === 'range' || t.type === 'color')) setTimeout(() => { if (this._eoD || this._eoT) this._emitOut(true); }, 0); }, true);
+        /* a number / text typed into a field is applied when it is committed (Enter or leaving the field): a click anywhere else first commits the field that is being edited, so nothing typed is lost */
+        this._dirtyFlush = (e) => {
+          if (!this.isConnected) { document.removeEventListener('pointerdown', this._dirtyFlush, true); return; }
+          let a = this.shadowRoot.activeElement; while (a && a.shadowRoot && a.shadowRoot.activeElement) a = a.shadowRoot.activeElement;
+          if (a && a.__dirty && !(e.composedPath && e.composedPath().includes(a))) { a.__dirty = false; a.dispatchEvent(new Event('change', { bubbles: true })); this._emitOut(true); }
+        };
+        document.addEventListener('pointerdown', this._dirtyFlush, true);
+        /* quiet updates (see _emitOut): a click / key OUTSIDE the editor (Save, Cancel, the Home Assistant window ...) first sends the latest config to Home Assistant */
+        this._pendFlush = (e) => {
+          if (!this.isConnected) { document.removeEventListener('pointerdown', this._pendFlush, true); document.removeEventListener('keydown', this._pendFlush, true); return; }
+          if (this._pend && !(e.composedPath && e.composedPath().includes(this))) this._emitOut(true);
+        };
+        document.addEventListener('pointerdown', this._pendFlush, true); document.addEventListener('keydown', this._pendFlush, true);
         /* clicking the view switcher in the preview switches the view being edited */
         this.addEventListener('mc-view', (e) => { e.stopPropagation(); const p = e.detail && e.detail.page; if (p && p !== 'next' && p !== 'prev') this._setView(p); });
         /* the template helper is in an external file – it is loaded when the editor is opened and then the editor is redrawn */
@@ -520,20 +539,22 @@
         (list || []).forEach((g) => {
           if (!g || typeof g !== 'object') return;
           if (g.children) this._normGroups(g.children); /* the inner groups first: their boxes decide the content of this one */
-          if (g.kind !== 'group' || g.hidden || g.tab || (g.mask && (g.mask.use || g.mask.is)) || (g.group || {}).dir !== 'free' || !g.children || !g.children.length) return;
+          if (g.kind !== 'group' || g.hidden || (g.tab && Object.keys(g.tab).length) || (g.mask && (g.mask.use || g.mask.is)) || (g.group || {}).dir !== 'free' || !g.children || !g.children.length) return;
           const gc = g.css || {}; if (!px(gc.left) || !px(gc.top)) return;
           if (Object.keys(gc).some((k) => VIS.test(k) && String(gc[k]).trim() !== '' && !/^(none|visible|0|0px|transparent|rgba\(0, 0, 0, 0\))$/.test(String(gc[k]).trim()))) return;
           if (/"(left|top|width|height|right|bottom)"/.test(JSON.stringify(g.ostates || []))) return;
           const K = g.children.filter((c) => c && !c.hidden), A = g.children.filter(Boolean);
           if (!K.length || A.some((c) => !px((c.css || {}).left) || !px((c.css || {}).top) || (c.css || {}).right !== undefined || (c.css || {}).bottom !== undefined)) return;
           if (K.some((c) => !px((c.css || {}).width) || !px((c.css || {}).height))) return;
-          if (A.some((c) => /"(left|top|width|height|right|bottom)"/.test(JSON.stringify([c.states || {}, c.ostates || []])))) return;
+          /* a state of an object may set its position: left / top in px are shifted together with the object (e.g. a pressed glass: top -158px); right / bottom or a position that is not in px cannot be shifted - then the group stays as it is */
+          const stGeo = (c) => [...(Array.isArray(c.ostates) ? c.ostates : []), ...Object.values(isObj(c.states) ? c.states : {})].filter((x) => x && isObj(x.css));
+          if (A.some((c) => /"(left|top|right|bottom)"/.test(JSON.stringify(c.states || {})) || stGeo(c).some((x) => ['right', 'bottom'].some((k) => x.css[k] !== undefined) || ['left', 'top'].some((k) => x.css[k] !== undefined && !px(x.css[k]))))) return;
           const L = Math.min(...K.map((c) => nv(c.css.left))), T = Math.min(...K.map((c) => nv(c.css.top))), R = Math.max(...K.map((c) => nv(c.css.left) + nv(c.css.width))), B = Math.max(...K.map((c) => nv(c.css.top) + nv(c.css.height)));
           const gw = px(gc.width) ? nv(gc.width) : NaN, gh = px(gc.height) ? nv(gc.height) : NaN;
           const outside = isNaN(gw) || isNaN(gh) || L < -1 || T < -1 || R > gw + 1 || B > gh + 1;
           if (!outside || (L === 0 && T === 0 && gw === R - L && gh === B - T)) return;
           g.css.left = (nv(gc.left) + L) + 'px'; g.css.top = (nv(gc.top) + T) + 'px'; g.css.width = (R - L) + 'px'; g.css.height = (B - T) + 'px';
-          A.forEach((c) => { c.css.left = (nv(c.css.left) - L) + 'px'; c.css.top = (nv(c.css.top) - T) + 'px'; });
+          A.forEach((c) => { c.css.left = (nv(c.css.left) - L) + 'px'; c.css.top = (nv(c.css.top) - T) + 'px'; stGeo(c).forEach((x) => { if (x.css.left !== undefined) x.css.left = (nv(x.css.left) - L) + 'px'; if (x.css.top !== undefined) x.css.top = (nv(x.css.top) - T) + 'px'; }); });
         });
       }      set hass(hs) {
         const first = !this._hass; this._hass = hs;
@@ -669,6 +690,7 @@
       /* document.fullscreenElement is retargeted to the outer shadow host inside Home Assistant, so ask the element itself */
       /* full screen hides the buttons of the Home Assistant window: leave the full screen and press the real button there */
       _fsDlg(kind) {
+        if (this._pend) this._emitOut(true); /* HA gets the latest config (quiet updates) before Save / Cancel */
         const find = () => {
           const d = this._hostDlg(); if (!d || !d.shadowRoot) return null;
           const q = (sel, root) => [...(root || d.shadowRoot).querySelectorAll(sel)];
@@ -837,8 +859,42 @@
         this._emitOut();
       }
       /* the config goes to Home Assistant (its preview re-renders the whole card) at most every 200 ms – dragging a color / slider fires dozens of changes per second; the last change is always sent */
+      /* QUIET updates (2026.12.355): Home Assistant re-creates the whole preview card on every config-changed (350 - 500 ms, a ticker blinks). A change that does not move or resize anything (color, opacity, glass, text ...) is therefore NOT sent to HA: the card inside HA's preview gets the config directly (setConfig, nothing is re-created) and HA receives the latest config only when it needs it - a position / size / structure change (sent as before), a click or key outside the editor (Save, Cancel ...), the editor's own Save button (_fsDlg). The first change of a session is always sent (it enables HA's Save button). */
+      _pvCard() {
+        const d = this._pvDlg || this._hostDlg(); const pv = d && d.shadowRoot && d.shadowRoot.querySelector('.content > .element-preview'); if (!pv || !pv.firstElementChild) return null;
+        const deep = (n, k) => { if (!n || k > 7) return null; if (n.localName === 'magic-cards') return n; const kids = [...(n.shadowRoot ? n.shadowRoot.children : []), ...n.children]; for (const c of kids) { const r = deep(c, k + 1); if (r) return r; } return null; };
+        return deep(pv.firstElementChild, 0);
+      }
+      /* true when the change between two configs moves / resizes something or changes the structure (objects added / removed / reordered, kind, groups ...) */
+      _loudDiff(a, b, key) {
+        if (a === b) return false;
+        if (a && b && typeof a === 'object' && typeof b === 'object') {
+          if (Array.isArray(a) !== Array.isArray(b)) return true;
+          if (Array.isArray(a)) { if (a.length !== b.length) return true; for (let i = 0; i < a.length; i++) if (this._loudDiff(a[i], b[i], key)) return true; return false; }
+          for (const k of new Set([...Object.keys(a), ...Object.keys(b)])) {
+            if (a[k] === b[k]) continue;
+            if (!(k in a) || !(k in b)) { if (QUIET_LOUD.test(k)) return true; continue; }
+            if (this._loudDiff(a[k], b[k], k)) return true;
+          }
+          return false;
+        }
+        return QUIET_LOUD.test(key || '');
+      }
+      _pvQuiet() {
+        const c = this._pvCard(); if (!c || !this._full) return false;
+        try { c.setConfig(clone(this._full), true); } catch (e) { return false; }
+        if (this._fsCard) { try { this._fsCard.setConfig(clone(this._full), true); } catch (e) { /* */ } if (this._fpWin) this._fpApply(); }
+        return true;
+      }
       _emitOut(now) {
+        if (!now && this._sent && this._full && !(this._livePv === false && this._isFs()) && !this._loudDiff(this._sent, this._full) && this._pvCard()) {
+          this._pend = true; /* HA is behind: it gets the config at the next clicks outside / Save */
+          /* after the next paint (rAF + a task), not before it: the click / drag shows its result on the editor canvas first, the heavy rebuild of the preview card (~70 ms on a big card) must not delay that frame */
+          if (!this._qRaf) this._qRaf = requestAnimationFrame(() => setTimeout(() => { this._qRaf = 0; if (!this._pvQuiet()) this._emitOut(true); }, 0));
+          return;
+        }
         const go = () => {
+          this._pend = false; this._sent = clone(this._full);
           clearTimeout(this._eoT); this._eoT = 0; clearTimeout(this._eoD); this._eoD = 0; const t0 = this._eoLast = performance.now();
           /* the real cost of an update (Home Assistant re-creates the whole preview card, a big card with a vacuum map costs hundreds of ms): the next one is sent no sooner than twice that time later, so a drag in a color palette never queues updates behind each other (they used to pile up and redraw many times after the mouse stopped) */
           requestAnimationFrame(() => requestAnimationFrame(() => { const cost = performance.now() - t0; this._eoGap = Math.max(200, Math.min(900, Math.round(((this._eoGap || 200) + cost * 2) / 2))); }));
@@ -847,8 +903,8 @@
         };
         if (now) { go(); return; }
         /* Live preview off (full screen only): wait until the changes stop */
-        if (this._livePv === false && this._isFs()) {
-          clearTimeout(this._eoD); this._eoD = setTimeout(() => { this._eoD = 0; this._emitOut(true); }, 400);
+        if ((this._livePv === false && this._isFs()) || this._soft) {
+          clearTimeout(this._eoD); this._eoD = setTimeout(() => { this._eoD = 0; this._emitOut(true); }, this._soft ? 300 : 400);
           if (!this._eoFlush) this._eoFlush = () => { if (this._eoT || this._eoD) this._emitOut(true); };
           document.addEventListener('pointerdown', this._eoFlush, { capture: true, once: true }); document.addEventListener('keydown', this._eoFlush, { capture: true, once: true });
           return;
@@ -896,11 +952,11 @@
       _mergedTh(F, merged, b, t) {
         if (!b) return merged;
         if (t === b) {
-          const out = Object.assign(merged, { theme_base: b, themes: clone(F.themes || {}) }), ot = b === 'dark' ? 'light' : 'dark';
-          if (this._thIndep() && isObj(out.themes[ot]) && !thSame(thStrip(F), thStrip(merged))) {
+          const out = Object.assign(merged, { theme_base: b, themes: clone(F.themes || {}) });
+          if (this._thIndep() && !thSame(thStrip(F), thStrip(merged))) Object.keys(out.themes).forEach((ot) => { if (ot === b || !isObj(out.themes[ot])) return; /* every other theme (light / dark / named) keeps its look */
             const newO = thFreeze(thStrip(F), thStrip(merged), thEff(F, ot)), d = thDiff(thStrip(merged), newO);
             out.themes[ot] = d === undefined ? {} : d;
-          }
+          });
           return out;
         }
         const master = thStrip(F), d = thDiff(master, thStrip(merged)), th = clone(F.themes || {});
@@ -925,6 +981,47 @@
           if ((F.objects || []).length) { F.theme_base = other; F.themes = { [t]: {} }; } else { F.theme_base = t; F.themes = {}; }
         } else { F.themes = F.themes || {}; if (t !== F.theme_base && !F.themes[t]) F.themes[t] = {}; }
         this._full = F; this._thSet(t);
+        this._project(); this._geoSnap(); this._emit(); this._build();
+      }
+      /* asks for a theme name; null when cancelled or not usable */
+      _askThemeName(msg, def, F, except) {
+        let n = prompt(msg, def || ''); n = String(n || '').trim().slice(0, 30); if (!n) return null;
+        if (/^(light|dark|auto|toggle|next)$/i.test(n) || (F.themes && n in F.themes && n !== except)) { alert('This name is not available. Choose another name.'); return null; }
+        return n;
+      }
+      _dupTheme(t) {
+        const F = this._mergedFull(); if (!F.theme_base) return;
+        const n = this._askThemeName('Name of the copy of the theme "' + t + '":', (t === 'dark' ? 'Dark' : t === 'light' ? 'Light' : t) + ' 2', F); if (!n) return;
+        const d = thDiff(thStrip(F), thStrip(thEff(F, t)));
+        F.themes = F.themes || {}; F.themes[n] = d === undefined ? {} : d;
+        this._full = F; this._thSet(n);
+        this._project(); this._geoSnap(); this._emit(); this._build();
+      }
+      _renameTheme(old) {
+        const F = this._mergedFull(); if (!F.themes || !isObj(F.themes[old])) return;
+        const n = this._askThemeName('New name of the theme "' + old + '":', old, F, old); if (!n || n === old) return;
+        const th = {}; Object.keys(F.themes).forEach((k) => { th[k === old ? n : k] = F.themes[k]; }); F.themes = th;
+        let cnt = 0; /* actions "Switch theme" that pointed to the old name follow the new one */
+        const fix = (o) => { if (Array.isArray(o)) o.forEach(fix); else if (isObj(o)) { if (o.action === 'magic-theme' && o.theme === old) { o.theme = n; cnt++; } Object.keys(o).forEach((k) => fix(o[k])); } };
+        fix(F); if (this._full) fix(this._full);
+        try { if (localStorage.getItem('mcd-theme') === old) localStorage.setItem('mcd-theme', n); } catch (e) { /* */ }
+        this._full = F; if (this._th === old) this._thSet(n);
+        this._project(); this._geoSnap(); this._emit(); this._build();
+      }
+      _addNamedTheme() {
+        let n = prompt('Name of the new theme (it starts as a copy of the base theme; use the name in the "Switch theme" action):', '');
+        n = String(n || '').trim().slice(0, 30); if (!n) return;
+        const F = this._mergedFull();
+        if (/^(light|dark|auto|toggle|next)$/i.test(n) || (F.themes && n in F.themes)) { alert('This name is not available. Choose another name.'); return; }
+        if (!F.theme_base) { F.theme_base = 'light'; F.themes = {}; }
+        F.themes = F.themes || {}; F.themes[n] = {};
+        this._full = F; this._thSet(n);
+        this._project(); this._geoSnap(); this._emit(); this._build();
+      }
+      _delNamedTheme(t) {
+        if (!confirm('Remove the theme "' + t + '"?')) return;
+        const F = this._mergedFull(); if (F.themes) delete F.themes[t];
+        this._full = F; if (this._th === t) this._thSet(F.theme_base || '');
         this._project(); this._geoSnap(); this._emit(); this._build();
       }
       _delTheme(t) {
@@ -991,18 +1088,25 @@
         const chg = (t) => t !== b && !!b && !!F.themes && isObj(F.themes[t]) && Object.keys(F.themes[t]).length > 0;
         const tab = (t, label) => h('button', { class: 'mode ind' + (cur === t ? ' on' : ''), style: 'flex:1', title: 'Edit and show the ' + (t === 'dark' ? 'dark' : 'light') + ' theme' + (chg(t) ? ' (has its own changes)' : ''), onclick: () => this._setTheme(t) },
           h('ha-icon', { icon: t === 'dark' ? 'mdi:weather-night' : 'mdi:white-balance-sunny' }), label, chg(t) ? h('span', { style: 'margin-left:4px' }, '•') : null);
-        const light = darkMade ? tab('light', 'Light theme') : h('button', { class: 'mode ind on', style: 'flex:1', title: 'The light theme is the base of the card' }, h('ha-icon', { icon: 'mdi:white-balance-sunny' }), 'Light theme');
+        const customs = Object.keys(F.themes || {}).filter((k) => k !== 'light' && k !== 'dark' && isObj(F.themes[k]));
+        const dup = (n) => h('button', { class: 'tb', title: 'Duplicate the theme "' + n + '" under a new name', style: 'padding:2px 6px', onclick: () => this._dupTheme(n) }, h('ha-icon', { icon: 'mdi:content-copy' }));
+        const light = h('div', { style: 'display:flex;gap:4px;align-items:center' }, (darkMade || customs.length) ? tab('light', 'Light theme') : h('button', { class: 'mode ind on', style: 'flex:1', title: 'The light theme is the base of the card' }, h('ha-icon', { icon: 'mdi:white-balance-sunny' }), 'Light theme'), dup('light'));
         const dark = darkMade
-          ? h('div', { style: 'display:flex;gap:4px;align-items:center' }, tab('dark', 'Dark theme'), h('button', { class: 'tb danger', title: 'Remove the dark theme', style: 'padding:2px 6px', onclick: () => this._delTheme('dark') }, h('ha-icon', { icon: 'mdi:delete' })))
+          ? h('div', { style: 'display:flex;gap:4px;align-items:center' }, tab('dark', 'Dark theme'), dup('dark'), h('button', { class: 'tb danger', title: 'Remove the dark theme', style: 'padding:2px 6px', onclick: () => this._delTheme('dark') }, h('ha-icon', { icon: 'mdi:delete' })))
           : h('button', { class: 'mode ind', title: 'Adds a dark theme to the card. If the canvas is empty, you start building the card directly in the dark theme; otherwise it starts as a copy of the light one and only the changes are stored.', onclick: () => this._addTheme('dark') }, h('ha-icon', { icon: 'mdi:plus' }), 'Dark theme');
         const alw = darkMade ? this._chk('Always dark', () => !!F.always_dark, (v) => {
           [this._full, this._cfg].forEach((x) => { if (x) { if (v) x.always_dark = true; else delete x.always_dark; } });
           this._emit();
         }) : null;
-        const ind = darkMade && cur === b ? this._chk('Keep the ' + (b === 'dark' ? 'light' : 'dark') + ' theme unchanged', () => this._thIndep(), (v) => { try { localStorage.setItem('mcThIndep', v ? '1' : '0'); } catch (e) { /* */ } }) : null;
+        const ind = (darkMade || customs.length) && cur === b ? this._chk('Keep the other themes unchanged', () => this._thIndep(), (v) => { try { localStorage.setItem('mcThIndep', v ? '1' : '0'); } catch (e) { /* */ } }) : null;
         if (ind) { ind.title = 'While you edit this theme, the look of the other theme stays as it is. New, deleted and reordered objects, entities and actions are still shared. Turn it off to let the other theme follow your changes wherever it has no changes of its own.'; ind.style.margin = '4px 0 0'; }
         if (alw) { alw.title = 'The card is always drawn in the dark theme, even when Home Assistant uses a light theme'; alw.style.margin = '4px 0 0'; }
-        return h('div', { class: 'modes' }, h('span', { class: 'hint ind' }, 'CARD THEME'), light, dark, ind, alw);
+        const named = customs.map((n) => h('div', { style: 'display:flex;gap:4px;align-items:center' },
+          h('button', { class: 'mode ind' + (cur === n ? ' on' : ''), style: 'flex:1', title: 'Edit and show the theme "' + n + '"' + (chg(n) ? ' (has its own changes)' : ''), onclick: () => this._setTheme(n) }, h('ha-icon', { icon: 'mdi:palette' }), n, chg(n) ? h('span', { style: 'margin-left:4px' }, '•') : null),
+          dup(n), h('button', { class: 'tb', title: 'Rename the theme "' + n + '"', style: 'padding:2px 6px', onclick: () => this._renameTheme(n) }, h('ha-icon', { icon: 'mdi:pencil' })),
+          h('button', { class: 'tb danger', title: 'Remove the theme "' + n + '"', style: 'padding:2px 6px', onclick: () => this._delNamedTheme(n) }, h('ha-icon', { icon: 'mdi:delete' }))));
+        const addN = h('button', { class: 'mode ind', title: 'Adds one more theme with your own name (a copy of the base theme, only the changes are stored). Switch between themes with the "Switch theme" action (only on the device where it is pressed).', onclick: () => this._addNamedTheme() }, h('ha-icon', { icon: 'mdi:plus' }), 'Theme');
+        return h('div', { class: 'modes' }, h('span', { class: 'hint ind' }, 'CARD THEME'), light, dark, ...named, addN, ind, alw);
       }
       _setView(id) {
         if (!this._full || !hasViews(this._full) || id === this._view || !this._full.views.some((v) => v.id === id)) return;
@@ -1037,6 +1141,14 @@
         const i = vs.findIndex((v) => v.id === id), j = i + d;
         if (i < 1 || j < 1 || j >= vs.length) return; /* the main view stays first */
         [vs[i], vs[j]] = [vs[j], vs[i]]; this._changed(); this._build();
+      }
+      /* Design mode: only the switch between the views that are being edited (the popup setting and the views settings - adding, removing, names, transitions - are in the Card tab) */
+      _viewSwitch() {
+        const C = this._cfg; if (!hasViews(C)) return null;
+        const V = C.views.find((v) => v.id === this._view) || C.views[0];
+        return h('div', { class: 'item vbar', style: 'margin-bottom:8px;padding:6px 12px;display:flex;flex-wrap:wrap;gap:4px;align-items:center' },
+          h('ha-icon', { icon: 'mdi:view-carousel-outline', style: 'color:var(--primary-color,#03a9f4);flex:none;margin-right:4px', title: 'Views are set up in the Card tab' }),
+          ...C.views.map((v) => h('button', { class: 'mode' + (v.id === V.id ? ' on' : ''), style: 'flex:0 1 auto;padding:4px 10px', onclick: () => this._setView(v.id) }, v.icon ? h('ha-icon', { icon: v.icon }) : null, v.name || v.id)));
       }
       _viewBar() {
         const C = this._cfg;
@@ -1239,13 +1351,14 @@
       }
       _reid(c) {
         const ids = new Set(this._cfg.__xids || []); walk(this._cfg.objects, (o) => ids.add(o.id));
-        const re = (o) => { let n = 1; while (ids.has(o.kind + '_' + n)) n++; o.id = o.kind + '_' + n; ids.add(o.id); (o.children || []).forEach(re); };
+        /* the settings shown in the panel are remembered per object id (this._pk): a copy shows the same settings (and order) as its original; a stale entry of an older object that had the same id is dropped, otherwise the copy would show only the basic blocks although its values are set */
+        const re = (o) => { const old = o.id; let n = 1; while (ids.has(o.kind + '_' + n)) n++; o.id = o.kind + '_' + n; ids.add(o.id); if (this._pk) { const s0 = this._pk[old]; if (s0 instanceof Set) { const s = new Set(s0); if (s0._new) s._new = [...s0._new]; this._pk[o.id] = s; } else delete this._pk[o.id]; } (o.children || []).forEach(re); };
         re(c);
       }
       _dup(id) {
         if (this._st) return;
         const f = (id || this._sel) && this._find(id || this._sel); if (!f) return;
-        const c = clone(f.o); walk([c], (x) => { delete x.locked; });
+        const c = clone(f.o); /* locks are copied as they are (also the ones of the objects inside) */
         this._reid(c); c.name = (c.name || '') + ' (copy)';
         f.list.splice(f.i + 1, 0, c); this._sel = c.id;
         if (gridOn(this._cfg) && !f.parent) this._absNew(c);
@@ -1261,7 +1374,7 @@
       }
       _copy(id) {
         const set = this._ms, ids = !id && set.size > 1 ? [...set].filter((x) => this._find(x) && !this._hasSelAncestor(x, set)) : [id || this._sel];
-        const items = ids.map((x) => x && this._find(x)).filter(Boolean).map((f) => { const c = clone(f.o); walk([c], (y) => { delete y.locked; }); return { o: c, parent: f.parent ? f.parent.id : null, id: f.o.id, off: this._originOf(f.parent) }; });
+        const items = ids.map((x) => x && this._find(x)).filter(Boolean).map((f) => { const c = clone(f.o); return { o: c, parent: f.parent ? f.parent.id : null, id: f.o.id, off: this._originOf(f.parent) }; });
         if (!items.length) return;
         CLIP = { o: items[0].o, parent: items[0].parent, items };
         try { localStorage.setItem('bcd-clip', JSON.stringify(CLIP)); } catch (e) { /* no storage */ }
@@ -1392,6 +1505,12 @@
         else { const t2 = this._find(tgtId); list = t2.list; idx = where === 'above' ? t2.i + 1 : t2.i; }
         list.splice(idx, 0, o);
         if (where === 'inside' && this._coll) this._coll.delete(destParent.id);
+        /* a free group that got an object follows its objects (it wraps them: X / Y / width / height = their bounding box, the objects stay where they are on the card); the group it came out of shrinks too */
+        if (!same) {
+          const free = (g) => g && g.kind === 'group' && (g.group || {}).dir === 'free';
+          if (free(destParent)) { try { this._fitGroup(destParent, false); } catch (er) { /* */ } }
+          if (free(f.parent) && f.parent.children && f.parent.children.length) { try { this._fitGroup(f.parent, true); } catch (er) { /* */ } }
+        }
         this._emit(); this._build();
       }
       _order(dir, id) {
@@ -1416,14 +1535,19 @@
           n = n.parentElement || (n.getRootNode && n.getRootNode() && n.getRootNode().host) || null;
         }
         const wy = window.scrollY, wx = window.scrollX;
+        /* the canvas window (this._cw) and the preview window (this._fpWin) are re-created by every redraw: their scroll (a zoomed card scrolled to a place) is restored on the new ones, while the zoom is the same (otherwise the old offsets mean nothing) */
+        const sv = (el) => (el && el.isConnected ? [el.scrollLeft, el.scrollTop] : null), cw0 = sv(this._cw), fp0 = sv(this._fpWin), z0 = this._zoom, i0 = this._fpI;
         const trQ = () => (this._side && this._side.querySelector && this._side.querySelector('.tree')) || (this._fl && this._fl.body.querySelector('.tree')) || null; const tr = trQ(); const tt = tr ? tr.scrollTop : 0;
         return () => {
           const go = () => {
             els.forEach(([e, t]) => { if (e.scrollTop !== t) e.scrollTop = t; });
             if (window.scrollY !== wy) window.scrollTo(wx, wy);
             const nt = trQ(); if (nt && nt.scrollTop !== tt) nt.scrollTop = tt;
+            const put = (el, s) => { if (el && s && (el.scrollLeft !== s[0] || el.scrollTop !== s[1])) { el.scrollLeft = s[0]; el.scrollTop = s[1]; } };
+            if (this._zoom === z0) put(this._cw, cw0);
+            if (this._fpI === i0) put(this._fpWin, fp0);
           };
-          go(); requestAnimationFrame(go);
+          go(); requestAnimationFrame(go); setTimeout(go, 150);
         };
       }
       _updateToolbar() {
@@ -1482,9 +1606,14 @@
 
       /* ── fields ── */
       _row(label, ...nodes) { return h('div', { class: 'f' }, label ? h('label', {}, label) : null, ...nodes); }
+      /* applies a typed value only when it is committed (Enter / leaving the field / spin arrows), not on every typed character (1, 15, 150 redrew everything three times) */
+      _commitOn(i, fn, live) {
+        i.addEventListener('input', () => { i.__dirty = true; if (live) live(); });
+        i.addEventListener('change', () => { i.__dirty = false; fn(); });
+      }
       _txt(label, get, set, o = {}) {
         const i = h('input', { type: 'text', value: get() == null ? '' : get(), placeholder: o.ph || '', list: o.list });
-        i.addEventListener('input', () => set(i.value));
+        if (!o.list && !o.nospin && (o.spin || (NUM_RE.test(i.value) && i.value !== '') || (i.value === '' && NUM_RE.test(i.placeholder)))) this._commitOn(i, () => set(i.value)); else i.addEventListener('input', () => set(i.value));
         if (o.list) {
           allOpts(i);
           const x = h('button', { class: 'tb danger', title: 'Clear', onclick: () => i._clear() }, '✕');
@@ -1522,7 +1651,7 @@
       /* Right / Bottom anchor: setting one clears the opposite side (left / top), so the object really sticks to the edge */
       _anchorTxt(label, obj, prop, opp) {
         const row = this._cssTxt(label, obj, prop, { px: true, ph: 'auto', nohint: true }), i = row.querySelector('input');
-        if (i) i.addEventListener('input', () => { if (i.value.trim() !== '' && obj.css[opp] !== undefined && obj.css[opp] !== '') { this._setCss(obj, opp, ''); if (this._pos[opp]) this._pos[opp].value = ''; } });
+        if (i) i.addEventListener('change', () => { if (i.value.trim() !== '' && obj.css[opp] !== undefined && obj.css[opp] !== '') { this._setCss(obj, opp, ''); if (this._pos[opp]) this._pos[opp].value = ''; } });
         return row;
       }
       _cssTxt(label, obj, prop, o = {}) {
@@ -1536,7 +1665,7 @@
           return this._row(label, h('div', { class: 'inl' }, rg, pc), ...(o.nohint ? [] : [h('div', { class: 'hint' }, o.hint || '0 % = invisible, 100 % = fully visible.')]));
         }
         const i = h('input', { type: 'text', value: obj.css[prop] == null ? '' : obj.css[prop], placeholder: o.ph || '' });
-        i.addEventListener('input', () => {
+        const onTxt = () => {
           /* a typed Width / Height changes the size around the CENTER of the object: X / Y move by half of the change (100 x 100 at 100, 100 -> 90 x 90 at 105, 105) */
           let adj = null;
           /* a Free group: a typed Width / Height resizes the group TOGETHER WITH ITS CONTENT (like dragging a handle), around the center; the content is computed from a snapshot taken when typing starts, so 1 -> 15 -> 150 ends exactly at 150 */
@@ -1567,7 +1696,8 @@
             this._changed();
             if (this._pos && this._pos[adj[0]] && this._pos[adj[0]].isConnected) this._pos[adj[0]].value = obj.css[adj[0]];
           } else this._setCss(obj, prop, i.value);
-        });
+        };
+        this._commitOn(i, onTxt); /* Enter / leaving the field / spin arrows */
         ['blur', 'change'].forEach((ev) => i.addEventListener(ev, () => { i.__gs = null; })); /* the snapshot of a group content lives only while typing in this field */
         if (o.px || LEN_PROP.test(prop)) i.addEventListener('change', () => {
           const v = bareLen(i.value); if (v !== i.value.trim()) { i.value = v; this._setCss(obj, prop, v); }
@@ -1588,7 +1718,8 @@
         const apply = () => { const v = fmtRgba(st); txt.value = v; onChange(v); };
         pick.addEventListener('input', () => { const c = parseColor(pick.value); st.r = c.r; st.g = c.g; st.b = c.b; paint(); apply(); });
         al.addEventListener('input', () => { st.a = al.value / 100; pct.textContent = al.value + ' %'; paint(); apply(); });
-        txt.addEventListener('input', () => { onChange(txt.value); const c = parseColor(txt.value); if (c) { Object.assign(st, c); sync(); } });
+        txt.addEventListener('input', () => { txt.__dirty = true; const c = parseColor(txt.value); if (c) { Object.assign(st, c); sync(); } });
+        txt.addEventListener('change', () => { txt.__dirty = false; onChange(txt.value); });
         paint();
         return h('div', { class: 'cb' }, h('div', { class: 'inl' }, h('div', { class: 'swp' }, inner), pick, al, pct), txt);
       }
@@ -2746,7 +2877,7 @@
           if (!ok) { M.dlg.replaceChildren(M.head('Template library', 'mdi:storefront-outline'), h('div', { style: 'padding:16px' }, 'The file magic-cards-library.js could not be loaded. Check that it is in the same folder as magic-cards.js.')); return; }
           M.close();
         }
-        window.MagicCardsLibrary.open(this, { h, clone, walk, isObj, normalize, mergeView, hasViews, gridOn, KIND_LABEL, thEff, VERSION: '2026.12.328' }, tab || 'mine', arg || '', target || null);
+        window.MagicCardsLibrary.open(this, { h, clone, walk, isObj, normalize, mergeView, hasViews, gridOn, KIND_LABEL, thEff, VERSION: '2026.12.355' }, tab || 'mine', arg || '', target || null);
       }
       _exDlg() { return this._libDlg('examples'); }
       /* library of images and icons stored on the server (integration magic_cards_assets); opts = { kind, title, onPick(url) } */
@@ -3029,7 +3160,7 @@
       _actionEd(label, o, key, st) {
         const a = o[key] || {};
         const wrap = h('div', { class: 'item' }, h('div', { class: 'sec' }, label));
-        const sel = h('select', {}, ACTIONS.filter((x) => x !== 'magic-live' || o.kind === 'camera' || a.action === 'magic-live').map((x) => h('option', { value: x, selected: (a.action || '') === x }, ACTION_LBL[x]))); /* “Show Camera live in…” only for a Camera object */
+        const sel = h('select', {}, ACTIONS.filter((x) => x !== 'magic-live' || o.kind === 'camera' || a.action === 'magic-live').sort((p, q) => (p === '' ? -1 : q === '' ? 1 : ACTION_LBL[p].localeCompare(ACTION_LBL[q], 'en', { sensitivity: 'base' }))).map((x) => h('option', { value: x, selected: (a.action || '') === x }, ACTION_LBL[x]))); /* “Show Camera live in…” only for a Camera object */
         sel.addEventListener('change', () => { if (!sel.value) delete o[key]; else { o[key] = { action: sel.value }; if (sel.value === 'magic-keypad') o[key].key = '1'; } this._changed(); this._renderSide2(); });
         wrap.append(this._row('Action', sel));
         const act = a.action || '';
@@ -3049,6 +3180,13 @@
           wrap.append(this._row('Card state', ss), this._row('Action', ms), h('div', { class: 'hint' }, defs.length
             ? 'Shows the chosen card state (its grid, card size and object settings) regardless of its condition, until it is switched off. Switching it off returns the card to the normal states. The choice is not remembered after a reload. Card states are defined in the Card tab, “Card states”.'
             : 'The card has no card states yet. Add one in the Card tab, section “Card states”, and set in it what should change (e.g. a taller card with one more grid row).'));
+        }
+        if (act === 'magic-theme') {
+          const ths = Object.keys((this._full || this._cfg).themes || {}).filter((k) => k !== 'light' && k !== 'dark');
+          const opts = [['toggle', 'Toggle light / dark'], ['next', 'Next theme (all themes in turn)'], ['auto', 'Automatic (as Home Assistant)'], ['light', 'Light theme'], ['dark', 'Dark theme'], ...ths.map((n) => [n, 'Theme: ' + n])];
+          const ts = h('select', {}, opts.map(([v, l]) => h('option', { value: v, selected: (a.theme || 'toggle') === v }, l)));
+          ts.addEventListener('change', () => { if (ts.value === 'toggle') delete o[key].theme; else o[key].theme = ts.value; this._changed(); });
+          wrap.append(this._row('Theme', ts), h('div', { class: 'hint' }, 'Switches the theme of the Magic Cards on THIS device only (it is remembered in this browser, other devices are not touched). "Automatic" follows the Home Assistant light / dark mode again. Themes are added with "+ Theme" above the canvas.'));
         }
         if (act === 'magic-lock') wrap.append(h('div', { class: 'hint' }, 'Locks the card at once (the card lock must be set up with a PIN in the Card tab, section “Card lock”).'));
         if (act === 'magic-page') {
@@ -3177,7 +3315,7 @@
         { const stb = this._stBar(); if (stb) modes.append(h('div', { class: 'navgap' }), stb); }
         { const lyb = this._layBar(); if (lyb) modes.append(h('div', { class: 'navgap' }), lyb); }
         { const thb = this._thBar(); if (thb) modes.append(h('div', { class: 'navgap' }), thb); } /* the state preview is also in the left column, below the buttons with a gap */
-        root.replaceChildren(h('style', { textContent: ED_CSS }), this._dlEnt, this._dlTmr, ...dlVals, h('div', { class: 'shell' }, modes, h('div', { class: 'shellmain' }, ...(this._mode === 'card' && this._st ? [] : [pop, this._viewBar()]), ...[window.__mcdThFail && !window.McdTemplateHelper ? h('div', { class: 'hint', style: 'color:var(--error-color);margin-bottom:8px' }, 'The file magic-cards-template.js is missing in the card folder – the template helper is not available.') : null, noteBox].filter(Boolean), body), this._fsPrev()));
+        root.replaceChildren(h('style', { textContent: ED_CSS }), this._dlEnt, this._dlTmr, ...dlVals, h('div', { class: 'shell' }, modes, h('div', { class: 'shellmain' }, ...(this._mode === 'card' ? (this._st ? [] : [pop, this._viewBar()]) : this._mode === 'design' && hasViews(this._cfg) ? [this._viewSwitch()] : []), ...[window.__mcdThFail && !window.McdTemplateHelper ? h('div', { class: 'hint', style: 'color:var(--error-color);margin-bottom:8px' }, 'The file magic-cards-template.js is missing in the card folder – the template helper is not available.') : null, noteBox].filter(Boolean), body), this._fsPrev()));
         this._fillEntities(); this._thPaint();
         if (this._mode === 'design') { this._applyStage(); this._renderOverlay(); this._renderSide(); this._zoomFit(); }
       }
@@ -3322,7 +3460,7 @@
         this._side = h('div', {});
         const nudge = h('div', { class: 'hint', style: 'margin:2px 0 6px' }, 'Fine nudge: select an object and use the arrows (1 px, Shift = 10 px, Alt = 0.5 px). Shift/Ctrl+click or dragging a rectangle over the empty canvas selects multiple objects (they move together). Ctrl+D duplicates, Ctrl+C / Ctrl+V copies and pastes a layer, Delete removes an object, locked layers do not move. Dragging a handle: Shift keeps the proportions, Ctrl resizes from the center (Ctrl+Shift = both). Hold Alt: the corners turn into rotation handles (Alt + Shift = 15° steps).');
         this._nudgeHint = nudge;
-        body.append(tb, tb2, this._cw, nudge, this._side);
+        body.append(h('div', { class: 'pinned' }, tb, tb2, this._cw), nudge, this._side);
       }
 
       _nudge(o, d) {
@@ -3418,7 +3556,7 @@
         if (this._st) return;
         const set = this._ms, created = [];
         [...set].filter((id) => this._find(id) && !this._hasSelAncestor(id, set)).forEach((id) => {
-          const f = this._find(id); const c = clone(f.o); walk([c], (x) => { delete x.locked; });
+          const f = this._find(id); const c = clone(f.o); /* locks are copied as they are */
           this._reid(c); c.name = (c.name || '') + ' (copy)';
           f.list.splice(f.i + 1, 0, c); created.push(c.id);
           if (gridOn(this._cfg) && !f.parent) this._absNew(c);
@@ -3584,7 +3722,10 @@
       }
       _updateStage() {
         if (!this._prev) return;
-        this._prev.setConfig(this._pcfg()); this._applyStage(); this._renderOverlay();
+        /* a change that moves / resizes / adds nothing (color, opacity, glass, text ...) updates the card on the canvas IN PLACE (soft setConfig: only what changed is written, ~3x faster, animations keep running); anything else rebuilds it */
+        const pc = this._pcfg(); let soft = false;
+        try { soft = !!this._stPrev && !this._loudDiff(this._stPrev, pc); this._stPrev = clone(pc); } catch (e) { this._stPrev = null; }
+        this._prev.setConfig(pc, soft); this._applyStage(); this._renderOverlay();
       }
       _syncPos() {
         const o = this._layer(this._o); if (!o) return;
@@ -4360,7 +4501,7 @@
         } else if (o.kind === 'card') {
           body.append(...(SO ? [] : [this._chk('Pass clicks through (the card is display-only, the click goes to the card below it)', () => cardPass(o), (v) => { o.passClick = !!v; this._changed(); })]),
             this._cardYaml(o));
-          /* look of the holder (2026.12.328): background, border, shadow, rounding and the glass blur behind the embedded card */
+          /* look of the holder (2026.12.355): background, border, shadow, rounding and the glass blur behind the embedded card */
           const TR = ['--ha-card-background', '--card-background-color', '--ha-card-box-shadow'];
           body.append(...[
             tg('bg', 'Background color', this._background(o)), tg('border', 'Border', this._border(o)), tg('shadow', 'Object shadow (box-shadow)', this._shadow(o)),
@@ -4785,6 +4926,24 @@
           if (blk === 'ganim' && T.graph) { ['anim', 'animDur', 'animLoop', 'animNew', 'animTap'].forEach((k) => delete T.graph[k]); }
           if (blk === 'sltexts' && T.slider) { delete T.slider.texts; delete T.slider.label; delete T.slider.centerValue; if (!sd && SDEF.texts) T.slider.texts = clone(SDEF.texts); if (sd && !Object.keys(T.slider).length) delete T.slider; }
         };
+        /* COPY / PASTE of one setting (block) between objects: the data a block owns = what removing the block (resetSd) changes, taken from a copy of the object; pasting resets the block in the target and writes the copied values (clip 'blk') */
+        const blkOwned = (blk) => {
+          const T = sd || o, bak = clone(T);
+          const inplace = (d, s) => { Object.keys(d).forEach((k) => { if (!(k in s)) delete d[k]; }); Object.keys(s).forEach((k) => { if (isObj(d[k]) && isObj(s[k])) inplace(d[k], s[k]); else if (JSON.stringify(d[k]) !== JSON.stringify(s[k])) d[k] = clone(s[k]); }); };
+          resetSd(blk); const aft = clone(T); inplace(T, bak); /* the object is restored in place (references to its sub-objects stay valid) */
+          const out = [];
+          const walk = (a, b, p) => { Object.keys(a).forEach((k) => { const q = p.concat(k); if (!(k in b)) out.push([q, clone(a[k])]); else if (isObj(a[k]) && isObj(b[k])) walk(a[k], b[k], q); else if (JSON.stringify(a[k]) !== JSON.stringify(b[k])) out.push([q, clone(a[k])]); }); };
+          walk(bak, aft, []);
+          return out;
+        };
+        const blkPaste = (blk) => {
+          const c = clip.get('blk'); if (!c || c.blk !== blk || !Array.isArray(c.data)) return;
+          resetSd(blk); const T = sd || o;
+          c.data.forEach(([p, v]) => { let x = T; for (let k = 0; k < p.length - 1; k++) { if (!isObj(x[p[k]])) x[p[k]] = {}; x = x[p[k]]; } x[p[p.length - 1]] = clone(v); });
+          this._changed(); this._updateStage(); this._renderSide();
+        };
+        const cpBtn = (blk, label) => h('button', { class: 'tb', type: 'button', style: 'padding:2px 6px', title: 'Copy this setting (paste it into the same setting of another object)', onclick: (ev) => { ev.preventDefault(); ev.stopPropagation(); clip.set('blk', { blk, label, kind: o.kind, data: blkOwned(blk) }); this._renderSide(); } }, h('ha-icon', { icon: 'mdi:content-copy' }));
+        const psBtn = (blk) => { const c = clip.get('blk'), ok = !!c && c.blk === blk; return h('button', { class: 'tb', type: 'button', style: 'padding:2px 6px', disabled: !ok, title: ok ? 'Paste the copied setting "' + c.label + '" here (replaces the values of this setting)' : 'Nothing to paste: copy the same setting from another object first', onclick: (ev) => { ev.preventDefault(); ev.stopPropagation(); blkPaste(blk); } }, h('ha-icon', { icon: 'mdi:content-paste' })); };
         const all = !!this._pkAll;
         const wrap = h('div', { class: 'pk' });
         const SRCH = o.kind === 'gauge'; /* search in the settings: so far only for the gauge */
@@ -4792,12 +4951,15 @@
         always.forEach((k) => { const bx = h('div', { class: 'blk' }, k); alwaysBoxes.push(bx); wrap.append(bx); });
         /* accordion: after the editor opens all blocks are collapsed; at most one is open (opening another collapses the previous one) */
         const rows = [];
-        items.filter((i) => SRCH || all || i.dataset.core || st.has(i.dataset.blk)).forEach((i) => {
+        /* settings ADDED in this session (st._new, the newest first) are on the top, next to the canvas; then the basic blocks and the rest in the fixed order. All settings shown (Show all / search) = the fixed order. */
+        const vis0 = items.filter((i) => SRCH || all || i.dataset.core || st.has(i.dataset.blk));
+        if (!SRCH && !all) { const ord = [...st], nw = st._new || [], rk = (i) => { const k = nw.indexOf(i.dataset.blk); return k >= 0 ? k : i.dataset.core ? 1000 : 2000 + ord.indexOf(i.dataset.blk); }; vis0.sort((a, b) => rk(a) - rk(b)); }
+        vis0.forEach((i) => {
           const blk = i.dataset.blk, col = st.open !== blk, vis = all || !!i.dataset.core || st.has(blk);
           const arrow = h('span', { class: 'pka' }, col ? '▸' : '▾');
           const body = h('div', { class: 'blk' }, i); if (col) body.style.display = 'none';
           rows.push({ blk, arrow, body, item: i, vis });
-          const hd = h('div', { class: 'pkh', title: 'Click to collapse / expand' }, h('span', { class: 'pkt' }, arrow, h('span', {}, i.dataset.blkl)), all || i.dataset.core ? null : h('button', { class: 'tb danger pkdel', title: sd ? 'Remove the setting (the values in this state are cleared)' : 'Remove the setting (the values return to defaults)', onclick: (ev) => { ev.stopPropagation(); resetSd(blk); st.delete(blk); savePk(); if (st.open === blk) st.open = null; this._changed(); this._updateStage(); this._renderSide(); } }, h('ha-icon', { icon: 'mdi:delete' })));
+          const hd = h('div', { class: 'pkh', title: 'Click to collapse / expand' }, h('span', { class: 'pkt' }, arrow, h('span', {}, i.dataset.blkl)), h('span', { style: 'display:inline-flex;gap:4px;align-items:center' }, cpBtn(blk, i.dataset.blkl), psBtn(blk), all || i.dataset.core ? null : h('button', { class: 'tb danger pkdel', title: sd ? 'Remove the setting (the values in this state are cleared)' : 'Remove the setting (the values return to defaults)', onclick: (ev) => { ev.stopPropagation(); resetSd(blk); st.delete(blk); if (st._new) st._new = st._new.filter((k) => k !== blk); savePk(); if (st.open === blk) st.open = null; this._changed(); this._updateStage(); this._renderSide(); } }, h('ha-icon', { icon: 'mdi:delete' }))));
           const pkb = h('div', { class: 'pkb' + (col ? '' : ' open') }, hd, body);
           rows[rows.length - 1].box = pkb; if (!vis) pkb.style.display = 'none';
           hd.addEventListener('click', () => { st.open = st.open === blk ? null : blk; rows.forEach((r) => { const c = st.open !== r.blk; r.body.style.display = c ? 'none' : ''; r.arrow.textContent = c ? '▸' : '▾'; r.box.classList.toggle('open', !c); }); });
@@ -4836,7 +4998,7 @@
         }
         const left = items.filter((i) => !i.dataset.core && !st.has(i.dataset.blk));
         const sel = h('select', {}, h('option', { value: '' }, '+ Add setting…'), ...left.map((i) => h('option', { value: i.dataset.blk }, i.dataset.blkl)));
-        sel.addEventListener('change', () => { if (sel.value) { st.add(sel.value); st.open = sel.value; savePk(); if (sd) this._changed(); this._renderSide(); } });
+        sel.addEventListener('change', () => { if (sel.value) { st.add(sel.value); st._new = [sel.value].concat((st._new || []).filter((k) => k !== sel.value)); st.open = sel.value; savePk(); if (sd) this._changed(); this._renderSide(); } });
         const chk = h('input', { type: 'checkbox', checked: all, onchange: (e) => { this._pkAll = e.target.checked; this._renderSide(); } });
         const pkAddEl = h('div', { class: 'pkadd' }, left.length && !all ? sel : null, h('label', { style: 'display:inline-flex;align-items:center;gap:6px;cursor:pointer;font-size:13px' }, chk, 'Show all settings'));
         if (o.kind !== 'resolution') wrap.append(pkAddEl); /* Check resolution: no settings at all */
@@ -4851,12 +5013,14 @@
         if (!S) { const pre = o.saved ? o.saved() : []; S = this._cpk[key] = { set: new Set(blocks.filter((b) => b.core || pre.includes(b.id) || (b.used && b.used())).map((b) => b.id)), open: null }; }
         const all = !!this._pkAll, wrap = h('div', { class: 'pk' }), rows = [];
         const save = () => { if (o.save) o.save([...S.set].filter((id) => { const b = blocks.find((x) => x.id === id); return b && !b.core; })); };
-        blocks.filter((b) => b.el && (all || S.set.has(b.id))).forEach((b) => {
+        const vis0 = blocks.filter((b) => b.el && (all || S.set.has(b.id)));
+        if (!all) { const ord = [...S.set], nw = S.nw || [], rk = (b) => { const k = nw.indexOf(b.id); return k >= 0 ? k : b.core ? 1000 : 2000 + ord.indexOf(b.id); }; vis0.sort((a, b) => rk(a) - rk(b)); } /* settings added in this session come first, the newest on top */
+        vis0.forEach((b) => {
           const col = S.open !== b.id, arrow = h('span', { class: 'pka' }, col ? '▸' : '▾'), body = h('div', { class: 'blk' }, b.el);
           if (col) body.style.display = 'none';
           rows.push({ id: b.id, arrow, body });
           const hd = h('div', { class: 'pkh', title: 'Click to collapse / expand' }, h('span', { class: 'pkt' }, arrow, h('span', {}, b.label)),
-            all || b.core ? null : h('button', { class: 'tb danger pkdel', title: 'Remove the setting (the values return to defaults)', onclick: (ev) => { ev.stopPropagation(); if (b.reset) b.reset(); S.set.delete(b.id); if (S.open === b.id) S.open = null; save(); this._changed(); this._updateStage(); this._renderSide2(); } }, h('ha-icon', { icon: 'mdi:delete' })));
+            all || b.core ? null : h('button', { class: 'tb danger pkdel', title: 'Remove the setting (the values return to defaults)', onclick: (ev) => { ev.stopPropagation(); if (b.reset) b.reset(); S.set.delete(b.id); if (S.nw) S.nw = S.nw.filter((k) => k !== b.id); if (S.open === b.id) S.open = null; save(); this._changed(); this._updateStage(); this._renderSide2(); } }, h('ha-icon', { icon: 'mdi:delete' })));
           const pkb = h('div', { class: 'pkb' + (col ? '' : ' open') }, hd, body);
           rows[rows.length - 1].box = pkb;
           hd.addEventListener('click', () => { S.open = S.open === b.id ? null : b.id; rows.forEach((r) => { const c = S.open !== r.id; r.body.style.display = c ? 'none' : ''; r.arrow.textContent = c ? '▸' : '▾'; if (r.box) r.box.classList.toggle('open', !c); }); });
@@ -4864,7 +5028,7 @@
         });
         const left = blocks.filter((b) => b.el && !b.core && !S.set.has(b.id));
         const sel = h('select', {}, h('option', { value: '' }, '+ Add setting…'), ...left.map((b) => h('option', { value: b.id }, b.label)));
-        sel.addEventListener('change', () => { if (sel.value) { S.set.add(sel.value); S.open = sel.value; save(); this._renderSide2(); } });
+        sel.addEventListener('change', () => { if (sel.value) { S.set.add(sel.value); S.nw = [sel.value].concat((S.nw || []).filter((k) => k !== sel.value)); S.open = sel.value; save(); this._renderSide2(); } });
         const chk = h('input', { type: 'checkbox', checked: all, onchange: (e) => { this._pkAll = e.target.checked; this._renderSide2(); } });
         wrap.append(h('div', { class: 'pkadd' }, left.length && !all ? sel : null, h('label', { style: 'display:flex;align-items:center;gap:6px;cursor:pointer;font-size:13px' }, chk, 'Show all settings')));
         return wrap;
@@ -5568,8 +5732,9 @@
         const rg = h('input', { type: 'range', min, max, step, value: Math.max(min, Math.min(max, cur)), style: 'flex:1;min-width:0' });
         const num = h('input', { type: 'number', min, max, step, value: has ? cur : '', placeholder: String(dflt), style: 'width:76px' });
         rg.addEventListener('input', () => { num.value = rg.value; set(+rg.value); });
-        num.addEventListener('input', () => { if (num.value === '') return; const v = +num.value; if (isNaN(v)) return; rg.value = Math.max(min, Math.min(max, v)); set(v); });
-        num.addEventListener('change', () => { if (num.value === '') { rg.value = dflt; set(''); } });
+        /* the number field applies on Enter / leaving the field / its arrows; the slider applies while dragging */
+        num.addEventListener('input', () => { num.__dirty = true; const v = +num.value; if (num.value !== '' && !isNaN(v)) rg.value = Math.max(min, Math.min(max, v)); });
+        num.addEventListener('change', () => { num.__dirty = false; if (num.value === '') { rg.value = dflt; set(''); return; } const v = +num.value; if (isNaN(v)) return; rg.value = Math.max(min, Math.min(max, v)); set(v); });
         const rs = h('button', { class: 'tb danger', title: 'Restore the default (' + dflt + (unit ? ' ' + unit : '') + ')', onclick: () => { set(''); rg.value = dflt; num.value = ''; } }, '\u2715');
         return this._row(label, h('div', { class: 'inl' }, rg, num, unit ? h('span', { class: 'hint', style: 'min-width:18px' }, unit) : null, rs), hint ? h('div', { class: 'hint' }, hint) : null);
       }
@@ -5633,8 +5798,8 @@
           const set = (k, v) => { if (v === '' || v == null) delete r[k]; else r[k] = v; onc(); };
           const sl = (label, key, min, max, dflt, unit, step, hint) => this._slider(label, () => r[key], (v) => set(key, v), { min, max, dflt, unit, step, hint });
           const d = h('details', { class: 'acc', open: this._rimOpen.has(r) },
-            h('summary', {}, 'Edge light ' + (i + 1),
-              h('button', { class: 'tb danger', type: 'button', style: 'float:right', title: 'Remove this edge light', onclick: (ev) => { ev.preventDefault(); ev.stopPropagation(); setList(list().filter((x) => x !== r)); onc(); this._renderSide(); } }, h('ha-icon', { icon: 'mdi:delete' }))),
+            h('summary', { style: 'position:relative;padding-right:52px' }, 'Edge light ' + (i + 1),
+              h('button', { class: 'tb danger', type: 'button', style: 'position:absolute;right:10px;top:50%;transform:translateY(-50%);padding:2px 8px;display:inline-flex;align-items:center', title: 'Remove this edge light', onclick: (ev) => { ev.preventDefault(); ev.stopPropagation(); setList(list().filter((x) => x !== r)); onc(); this._renderSide(); } }, h('ha-icon', { icon: 'mdi:delete' }))),
             h('div', { class: 'accb' },
               sl('Distance from the edge', 'off', 0, 60, 0, 'px', 1, 'How far inside the object the ring lies.'),
               sl('Thickness', 'w', 0.5, 30, 2, 'px', 0.5),
@@ -5701,7 +5866,10 @@
             this._chk('Magnify everything under the glass (objects and text too)', () => !!val('all'), (v) => sw('all', v)),
             h('div', { class: 'hint' }, val('all') ? 'Works only in Chrome / Chromium based browsers (Chrome, Edge, Android Companion app). Elsewhere (Safari, iOS app, Firefox) the glass does not magnify at all - switch it off to magnify the pictures only (works everywhere).' : 'Off: only the pictures under the glass are magnified (works in every browser) and a magnified picture covers the objects under it.'),
             sl('Magnification', 'zoom', 100, 300, 100, '%', '100 % = no magnification. Magnifies the pictures under the object (pictures only: other objects under the glass are not magnified and a magnified picture covers them).'),
-            sl('Bulge', 'bulge', -90, 100, 0, '%', 'Above 0 the magnification is strongest in the middle and weaker towards the rim (like a drop of glass). 0 = even magnification. Below 0 the middle is magnified less than the rim (like a dent).')) : null,
+            sl('Bulge', 'bulge', -90, 100, 0, '%', 'Above 0 the magnification is strongest in the middle and weaker towards the rim (like a drop of glass). 0 = even magnification. Below 0 the middle is magnified less than the rim (like a dent).'),
+            val('all') ? h('div', {},
+              sl('Edge refraction', 'edge', -60, 60, 0, 'px', 'Bends the picture only near the rim of the glass, like the thick edge of a lens. Above 0 the rim shows what lies outside (compressed rim), below 0 what lies inside. 0 = off. Works together with Magnification and Bulge.'),
+              sl('Edge reach', 'edgeDist', 2, 60, 12, 'px', 'How far from the rim the bending reaches (it fades out smoothly).')) : null) : null,
           h('div', { class: 'hint' }, 'The settings below work always, without Glass on: they blur and color everything that lies under the object (text, buttons and pictures alike), evenly inside the shape of the object - for an Image inside the shape of its picture. Make the background of the object transparent.'),
           sl('Blur everything under', 'blur', 0, 40, 0, 'px', 'Blurs everything that lies under the object. 0 = no blur.'),
           sl('Brightness', 'bri', 50, 200, 100, '%'), sl('Contrast', 'con', 50, 200, 100, '%'), sl('Saturation', 'sat', 0, 300, 100, '%'), sl('Hue shift', 'hue', 0, 360, 0, 'deg'),
@@ -5912,7 +6080,7 @@
         pad.addEventListener('pointerup', end); pad.addEventListener('pointercancel', end); pad.addEventListener('contextmenu', (e) => e.preventDefault());
         /* wheel = size; Ctrl + wheel = width only, Alt + wheel = height only; Shift = finer */
         /* Ctrl + wheel = zoom the view (picture and map together, around the pointer); wheel = size of the map (or of the chosen room), Alt = height only, Alt + Shift = width only, Shift = finer */
-        /* since 2026.12.328 the wheel does NOT change the size of the map any more (the size is changed with the buttons); only Ctrl + wheel zooms the view, a plain wheel scrolls the window */
+        /* since 2026.12.355 the wheel does NOT change the size of the map any more (the size is changed with the buttons); only Ctrl + wheel zooms the view, a plain wheel scrolls the window */
         pad.addEventListener('wheel', (e) => {
           if (!(e.ctrlKey || e.metaKey)) return;
           e.preventDefault();
@@ -6238,7 +6406,18 @@
           if (o.kind !== 'group' || (o.group || {}).dir !== 'free' || !px(gc.left) || !px(gc.top) || !px(gc.width) || !px(gc.height)) return false;
           if (par0 && (par0.group || {}).dir !== 'free') return false;
         }
-        const allPx = kids.length && kids.every((c) => ['left', 'top', 'width', 'height'].every((k) => px((c.css || {})[k])));
+        /* a Free group inside (a button made of several objects) often has no width / height of its own - its objects lie around its origin (e.g. at -67 / -146) - or its box does not contain them: its extent is the box together with everything inside it (recursively), in the frame of this group */
+        const ext = (c) => {
+          const cs = c.css || {}; if (!px(cs.left) || !px(cs.top)) return null;
+          const l0 = num(cs.left), t0 = num(cs.top); let r = px(cs.width) && px(cs.height) ? { l: l0, t: t0, w: num(cs.width), h: num(cs.height) } : null;
+          if (c.kind === 'group' && (c.group || {}).dir === 'free' && (c.children || []).length) {
+            const sub = c.children.filter((k) => k && !k.hidden).map(ext); if (sub.some((s) => !s)) return r;
+            sub.forEach((s) => { const q = { l: l0 + s.l, t: t0 + s.t, w: s.w, h: s.h }; if (!r) r = q; else { const L2 = Math.min(r.l, q.l), T2 = Math.min(r.t, q.t), R2 = Math.max(r.l + r.w, q.l + q.w), B2 = Math.max(r.t + r.h, q.t + q.h); r = { l: L2, t: T2, w: R2 - L2, h: B2 - T2 }; } });
+          }
+          return r;
+        };
+        const E = {}; kids.forEach((c) => { if (c.kind === 'group' && (c.children || []).length) { const e = ext(c); if (e) E[c.id] = e; } });
+        const allPx = kids.length && kids.every((c) => E[c.id] || ['left', 'top', 'width', 'height'].every((k) => px((c.css || {})[k])));
         if (!kids.length || (quiet && !allPx)) { if (quiet) return false; this._note = ['The group has no objects to fit to.']; this._build(); return; }
         /* an object without a pixel size / position (auto height, %, centered…): its real size and place on the canvas are measured */
         const gm = allPx ? null : this._measId(o.id), R0 = {};
@@ -6246,7 +6425,7 @@
           const bad = kids.some((c) => { const css = c.css || {}, m = this._measId(c.id); if (!m || !gm) return true; R0[c.id] = { l: px(css.left) ? num(css.left) : Math.round(m.x - gm.x), t: px(css.top) ? num(css.top) : Math.round(m.y - gm.y), w: px(css.width) ? num(css.width) : Math.round(m.w), h: px(css.height) ? num(css.height) : Math.round(m.h) }; return false; });
           if (bad) { this._note = ['The real size of some objects could not be read (is the card shown on the canvas?). Give them a position and size in px.']; this._build(); return; }
         }
-        const rc = (c) => R0[c.id] || { l: num(c.css.left), t: num(c.css.top), w: num(c.css.width), h: num(c.css.height) };
+        const rc = (c) => E[c.id] || R0[c.id] || { l: num(c.css.left), t: num(c.css.top), w: num(c.css.width), h: num(c.css.height) };
         const L = Math.min(...kids.map((c) => rc(c).l)), T = Math.min(...kids.map((c) => rc(c).t));
         const R = Math.max(...kids.map((c) => rc(c).l + rc(c).w)), B = Math.max(...kids.map((c) => rc(c).t + rc(c).h));
         o.css = o.css || {};
@@ -6254,7 +6433,7 @@
         if (par && (par.group || {}).dir !== 'free') { if (quiet) return false; this._note = ['A page of Tabs (or an object in a row / column group) has no free position – it fills its area, so it cannot be fitted. Put the objects into a Group of their own, or arrange them inside the page.']; this._build(); return; }
         if (px(o.css.left) && px(o.css.top)) { o.css.left = (num(o.css.left) + L) + 'px'; o.css.top = (num(o.css.top) + T) + 'px'; }
         else if (gm) { /* the group itself has no px position – it gets the measured one */ const pm = par ? this._measId(par.id) : { x: 0, y: 0 }; if (pm) { o.css.left = Math.round(gm.x - pm.x + L) + 'px'; o.css.top = Math.round(gm.y - pm.y + T) + 'px'; } }
-        kids.forEach((c) => { const r = rc(c); if (R0[c.id]) { delete c.css.right; delete c.css.bottom; } c.css.left = (r.l - L) + 'px'; c.css.top = (r.t - T) + 'px'; });
+        kids.forEach((c) => { const r = rc(c); if (E[c.id]) { c.css.left = (num(c.css.left) - L) + 'px'; c.css.top = (num(c.css.top) - T) + 'px'; return; } /* a group with its own extent keeps its origin, it only moves by the shift of the new group origin */ if (R0[c.id]) { delete c.css.right; delete c.css.bottom; } c.css.left = (r.l - L) + 'px'; c.css.top = (r.t - T) + 'px'; });
         const same = L === 0 && T === 0 && num(o.css.width) === R - L && num(o.css.height) === B - T;
         o.css.width = (R - L) + 'px'; o.css.height = (B - T) + 'px';
         if (quiet) return !same;

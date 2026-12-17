@@ -40,12 +40,13 @@ The template library – your own cards and objects, ready to use again:
 - **SVG object and editor** – show any SVG with its own colors or as one color / gradient, draw your own outlines (traced over the card), import from a file, boolean operations, offset, an SVG library.
 - **Camera** – snapshot or live stream, go2rtc frames, digital zoom, show a camera live in another Camera object.
 - **Vacuum map** – the robot position and path over your own floor plan, aligned with control points.
+- **Glass and light** – glass objects with blur, magnification, edge refraction, highlights, edge light rings and CSS filters.
 - **States** – change the look of an object (or the whole card) according to an entity state, without writing templates.
 - **Templates** – use `[[[ JavaScript ]]]` templates in almost any field, or build them by clicking with the built-in **Template helper**.
-- **Actions** – toggle, more-info, navigate, URL, call service (with a guided service helper), switch view, open popup, lock card, keypad key.
+- **Actions** – toggle, more-info, navigate, URL, call service (with a guided service helper), switch view, tab, card state or theme, open popup, lock card, keypad key.
 - **Views** – several screens in one card, with a view switcher and swipe / slide / fade transitions.
 - **Grid layout** – a visual grid designer so cards adapt to the dashboard width.
-- **Light and dark theme** – design the card once and store only the differences for the other theme.
+- **Themes** – design the card once in a light or dark theme and store only the differences for the others; add your own named themes (duplicate, rename) and switch them per device with the **Switch theme** action.
 - **Popups** – any card can be a popup (a window or a drawer) opened from another card, an automation or a service call.
 - **Card lock** – lock a card with a PIN after a period of inactivity, with your own lock screen and keypad.
 - **Template library** – export objects or whole cards as `.json`, import them elsewhere, keep your own templates in **My templates**.
@@ -91,7 +92,7 @@ A longer walk-through is in [Getting started](docs/getting-started.md).
 | [SVG object and the SVG editor](docs/shapes-and-svg.md) | The SVG object, own colors or one color, the SVG editor |
 | [Camera and vacuum map](docs/camera-and-vacuum.md) | Camera sources, zoom, live target; the vacuum map and its alignment |
 | [Assets Library](docs/assets-library.md) | Images and SVG files on the server (optional integration) |
-| [States and themes](docs/states-and-themes.md) | Card / object states, light and dark theme |
+| [States and themes](docs/states-and-themes.md) | Card / object states, light, dark and your own themes, switching the theme |
 | [Templates and the Template helper](docs/templates.md) | `[[[ ]]]` templates and the click-to-build helper |
 | [Actions](docs/actions.md) | Tap / double-tap / hold actions and the service helper |
 | [Layout: views, grid, responsive layouts, devices](docs/layout.md) | Views, the grid designer, responsive layouts, preview on devices |
