@@ -655,7 +655,9 @@
 
       const waiting = !!this._ready && c.wait_for_load !== false;
       if (waiting) host.style.visibility = "hidden"; // laid out and loading, but not shown yet
-      (this.opts.parent || document.body).appendChild(host);
+      /* inside Home Assistant's own element (its shadow root), not in <body>: the newer HA elements (ha-camera-stream ...) get their data through a context from <home-assistant>, which only reaches its descendants – in <body> a live camera stream showed nothing */
+      const haRoot = document.querySelector("home-assistant");
+      (this.opts.parent || (haRoot && haRoot.shadowRoot) || document.body).appendChild(host);
       // Popover API puts the popup in the top layer, so it stays above HA's own dialogs
       if (typeof host.showPopover === "function") {
         try {
@@ -948,6 +950,11 @@
       this._ro?.disconnect();
       this._scaleRO?.disconnect();
 
+      /* opened by a #hash: closing it takes the hash out of the address (no new history entry) */
+      if (this.opts._hash) {
+        if (hashPopup === this) hashPopup = null;
+        if (hashNow() === this.opts._hash) { try { history.replaceState(history.state, "", location.pathname + location.search); hashSeen = ""; } catch (_) { /* ignore */ } }
+      }
       const c = this.cfg;
       if (this.panel && this.host?.isConnected) {
         const type = c.animation_close || c.animation;
@@ -1022,7 +1029,7 @@
     if (raw.id && !raw.card && !raw.dashboard && !raw.url && !raw.magic_card && !registry.has(raw.id) && mcLookup(raw.id)) raw = { ...raw, magic_card: String(raw.id) };
     const base = raw.id && registry.has(raw.id) ? registry.get(raw.id) : {};
     const g = { ...(registry.get(GLOBAL_ID) || {}) };
-    for (const k of ["type", "id", "global_defaults", "card", "dashboard", "url", "title", "allowed_users", "allowed_devices", "allow_remote"]) delete g[k];
+    for (const k of ["type", "id", "global_defaults", "card", "dashboard", "url", "title", "allowed_users", "allowed_devices", "allow_remote", "hash"]) delete g[k];
     /* window settings stored directly in the card (popup_cfg); the popup card and the request override them */
     const mc = mcLookup(raw.magic_card || base.magic_card);
     const pc = mc && mc.popup_cfg && typeof mc.popup_cfg === "object" ? mc.popup_cfg : {};
@@ -1187,6 +1194,57 @@
     if (raw === "close_all" || raw?.action === "close_all") return closeAll();
     open(raw);
   });
+
+  // ------------------------------------------------------------ open by URL #hash
+  // A popup opens when the address ends with its hash: `#kitchen` (the "Open by URL hash" setting of the popup)
+  // or `#popup-<name>` (always works, <name> = the popup name / id). Works for a link, a bookmark, an NFC tag,
+  // a `navigate` action (/dashboard/view#kitchen) and when the page loads with the hash. Going back (or
+  // removing the hash) closes it, closing the popup removes the hash from the address.
+  const hashNow = () => {
+    let h = location.hash.replace(/^#/, "");
+    try { h = decodeURIComponent(h); } catch (_) { /* keep as is */ }
+    return h;
+  };
+  function idByHash(h) {
+    if (!h) return null;
+    const lc = h.toLowerCase();
+    const hit = (name, cfg) => {
+      const own = cfg && cfg.hash ? String(cfg.hash).replace(/^#/, "").toLowerCase() : "";
+      /* the hash field (if filled), else / also the popup name itself, and #popup-<name> */
+      const nm = String(name).toLowerCase();
+      return (own && own === lc) || nm === lc || ("popup-" + nm) === lc;
+    };
+    for (const [id, c] of registry) if (id !== GLOBAL_ID && hit(id, c)) return id;
+    for (const [n, c] of MC_CARDS) if (!String(n).startsWith("__emb:") && hit(n, c.popup_cfg)) return n;
+    for (const [n, c] of MC_SAVED) if (hit(n, c.popup_cfg)) return n;
+    return null;
+  }
+  let hashPopup = null; // the popup that the hash opened
+  let hashTries = 0;
+  let hashSeen = null;
+  function handleHash(force) {
+    if (topInstance()) return; // inside a popup iframe: the top window decides
+    const h = hashNow();
+    if (!force && h === hashSeen) return;
+    if (!getHass()) { if (hashTries++ < 60) setTimeout(() => handleHash(force), 500); return; }
+    hashSeen = h;
+    if (!h) {
+      if (hashPopup && !hashPopup.closing) { const p = hashPopup; hashPopup = null; p.close(); }
+      return;
+    }
+    const id = idByHash(h);
+    if (!id) {
+      if (Date.now() - lastScan > 10000) { hashSeen = null; scanDashboards().then(() => { if (idByHash(h)) handleHash(true); else hashSeen = h; }); }
+      return;
+    }
+    if (hashPopup && !hashPopup.closing) return;
+    const p = open({ id }, { noPointer: true, _hash: h });
+    if (p) hashPopup = p;
+  }
+  window.addEventListener("hashchange", () => handleHash());
+  window.addEventListener("popstate", () => handleHash());
+  window.addEventListener("location-changed", () => setTimeout(handleHash, 0));
+  setTimeout(() => handleHash(true), 300);
 
   // ----------------------------------------------------- HA service / event bridge
   // Backend side fires the events `magic_cards_popup_open` / `magic_cards_popup_close`
@@ -1524,6 +1582,7 @@
   const FIELDS = {
     id: { t: "text", l: "ID (used to open the popup)", p: "e.g. kitchen" },
     title: { t: "text", l: "Title", p: "no header when empty" },
+    hash: { t: "text", l: "Own URL hash (optional, without #)", p: "empty = the popup name" },
     allow_remote: { t: "bool", l: "Allow opening on other dashboards" },
     global_defaults: { t: "bool", l: "Use this card as default settings for all popups" },
     when_open: {
@@ -2144,6 +2203,8 @@
         ${this._emb ? `<details><summary>Title and access</summary><div class="body">
           ${fieldHtml("title", c)}
           ${fieldHtml("show_header", c)}
+          ${fieldHtml("hash", c)}
+          <div class="full hint">URL hash: the popup opens when the address ends with <code>#popup name</code> (a link, bookmark, NFC tag or a Navigate action such as <code>/dashboard/view#popup-name</code>). Fill in the field above only if you want a different hash. Back closes it.</div>
           <div class="full hint">The content of the window is this card. If you set a title, it is shown in the window header.</div>
           <div class="full"><div class="hint" style="font-weight:500">Allowed users</div><div class="ugrid" style="margin:6px 0"></div>
             <div class="hint">Nothing selected = any user can open the popup.</div></div>
@@ -2153,6 +2214,8 @@
           ${fieldHtml("id", c)}
           ${fieldHtml("title", c)}
           ${fieldHtml("show_header", c)}
+          ${fieldHtml("hash", c)}
+          <div class="full hint">URL hash: the popup opens when the address ends with <code>#${esc(c.hash || c.id || "id")}</code> (a link, bookmark, NFC tag or a Navigate action such as <code>/dashboard/view#${esc(c.hash || c.id || "id")}</code>). By default the hash is the ID; fill in the field above only for a different one. Back closes it.</div>
           <div class="full">${fieldHtml("global_defaults", c)}<div class="hint">Turn on to make this a settings-only card: options you set here (e.g. “When another popup is already open”) apply to every popup that does not set them itself. Use one such card on any dashboard; it needs no ID.</div></div>
           <div class="full">${fieldHtml("allow_remote", c)}<div class="hint">When off, this popup opens only while the dashboard that contains this card is displayed (service calls and buttons on other dashboards are ignored).</div></div>
           <div class="full"><div class="hint" style="font-weight:500">Allowed users</div><div class="ugrid" style="margin:6px 0"></div>

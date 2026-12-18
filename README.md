@@ -54,15 +54,23 @@ The template library – your own cards and objects, ready to use again:
 
 ## Installation
 
+### HACS (recommended)
+
+1. In Home Assistant open **HACS**.
+2. Search for **Magic Cards** and click **Download**.
+3. Reload the browser page (Ctrl + F5).
+
+HACS registers the dashboard resource for you.
+
 ### HACS (custom repository)
+
+If Magic Cards does not show up in the HACS search (for example in an older HACS), add it by hand:
 
 1. In Home Assistant open **HACS**.
 2. Open the menu (three dots, top right) → **Custom repositories**.
 3. Paste `https://github.com/filipjurik/magic-cards`, choose the type **Dashboard** (called *Lovelace* in older HACS versions) and click **Add**.
 4. Find **Magic Cards** in HACS and click **Download**.
 5. Reload the browser page (Ctrl + F5).
-
-HACS registers the dashboard resource for you.
 
 ### Manual installation
 

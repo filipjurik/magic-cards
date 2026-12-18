@@ -1,4 +1,4 @@
-/* magic-cards-help (v2026.12.355) – guide for Magic Cards
+/* magic-cards-help (v2026.12.359) – guide for Magic Cards
  * Loaded by the magic-cards editor only when the help is opened (it does not slow the dashboard down).
  * The same content is the source of the web manual (docs/).
  *
@@ -12,7 +12,7 @@
  * the examples stay here so that it can be turned on again.
  */
 (() => {
-  const VERSION = '2026.12.355';
+  const VERSION = '2026.12.359';
 
   /* ───────────── helpers for the examples ───────────── */
   const flexC = { display: 'flex', 'align-items': 'center', 'justify-content': 'center' };
@@ -294,6 +294,7 @@
 <li>Tick <b>This card is a popup</b> and enter a name. The card is hidden on the dashboard (you can turn that off with the <i>Hide card on dashboard</i> option).</li>
 <li>In the <b>Popup settings</b> part set the window: size, position, animation, background, closing and who may see it. The content of the window is always this card. If you don’t enter a width and height, they are taken from the card.</li>
 <li>Opening: in another card set the object’s action to <b>Open popup</b> and pick the name. You can also use <code>fire-dom-event</code> with <code>magic_cards_popup: { id: name }</code> or the service <code>magic_cards_popup.open</code> with <code>id: name</code> (also from an automation).</li>
+<li>By a URL hash: the hash is the popup name, so a link, bookmark, NFC tag or a <b>Navigate</b> action to <code>/dashboard/view#popup-name</code> opens the popup (no setting needed; <code>#popup-name</code> works too). You can set a different one in <b>Own URL hash</b>. Back (or closing it) removes the hash.</li>
 <li>The separate <b>magic-cards-popup</b> card remains for a popup with a whole dashboard or any other card.</li>
 </ul>`),
     T('library', 'Library', 'Template library – export, import, My templates', `

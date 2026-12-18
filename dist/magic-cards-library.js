@@ -16,7 +16,7 @@
  */
 (() => {
   if (window.MagicCardsLibrary) return;
-  const VERSION = '2026.12.355', FORMAT = 1;
+  const VERSION = '2026.12.359', FORMAT = 1;
   /* community (the catalog on GitHub, sharing) is turned off; turn on = true */
   const COMMUNITY_ENABLED = false;
   /* the Examples tab is turned off; turn on = true */
@@ -116,6 +116,8 @@
   /* removes JS templates [[[ … ]]] and actions */
   function stripCode(p) {
     deepWalk(p, (v) => {
+      /* strings and action objects that are directly items of a list (e.g. a card's entities: [ '[[[ ... ]]]' ]) */
+      if (Array.isArray(v)) { for (let i = v.length - 1; i >= 0; i--) { const x = v[i]; if ((typeof x === 'string' && x.indexOf('[[[') >= 0) || (isObj(x) && typeof x.action === 'string' && x.action !== 'none')) v.splice(i, 1); } return; }
       if (!isObj(v)) return;
       Object.keys(v).forEach((k) => {
         const x = v[k];
@@ -365,7 +367,8 @@
           if (p.state_defs) cfg.state_defs = cl(p.state_defs);
         }
         if (cfg.theme_base && core.thEff) cfg = core.thEff(cfg, theme === 'dark' ? 'dark' : 'light'); /* a card with themes: the chosen theme is rendered */
-        cfg = normalize(cfg); delete cfg.popup; scrub(cfg);
+        /* the preview NEVER runs code from a template: it is shown before the user has reviewed / agreed to anything (an imported file, a pasted text, a link, the community catalog). JS templates [[[ ]]] and actions are removed from the copy that is drawn; the real import (doImport) still has its own warning, consent and the "without code" option. */
+        cfg = normalize(cfg); delete cfg.popup; scrub(cfg); stripCode(cfg);
         /* a card without a fixed width (it takes the width of the dashboard column) gets the width it was edited at, otherwise its content overflows the preview box */
         if (tpl.type === 'card' && !(parseFloat(cfg.width) > 0)) { const pw = parseFloat(cfg.preview_width); cfg.width = (pw > 0 ? pw : 360) + 'px'; }
       } catch (e) { return h('div', { class: 'hint' }, 'The preview failed.'); }
@@ -880,7 +883,7 @@
         consentRow,
         h('button', { class: 'tb', onclick: () => download(fname(tpl), JSON.stringify(tpl, null, 2)) }, h('ha-icon', { icon: 'mdi:download' }), 'File'),
         importBtn);
-      body.replaceChildren(head, h('div', { style: 'height:10px' }), prev, slots.length ? sec('Replace the entities with your own') : null, ...slotRows, warn.length ? sec('Upozornenia') : null, warn.length ? h('div', { style: 'font-size:13px;line-height:1.55' }, ...warn) : null, h('div', { style: 'height:8px' }), risk, stripCb, dest, bottom);
+      body.replaceChildren(head, h('div', { style: 'height:10px' }), prev, R.templates.length || R.actions.length ? h('div', { class: 'hint', style: 'margin-top:4px' }, 'The preview is drawn without the JS templates and actions – no code of the template runs until you insert it.') : null, slots.length ? sec('Replace the entities with your own') : null, ...slotRows, warn.length ? sec('Upozornenia') : null, warn.length ? h('div', { style: 'font-size:13px;line-height:1.55' }, ...warn) : null, h('div', { style: 'height:8px' }), risk, stripCb, dest, bottom);
       refresh(); redraw();
     };
     /* ───── insertion into the card ───── */

@@ -1,5 +1,5 @@
 /*!
- * magic-cards  (v2026.12.355) – part of the Magic Cards bundle
+ * magic-cards  (v2026.12.359) – part of the Magic Cards bundle
  * WYSIWYG card designer for Home Assistant – standalone, no dependency on custom:button-card.
  *   custom:magic-cards  – the card; drawn by its own renderer <mcd2-card>
  *   visual editor             – canvas (drag / resize), object tree,
@@ -730,17 +730,22 @@
     const syncList = (nl, ol, oldl) => {
       nl = Array.isArray(nl) ? nl : []; ol = Array.isArray(ol) ? ol : []; oldl = Array.isArray(oldl) ? oldl : [];
       const nm = new Map(nl.map((x) => [x.id, x])), oldIds = new Set(oldl.map((x) => x.id)), oi = new Map(ol.map((x) => [x.id, x]));
-      const res = [];
+      const res = [], key = []; let last = -1;
       ol.forEach((x) => {
-        const n = nm.get(x.id); if (!n) return;
+        const n = nm.get(x.id);
+        if (!n) {
+          /* an object that exists only in this theme (it was added there, it was never in the base) stays – before 2026.12.359 every edit of the base theme deleted it; an object that WAS in the base and is gone now (deleted there) is removed as before */
+          if (!oldIds.has(x.id)) { res.push(clone(x)); key.push(last + 0.5); }
+          return;
+        }
         const c = clone(x); TH_SHARED_OBJ.forEach((k) => { if (k in n) c[k] = clone(n[k]); else delete c[k]; });
         const oo = oldl.find((y) => y.id === x.id);
         if (n.children || c.children) { const ch = syncList(n.children, c.children, oo && oo.children); if (ch.length) c.children = ch; else delete c.children; }
-        res.push(c);
+        res.push(c); last = nl.indexOf(n); key.push(last);
       });
-      nl.forEach((n) => { if (!oi.has(n.id) && !oldIds.has(n.id)) res.push(clone(n)); });
       const pos = new Map(nl.map((x, i) => [x.id, i]));
-      return res.map((x, i) => [x, i]).sort((p, q) => (pos.has(p[0].id) ? pos.get(p[0].id) : 1e6 + p[1]) - (pos.has(q[0].id) ? pos.get(q[0].id) : 1e6 + q[1])).map((p) => p[0]);
+      nl.forEach((n) => { if (!oi.has(n.id) && !oldIds.has(n.id)) { res.push(clone(n)); key.push(pos.get(n.id)); } });
+      return res.map((x, i) => [x, i]).sort((p, q) => (key[p[1]] - key[q[1]]) || (p[1] - q[1])).map((p) => p[0]);
     };
     const out = clone(oldO);
     Object.keys(newM).forEach((k) => { if (!TH_KEEP_CARD.includes(k)) out[k] = clone(newM[k]); });
@@ -981,7 +986,10 @@
     const id = String(a && a.camera || ''); if (!id) return;
     const src = deepFindEl(el.shadowRoot, (n) => n.localName === 'mcd2-camera' && n._c);
     let top = el; { let g = 0; while (top && g++ < 40) { const r = top.getRootNode && top.getRootNode(); if (r && r.host) top = r.host; else break; } }
-    const target = deepFindEl(top && top.shadowRoot, (n) => n.localName === 'mcd2-camera' && n._c && n._c.liveTarget && n._c.oid === id);
+    /* the live target of the card the tapped camera belongs to first (a popup shows a card that also exists on the dashboard: the same object id must not pick the copy on the dashboard), otherwise anywhere in the page */
+    const isTg = (n) => n.localName === 'mcd2-camera' && n._c && n._c.liveTarget && n._c.oid === id;
+    let mine = el; { let g = 0; while (mine && mine.localName !== 'magic-cards' && g++ < 40) { const r = mine.getRootNode && mine.getRootNode(); mine = r && r.host; } }
+    const target = (mine && mine.shadowRoot && deepFindEl(mine.shadowRoot, isTg)) || deepFindEl(top && top.shadowRoot, isTg);
     if (!src || !target || typeof target._liveShow !== 'function') return;
     /* the tabs around the target: each one shows the page that contains it (the previous page is remembered for the way back) */
     const tabs = []; { let node = target, g = 0; while (node && g++ < 40) { const r = node.getRootNode && node.getRootNode(), host = r && r.host; if (!host) break; if (host._c && host._c.mc_tabs && host._f) { const T = host._c.mc_tabs, pid = Object.keys(host._f).find((k) => host._f[k].d && host._f[k].d.contains(node)); if (pid && T.ids.includes(pid)) tabs.push({ T, id: pid, prev: tabCur(T, hass) }); } node = host; } }
@@ -2337,7 +2345,7 @@ c.stWhen = sts.map((x) => String(x.state == null ? '' : x.state));
       }
       if (o.kind === 'card') {
         cf[o.id] = { card: clone(isObj(o.card) ? o.card : { type: 'markdown', content: '' }) };
-        /* the Card object is a holder for a foreign card; since 2026.12.355 the holder may have a background, border, shadow, rounding and a backdrop filter (glass) */
+        /* the Card object is a holder for a foreign card; since 2026.12.359 the holder may have a background, border, shadow, rounding and a backdrop filter (glass) */
         Object.keys(css).forEach((k) => { if (/^(padding|overflow|color|font|text|letter|line-height)/.test(k)) delete css[k]; });
         if (css['border-radius']) css.overflow = 'hidden'; /* the rounding clips the embedded card */
         /* 'auto' explicitly: inside a Group / Tabs the parent is transparent to the mouse (none) and the embedded card would inherit it (no clicks) */
@@ -6900,7 +6908,7 @@ ha-icon.arr{flex:none;display:flex;--mdc-icon-size:20px;opacity:.75;transition:t
     const loadEditor = () => {
       if (customElements.get('magic-cards-editor')) return Promise.resolve(true);
       if (edP) return edP;
-      edP = fetch(edBase + 'magic-cards-editor.js?v=2026.12.355').then((r) => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.text(); })
+      edP = fetch(edBase + 'magic-cards-editor.js?v=2026.12.359').then((r) => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.text(); })
         .then((src) => { eval(src + '\n//# sourceURL=magic-cards-editor.js'); return !!customElements.get('magic-cards-editor'); }) /* direct eval: the editor sees the whole scope of define() */
         .catch((e) => { edP = null; console.warn('[magic-cards] failed to load the editor (magic-cards-editor.js)', e); return false; });
       return edP;
@@ -7953,7 +7961,7 @@ ha-icon.arr{flex:none;display:flex;--mdc-icon-size:20px;opacity:.75;transition:t
       window.customCards.push({ type: 'magic-cards', name: 'Magic Cards', preview: true,
         description: 'WYSIWYG card designer: objects, positions, colors, states, sliders, graphs, cameras….' });
     }
-    console.info('%c MAGIC-CARDS %c 2026.12.355 ', 'color:#000;background:#42a5f5;font-weight:700', 'color:#42a5f5;background:#222');
+    console.info('%c MAGIC-CARDS %c 2026.12.359 ', 'color:#000;background:#42a5f5;font-weight:700', 'color:#42a5f5;background:#222');
   };
 
   try { define(); } catch (e) { console.error('[magic-cards] startup error:', e); }

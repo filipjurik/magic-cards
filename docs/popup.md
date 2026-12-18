@@ -36,6 +36,7 @@ Magic Cards includes a popup engine. It is loaded together with the card, so no 
           - light.kitchen
   ```
 
+- **From a URL hash**: the popup opens when the address ends with its hash. The hash is the popup name (for example `#kitchen` for a popup named `kitchen`), so a link, a bookmark, an NFC tag or a **Navigate** action with `/dashboard-name/view#kitchen` opens it, no setting needed (`#popup-kitchen` works too). Want a different hash? Fill in **Own URL hash** in the popup settings. The hash also works when the page is loaded with it. Closing the popup removes the hash from the address, and the browser Back button closes it. Needs no integration.
 - **From automations and scripts** with the service `magic_cards_popup.open` – this needs the optional integration, see below.
 - **From JavaScript**: `window.MagicCardsPopup.open({ id: 'kitchen' })`, `window.MagicCardsPopup.close()`, `window.MagicCardsPopup.names()`.
 

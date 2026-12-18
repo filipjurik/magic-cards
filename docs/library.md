@@ -23,7 +23,7 @@ Images from `/local/…` are embedded directly into the file (each max 400 kB, 2
 
 Drag a file into the window, paste the text, or paste an https address. Before inserting you see:
 
-- a **preview**,
+- a **preview** (drawn without the JS templates and actions: no code of a template runs until you insert it),
 - the **entity selection** (replace the placeholders with your own entities),
 - **warnings**.
 

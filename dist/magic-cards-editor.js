@@ -1,4 +1,4 @@
-/* magic-cards-editor (v2026.12.355) - the card editor (the magic-cards-editor element) of Magic Cards
+/* magic-cards-editor (v2026.12.359) - the card editor (the magic-cards-editor element) of Magic Cards
  * Loaded by magic-cards.js only when a card is edited (not on a dashboard): it is about half of all the code.
  * NOT a standalone script: magic-cards.js runs it with a direct eval (loadEditor), so that it sees everything defined there
  * (h, walk, clone, normalize, newObj, KIND_LABEL, McdCard, ...). Keep it in the same folder as magic-cards.js. */
@@ -859,7 +859,7 @@
         this._emitOut();
       }
       /* the config goes to Home Assistant (its preview re-renders the whole card) at most every 200 ms – dragging a color / slider fires dozens of changes per second; the last change is always sent */
-      /* QUIET updates (2026.12.355): Home Assistant re-creates the whole preview card on every config-changed (350 - 500 ms, a ticker blinks). A change that does not move or resize anything (color, opacity, glass, text ...) is therefore NOT sent to HA: the card inside HA's preview gets the config directly (setConfig, nothing is re-created) and HA receives the latest config only when it needs it - a position / size / structure change (sent as before), a click or key outside the editor (Save, Cancel ...), the editor's own Save button (_fsDlg). The first change of a session is always sent (it enables HA's Save button). */
+      /* QUIET updates (2026.12.359): Home Assistant re-creates the whole preview card on every config-changed (350 - 500 ms, a ticker blinks). A change that does not move or resize anything (color, opacity, glass, text ...) is therefore NOT sent to HA: the card inside HA's preview gets the config directly (setConfig, nothing is re-created) and HA receives the latest config only when it needs it - a position / size / structure change (sent as before), a click or key outside the editor (Save, Cancel ...), the editor's own Save button (_fsDlg). The first change of a session is always sent (it enables HA's Save button). */
       _pvCard() {
         const d = this._pvDlg || this._hostDlg(); const pv = d && d.shadowRoot && d.shadowRoot.querySelector('.content > .element-preview'); if (!pv || !pv.firstElementChild) return null;
         const deep = (n, k) => { if (!n || k > 7) return null; if (n.localName === 'magic-cards') return n; const kids = [...(n.shadowRoot ? n.shadowRoot.children : []), ...n.children]; for (const c of kids) { const r = deep(c, k + 1); if (r) return r; } return null; };
@@ -1351,6 +1351,8 @@
       }
       _reid(c) {
         const ids = new Set(this._cfg.__xids || []); walk(this._cfg.objects, (o) => ids.add(o.id));
+        /* ids of the other themes too: an object that exists only in another theme must not get the id of a new copy here (the themes share objects by id) */
+        const F = this._full; if (F && F.theme_base) [F.theme_base, ...Object.keys(F.themes || {})].forEach((t) => { try { walk(thEff(F, t).objects || [], (o) => ids.add(o.id)); } catch (e) { /* */ } });
         /* the settings shown in the panel are remembered per object id (this._pk): a copy shows the same settings (and order) as its original; a stale entry of an older object that had the same id is dropped, otherwise the copy would show only the basic blocks although its values are set */
         const re = (o) => { const old = o.id; let n = 1; while (ids.has(o.kind + '_' + n)) n++; o.id = o.kind + '_' + n; ids.add(o.id); if (this._pk) { const s0 = this._pk[old]; if (s0 instanceof Set) { const s = new Set(s0); if (s0._new) s._new = [...s0._new]; this._pk[o.id] = s; } else delete this._pk[o.id]; } (o.children || []).forEach(re); };
         re(c);
@@ -2877,7 +2879,7 @@
           if (!ok) { M.dlg.replaceChildren(M.head('Template library', 'mdi:storefront-outline'), h('div', { style: 'padding:16px' }, 'The file magic-cards-library.js could not be loaded. Check that it is in the same folder as magic-cards.js.')); return; }
           M.close();
         }
-        window.MagicCardsLibrary.open(this, { h, clone, walk, isObj, normalize, mergeView, hasViews, gridOn, KIND_LABEL, thEff, VERSION: '2026.12.355' }, tab || 'mine', arg || '', target || null);
+        window.MagicCardsLibrary.open(this, { h, clone, walk, isObj, normalize, mergeView, hasViews, gridOn, KIND_LABEL, thEff, VERSION: '2026.12.359' }, tab || 'mine', arg || '', target || null);
       }
       _exDlg() { return this._libDlg('examples'); }
       /* library of images and icons stored on the server (integration magic_cards_assets); opts = { kind, title, onPick(url) } */
@@ -4501,7 +4503,7 @@
         } else if (o.kind === 'card') {
           body.append(...(SO ? [] : [this._chk('Pass clicks through (the card is display-only, the click goes to the card below it)', () => cardPass(o), (v) => { o.passClick = !!v; this._changed(); })]),
             this._cardYaml(o));
-          /* look of the holder (2026.12.355): background, border, shadow, rounding and the glass blur behind the embedded card */
+          /* look of the holder (2026.12.359): background, border, shadow, rounding and the glass blur behind the embedded card */
           const TR = ['--ha-card-background', '--card-background-color', '--ha-card-box-shadow'];
           body.append(...[
             tg('bg', 'Background color', this._background(o)), tg('border', 'Border', this._border(o)), tg('shadow', 'Object shadow (box-shadow)', this._shadow(o)),
@@ -6080,7 +6082,7 @@
         pad.addEventListener('pointerup', end); pad.addEventListener('pointercancel', end); pad.addEventListener('contextmenu', (e) => e.preventDefault());
         /* wheel = size; Ctrl + wheel = width only, Alt + wheel = height only; Shift = finer */
         /* Ctrl + wheel = zoom the view (picture and map together, around the pointer); wheel = size of the map (or of the chosen room), Alt = height only, Alt + Shift = width only, Shift = finer */
-        /* since 2026.12.355 the wheel does NOT change the size of the map any more (the size is changed with the buttons); only Ctrl + wheel zooms the view, a plain wheel scrolls the window */
+        /* since 2026.12.359 the wheel does NOT change the size of the map any more (the size is changed with the buttons); only Ctrl + wheel zooms the view, a plain wheel scrolls the window */
         pad.addEventListener('wheel', (e) => {
           if (!(e.ctrlKey || e.metaKey)) return;
           e.preventDefault();
