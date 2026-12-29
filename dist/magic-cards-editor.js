@@ -1,4 +1,4 @@
-/* magic-cards-editor (v2026.12.379) - the card editor (the magic-cards-editor element) of Magic Cards
+/* magic-cards-editor (v2026.12.382) - the card editor (the magic-cards-editor element) of Magic Cards
  * Loaded by magic-cards.js only when a card is edited (not on a dashboard): it is about half of all the code.
  * NOT a standalone script: magic-cards.js runs it with a direct eval (loadEditor), so that it sees everything defined there
  * (h, walk, clone, normalize, newObj, KIND_LABEL, McdCard, ...). Keep it in the same folder as magic-cards.js. */
@@ -859,7 +859,7 @@
         this._emitOut();
       }
       /* the config goes to Home Assistant (its preview re-renders the whole card) at most every 200 ms – dragging a color / slider fires dozens of changes per second; the last change is always sent */
-      /* QUIET updates (2026.12.379): Home Assistant re-creates the whole preview card on every config-changed (350 - 500 ms, a ticker blinks). A change that does not move or resize anything (color, opacity, glass, text ...) is therefore NOT sent to HA: the card inside HA's preview gets the config directly (setConfig, nothing is re-created) and HA receives the latest config only when it needs it - a position / size / structure change (sent as before), a click or key outside the editor (Save, Cancel ...), the editor's own Save button (_fsDlg). The first change of a session is always sent (it enables HA's Save button). */
+      /* QUIET updates (2026.12.380): Home Assistant re-creates the whole preview card on every config-changed (350 - 500 ms, a ticker blinks). A change that does not move or resize anything (color, opacity, glass, text ...) is therefore NOT sent to HA: the card inside HA's preview gets the config directly (setConfig, nothing is re-created) and HA receives the latest config only when it needs it - a position / size / structure change (sent as before), a click or key outside the editor (Save, Cancel ...), the editor's own Save button (_fsDlg). The first change of a session is always sent (it enables HA's Save button). */
       _pvCard() {
         const d = this._pvDlg || this._hostDlg(); const pv = d && d.shadowRoot && d.shadowRoot.querySelector('.content > .element-preview'); if (!pv || !pv.firstElementChild) return null;
         const deep = (n, k) => { if (!n || k > 7) return null; if (n.localName === 'magic-cards') return n; const kids = [...(n.shadowRoot ? n.shadowRoot.children : []), ...n.children]; for (const c of kids) { const r = deep(c, k + 1); if (r) return r; } return null; };
@@ -1374,7 +1374,7 @@
         for (let p = par; p;) { if (p.kind === 'group' && (p.group || {}).dir !== 'free') return null; const l = px(p.css && p.css.left), t = px(p.css && p.css.top); if (l == null || t == null) return null; x += l; y += t; const q = this._find(p.id); p = q && q.parent; }
         return { x, y };
       }
-      /* Mask needs px (2026.12.379): converts the width / height / X / Y that are in % (calc, auto ...) of the object, of its mask object and of the groups around them to px, measured on the canvas (a mask object that is not drawn: computed from the size of its parent). Returns '' when done, otherwise a message; nothing is changed on a failure. */
+      /* Mask needs px (2026.12.380): converts the width / height / X / Y that are in % (calc, auto ...) of the object, of its mask object and of the groups around them to px, measured on the canvas (a mask object that is not drawn: computed from the size of its parent). Returns '' when done, otherwise a message; nothing is changed on a failure. */
       _maskToPx(o) {
         const mo = this._find(o.mask && o.mask.use), fo = this._find(o.id); if (!fo || !mo) return 'The mask object was not found.';
         const PXR = /^-?\d+(\.\d+)?(px)?$/, isPx = (v) => v != null && v !== '' && PXR.test(String(v).trim()), R = (n) => (Math.round(n * 100) / 100) + 'px';
@@ -1677,7 +1677,7 @@
         if (i) i.addEventListener('change', () => { if (i.value.trim() !== '' && obj.css[opp] !== undefined && obj.css[opp] !== '') { this._setCss(obj, opp, ''); if (this._pos[opp]) this._pos[opp].value = ''; } });
         return row;
       }
-      /* X / Y of the CENTER of the object (2026.12.379). Stored as left / top = center - size / 2 (px), so nothing else changes: typed "0" puts the center on the left / top edge of the parent, "50%" in the middle of the parent (stored as calc(50% - size / 2)). Needs a width / height in px. */
+      /* X / Y of the CENTER of the object (2026.12.380). Stored as left / top = center - size / 2 (px), so nothing else changes: typed "0" puts the center on the left / top edge of the parent, "50%" in the middle of the parent (stored as calc(50% - size / 2)). Needs a width / height in px. */
       _cenGet(o, ax) {
         const P = ax === 'x' ? 'left' : 'top', S = ax === 'x' ? 'width' : 'height', c = o.css || {};
         const px = (v) => (v != null && /^-?\d+(\.\d+)?(px)?$/.test(String(v).trim()) ? parseFloat(v) : null);
@@ -2923,7 +2923,7 @@
           if (!ok) { M.dlg.replaceChildren(M.head('Template library', 'mdi:storefront-outline'), h('div', { style: 'padding:16px' }, 'The file magic-cards-library.js could not be loaded. Check that it is in the same folder as magic-cards.js.')); return; }
           M.close();
         }
-        window.MagicCardsLibrary.open(this, { h, clone, walk, isObj, normalize, mergeView, hasViews, gridOn, KIND_LABEL, thEff, VERSION: '2026.12.379' }, tab || 'mine', arg || '', target || null);
+        window.MagicCardsLibrary.open(this, { h, clone, walk, isObj, normalize, mergeView, hasViews, gridOn, KIND_LABEL, thEff, cleanSvg, VERSION: '2026.12.382' }, tab || 'mine', arg || '', target || null);
       }
       _exDlg() { return this._libDlg('examples'); }
       /* library of images and icons stored on the server (integration magic_cards_assets); opts = { kind, title, onPick(url) } */
@@ -3070,6 +3070,9 @@
           let doc; try { const r = await fetch(url + '?t=' + Math.round(it.mtime || 0)); doc = await r.json(); } catch (e) { doc = null; }
           if (!doc || !doc.magic_cards_shape || !isObj(doc.shp) || typeof doc.shp.d !== 'string') { const M = this._modal(420); M.show(); M.dlg.replaceChildren(M.head('Shape', 'mdi:vector-curve'), h('div', { style: 'padding:16px' }, 'This file is not a Magic Cards shape.')); return; }
           const had = !!(isObj(o.shp) && o.shp.d), old = o.shp || {}, g = doc.shp, L = isObj(doc.look) ? doc.look : {}, ns = { d: g.d, vw: g.vw, vh: g.vh };
+          /* a shape file is only a drawing: a text that the card would run as a template is refused */
+          const hasTpl = (x) => (typeof x === 'string' ? x.replace(/["'<>;{}\\]/g, '').indexOf('[[[') >= 0 : !!x && typeof x === 'object' && Object.values(x).some(hasTpl));
+          if (hasTpl(doc)) { const M = this._modal(420); M.show(); M.dlg.replaceChildren(M.head('Shape', 'mdi:vector-curve'), h('div', { style: 'padding:16px' }, 'The shape file contains code, it was not loaded.')); return; }
           if (g.keep) ns.keep = true; if (g.eo === false) ns.eo = false; if (g.src && Array.isArray(g.src.shapes)) ns.src = g.src;
           o.css = o.css || {};
           if (opt && opt.look) {
@@ -4595,7 +4598,7 @@
         } else if (o.kind === 'card') {
           body.append(...(SO ? [] : [this._chk('Pass clicks through (the card is display-only, the click goes to the card below it)', () => cardPass(o), (v) => { o.passClick = !!v; this._changed(); })]),
             this._cardYaml(o));
-          /* look of the holder (2026.12.379): background, border, shadow, rounding and the glass blur behind the embedded card */
+          /* look of the holder (2026.12.380): background, border, shadow, rounding and the glass blur behind the embedded card */
           const TR = ['--ha-card-background', '--card-background-color', '--ha-card-box-shadow'];
           body.append(...[
             tg('bg', 'Background color', this._background(o)), tg('border', 'Border', this._border(o)), tg('shadow', 'Object shadow (box-shadow)', this._shadow(o)),
@@ -6185,7 +6188,7 @@
         pad.addEventListener('pointerup', end); pad.addEventListener('pointercancel', end); pad.addEventListener('contextmenu', (e) => e.preventDefault());
         /* wheel = size; Ctrl + wheel = width only, Alt + wheel = height only; Shift = finer */
         /* Ctrl + wheel = zoom the view (picture and map together, around the pointer); wheel = size of the map (or of the chosen room), Alt = height only, Alt + Shift = width only, Shift = finer */
-        /* since 2026.12.379 the wheel does NOT change the size of the map any more (the size is changed with the buttons); only Ctrl + wheel zooms the view, a plain wheel scrolls the window */
+        /* since 2026.12.380 the wheel does NOT change the size of the map any more (the size is changed with the buttons); only Ctrl + wheel zooms the view, a plain wheel scrolls the window */
         pad.addEventListener('wheel', (e) => {
           if (!(e.ctrlKey || e.metaKey)) return;
           e.preventDefault();

@@ -1,4 +1,4 @@
-/* magic-cards-help (v2026.12.379) – guide for Magic Cards
+/* magic-cards-help (v2026.12.382) – guide for Magic Cards
  * Loaded by the magic-cards editor only when the help is opened (it does not slow the dashboard down).
  * The same content is the source of the web manual (docs/).
  *
@@ -12,7 +12,7 @@
  * the examples stay here so that it can be turned on again.
  */
 (() => {
-  const VERSION = '2026.12.379';
+  const VERSION = '2026.12.382';
 
   /* ───────────── helpers for the examples ───────────── */
   const flexC = { display: 'flex', 'align-items': 'center', 'justify-content': 'center' };
@@ -306,7 +306,7 @@
 <li><b>Download / Copy</b> replace the entities with placeholders so the template can be shared. The recipient picks their own on import; you can edit the name they will see for each one. Sample values (state, attributes) help the preview look right even without their entities. Private attributes (location, entity picture, etc.) are not carried over.</li>
 <li><b>Images</b> from <code>/local/…</code> are embedded directly into the file (each max 400 kB, 2 MB in total). Larger ones stay as a link.</li>
 <li><b>Import</b>: drag a file into the window, paste text or an https address. Before inserting you see a preview, the entity selection and warnings. The card can be added as a <b>new view</b>, inserted as <b>objects</b> into the current view (or into the selected group) or <b>replace</b> the whole card.</li>
-<li><b>Security</b>: <code>[[[ … ]]]</code> templates are JavaScript that runs in your browser with access to your Home Assistant. So review a foreign template first – the window shows templates, actions (e.g. <code>lock.unlock</code>), external addresses and missing embedded cards. Import with templates requires your consent. The option <i>Import without JS templates and actions</i> removes them.</li>
+<li><b>Security</b>: <code>[[[ … ]]]</code> templates are JavaScript that runs in your browser with access to your Home Assistant. So review a foreign template first – the window shows templates, actions (e.g. <code>lock.unlock</code>), external addresses and missing embedded cards. Import of a template with templates, actions that call a service or open a link, controls of locks, alarms, scripts or covers, or embedded cards requires your consent. The option <i>Import without JS templates, actions, links and embedded cards</i> removes them.</li>
 <li><b>Import from library…</b> is also in the settings of a <b>Group</b> (the card fills the group) and of a <b>Tabs</b> object (the card becomes a new tab or is added into an existing tab). The card keeps its layout (grid or X / Y), size and background; clashing object IDs are renamed.</li>
 <li><b>My templates</b> are stored per your user in Home Assistant, so you see them on all your devices. One template can be at most about 3.5 MB.</li>
 </ul>

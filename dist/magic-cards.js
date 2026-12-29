@@ -1,5 +1,5 @@
 /*!
- * magic-cards  (v2026.12.379) – part of the Magic Cards bundle
+ * magic-cards  (v2026.12.382) – part of the Magic Cards bundle
  * WYSIWYG card designer for Home Assistant – standalone, no dependency on custom:button-card.
  *   custom:magic-cards  – the card; drawn by its own renderer <mcd2-card>
  *   visual editor             – canvas (drag / resize), object tree,
@@ -892,10 +892,10 @@
   const LEN_PROP = /^(left|right|top|bottom|inset|width|height|min-width|min-height|max-width|max-height|margin|margin-(top|right|bottom|left)|padding|padding-(top|right|bottom|left)|border-width|border-(top|right|bottom|left)-width|border-radius|border-(top|bottom)-(left|right)-radius|outline-width|font-size|letter-spacing|word-spacing|text-indent|gap|row-gap|column-gap|grid-gap)$/;
   /* Values from the configuration that are written into HTML. A configuration may come from somebody else (an imported template), so they must never be able to leave the attribute / style they are written into. */
   const attrEsc = (v) => String(v == null ? '' : v).replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-  const cssVal = (v) => String(v == null ? '' : v).replace(/["'<>;{}\\]/g, '').trim();
+  const cssVal = (v) => { const s = String(v == null ? '' : v), r = s.replace(/["'<>;{}\\]/g, '').trim(); return /^\[\[\[/.test(r) && !/^\s*\[\[\[/.test(s) ? '' : r; }; /* removing characters must never turn a text into a template */
   const urlEsc = (v) => String(v == null ? '' : v).replace(/["'<>]/g, (c) => '%' + c.charCodeAt(0).toString(16).toUpperCase());
   /* own SVG markup of an SVG object: parsed in an inert <template> (nothing runs or loads there), only SVG elements are kept and everything that can run code is removed */
-  const cleanSvg = (mk) => {
+  const cleanSvg = (mk, edit) => {
     const t = document.createElement('template'); t.innerHTML = String(mk == null ? '' : mk);
     const svg = t.content.querySelector('svg'); if (!svg) return '';
     [svg, ...svg.querySelectorAll('*')].forEach((el) => {
@@ -903,6 +903,7 @@
         || (/^(set|animate)/i.test(el.localName) && /href|^\s*on/i.test(el.getAttribute('attributeName') || '')))) { el.remove(); return; }
       [...el.attributes].forEach((a) => { if (/^on/i.test(a.name) || /^(javascript|vbscript|data:text)/i.test(a.value.replace(/[\u0000-\u0020]/g, ''))) el.removeAttribute(a.name); });
     });
+    if (edit) edit(svg); /* further changes are made on the elements: the finished text is never edited again */
     return svg.outerHTML;
   };
   const bareLen = (v) => String(v).trim().split(/\s+/).map((t) => (/^-?(\d+\.?\d*|\.\d+)$/.test(t) && parseFloat(t) !== 0 ? t + 'px' : t)).join(' ');
@@ -1924,13 +1925,25 @@ c.stWhen = sts.map((x) => String(x.state == null ? '' : x.state));
       /* own colors: the SVG as it is (colors, gradients, groups … of the file); its ids and classes get a prefix of this object so that two SVG objects on one card cannot clash */
       const own = S.mode === 'own' && typeof S.mk === 'string' && S.mk.indexOf('<svg') >= 0;
       const ownHtml = () => {
-        let t = cleanSvg(S.mk);
-        let hs = 0; const kk = String(o.id || ''); for (let q = 0; q < kk.length; q++) hs = (hs * 31 + kk.charCodeAt(q)) | 0; const pre = 'm' + (hs >>> 0).toString(36) + '-', rx = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-        const ids = new Set(); t.replace(/\bid="([^"]+)"/g, (m, i) => { ids.add(i); return m; });
-        ids.forEach((i) => { const e = rx(i); t = t.replace(new RegExp('\\bid="' + e + '"', 'g'), 'id="' + pre + i + '"').replace(new RegExp('url\\(\\s*#' + e + '\\s*\\)', 'g'), 'url(#' + pre + i + ')').replace(new RegExp('((?:xlink:)?href)="#' + e + '"', 'g'), '$1="#' + pre + i + '"'); });
-        t = t.replace(/\bclass="([^"]*)"/g, (m, c) => 'class="' + c.split(/\s+/).filter(Boolean).map((x) => pre + x).join(' ') + '"');
-        t = t.replace(/(<style[^>]*>)([\s\S]*?)(<\/style>)/gi, (m, a, c, z) => a + c.replace(/\.([A-Za-z_][\w-]*)/g, (mm, n) => '.' + pre + n) + z);
-        return t.replace(/<svg\b([^>]*)>/, (m, a) => '<svg' + a.replace(/\s(?:width|height|preserveAspectRatio|style)="[^"]*"/g, '') + ` preserveAspectRatio="${S.keep ? 'xMidYMid meet' : 'none'}" style="display:block;width:100%;height:100%;overflow:visible">`);
+        let hs = 0; const kk = String(o.id || ''); for (let q = 0; q < kk.length; q++) hs = (hs * 31 + kk.charCodeAt(q)) | 0; const pre = 'm' + (hs >>> 0).toString(36) + '-';
+        return cleanSvg(S.mk, (svg) => {
+          const all = [svg, ...svg.querySelectorAll('*')];
+          const ids = new Set(); all.forEach((el) => { const i = el.getAttribute('id'); if (i) ids.add(i); });
+          const refs = (s) => s.replace(/url\(\s*(["']?)#([^)"'\s]+)\1\s*\)/g, (m, q, i) => (ids.has(i) ? 'url(#' + pre + i + ')' : m));
+          all.forEach((el) => {
+            [...el.attributes].forEach((a) => {
+              let v = a.value;
+              if (a.localName === 'id') { if (v) v = pre + v; } else if (a.localName === 'class') v = v.split(/\s+/).filter(Boolean).map((x) => pre + x).join(' ');
+              else if (a.localName === 'href' && v.charAt(0) === '#' && ids.has(v.slice(1))) v = '#' + pre + v.slice(1);
+              else v = refs(v);
+              if (v !== a.value) a.value = v;
+            });
+            if (el.localName === 'style') el.textContent = refs(el.textContent).replace(/\.([A-Za-z_][\w-]*)/g, (mm, n) => '.' + pre + n);
+          });
+          ['width', 'height'].forEach((n) => svg.removeAttribute(n));
+          svg.setAttribute('preserveAspectRatio', S.keep ? 'xMidYMid meet' : 'none');
+          svg.setAttribute('style', 'display:block;width:100%;height:100%;overflow:visible');
+        });
       };
       const base0 = (extra) => own ? `${sdefs}<div style="display:block;width:100%;height:100%;overflow:visible${shd}${extra || ''}">${ownHtml()}</div>` : `${sdefs}<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${vw} ${vh}" preserveAspectRatio="${S.keep ? 'xMidYMid meet' : 'none'}" style="display:block;width:100%;height:100%;overflow:visible${shd}${extra || ''}">${defs}<path d="${String(S.d).replace(/["<>]/g, '')}" fill="${fill}" fill-rule="${S.eo === false ? 'nonzero' : 'evenodd'}"${stroke}/></svg>`;
       /* background filter (glass): blurs what is behind the DRAWN shape only – a layer under the shape, masked by the outline (the filter of the object is not put on the whole box) */
@@ -2716,22 +2729,24 @@ c.stWhen = sts.map((x) => String(x.state == null ? '' : x.state));
     if (cfg.bg_image && cfg.bg_image.src) {
       const bi = cfg.bg_image, src = String(bi.src), grad = /gradient\(/i.test(String(rootCss.background || '')) ? String(rootCss.background) : '';
       const FIT = { cover: ['cover', 'no-repeat'], contain: ['contain', 'no-repeat'], stretch: ['100% 100%', 'no-repeat'], auto: ['auto', 'no-repeat'], repeat: ['auto', 'repeat'] };
-      let [sz, rp] = FIT[bi.fit] || FIT.cover, pos = cssVal(bi.pos) || 'center';
+      let [sz, rp] = FIT[bi.fit] || FIT.cover, pos = /^[a-z0-9% .-]+$/i.test(String(bi.pos || '')) ? String(bi.pos) : 'center';
       const zm = parseFloat(bi.zoom), bx = parseFloat(bi.x), by = parseFloat(bi.y);
       if (zm > 0) sz = zm + '% auto'; /* custom size: % of the card width, height from the aspect ratio */
       if (!isNaN(bx) || !isNaN(by)) pos = (isNaN(bx) ? 50 : bx) + '% ' + (isNaN(by) ? 50 : by) + '%'; /* 50 % = stred, posun v osiach X a Y */
       const op = bi.opacity != null && bi.opacity !== '' ? Math.min(100, Math.max(0, parseFloat(bi.opacity))) : 100, bl = Math.max(0, parseFloat(bi.blur) || 0);
       const isT = /^\s*\[\[\[/.test(src), inner = isT ? src.replace(/^\s*\[\[\[/, '').replace(/\]\]\]\s*$/, '') : '';
+      /* from a template the address is a value of an entity: quotes and < > are percent-encoded before it goes into the HTML / CSS */
+      const enc = `String((() => { ${inner} })() || '').replace(/["'<>]/g, (c) => '%' + c.charCodeAt(0).toString(16).toUpperCase())`;
       if (op < 100 || bl > 0) {
         /* transparency and blur are possible only on a separate layer below the objects (the gradient stays on the card background) */
         const e = Math.ceil(bl * 2), css = `position:absolute;inset:${e ? '-' + e + 'px' : '0'};background-repeat:${rp};background-size:${sz};background-position:${pos};` + (op < 100 ? `opacity:${op / 100};` : '') + (bl > 0 ? `filter:blur(${bl}px);` : '');
         /* an inset shadow of the card would be hidden below this layer, so it is drawn on top of the image (variable --mcd-inset is set on the card) */
         const ovl = '<div style="position:absolute;inset:0;border-radius:inherit;box-shadow:var(--mcd-inset,none);pointer-events:none"></div>';
-        const html = isT ? `[[[ const __u = (() => { ${inner} })(); return __u ? '<div style="${css}background-image:url(\\'' + __u + '\\')"></div>${ovl}' : ''; ]]]`
+        const html = isT ? `[[[ const __u = ${enc}; return __u ? '<div style="${css}background-image:url(\\'' + __u + '\\')"></div>${ovl}' : ''; ]]]`
           : `<div style="${css}background-image:url('${src.replace(/'/g, '%27').replace(/"/g, '%22')}')"></div>${ovl}`;
         bgLayer = { html, css: [{ position: 'absolute' }, { inset: '0' }, { 'z-index': '0' }, { overflow: 'hidden' }, { 'border-radius': rootCss['border-radius'] || 'inherit' }, { 'pointer-events': 'none' }] };
       } else {
-        if (isT) rootCss['background-image'] = `[[[ const __u = (() => { ${inner} })(); return __u ? 'url("' + __u + '")' + ${JSON.stringify(grad ? ', ' + grad : '')} : ${JSON.stringify(grad || 'none')}; ]]]`;
+        if (isT) rootCss['background-image'] = `[[[ const __u = ${enc}; return __u ? 'url("' + __u + '")' + ${JSON.stringify(grad ? ', ' + grad : '')} : ${JSON.stringify(grad || 'none')}; ]]]`;
         else rootCss['background-image'] = `url("${src.replace(/"/g, '%22')}")` + (grad ? ', ' + grad : '');
         rootCss['background-size'] = grad ? sz + ', auto' : sz;
         rootCss['background-repeat'] = grad ? rp + ', no-repeat' : rp;
@@ -7027,7 +7042,7 @@ ha-icon.arr{flex:none;display:flex;--mdc-icon-size:20px;opacity:.75;transition:t
     const loadEditor = () => {
       if (customElements.get('magic-cards-editor')) return Promise.resolve(true);
       if (edP) return edP;
-      edP = fetch(edBase + 'magic-cards-editor.js?v=2026.12.379').then((r) => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.text(); })
+      edP = fetch(edBase + 'magic-cards-editor.js?v=2026.12.382').then((r) => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.text(); })
         .then((src) => { eval(src + '\n//# sourceURL=magic-cards-editor.js'); return !!customElements.get('magic-cards-editor'); }) /* direct eval: the editor sees the whole scope of define() */
         .catch((e) => { edP = null; console.warn('[magic-cards] failed to load the editor (magic-cards-editor.js)', e); return false; });
       return edP;
@@ -8080,7 +8095,7 @@ ha-icon.arr{flex:none;display:flex;--mdc-icon-size:20px;opacity:.75;transition:t
       window.customCards.push({ type: 'magic-cards', name: 'Magic Cards', preview: true,
         description: 'WYSIWYG card designer: objects, positions, colors, states, sliders, graphs, cameras….' });
     }
-    console.info('%c MAGIC-CARDS %c 2026.12.379 ', 'color:#000;background:#42a5f5;font-weight:700', 'color:#42a5f5;background:#222');
+    console.info('%c MAGIC-CARDS %c 2026.12.382 ', 'color:#000;background:#42a5f5;font-weight:700', 'color:#42a5f5;background:#222');
   };
 
   try { define(); } catch (e) { console.error('[magic-cards] startup error:', e); }

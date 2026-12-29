@@ -1,4 +1,4 @@
-/* magic-cards-svg (v2026.12.379) – a small vector editor for SVG icons and pictures
+/* magic-cards-svg (v2026.12.382) – a small vector editor for SVG icons and pictures
  * Draw shapes and curves, give them colors and animations, import an SVG from the Assets Library (or a file / pasted code)
  * and save the result back to the library (or download it). The result is a plain SVG without scripts – animations are CSS keyframes in a <style>.
  * Loaded by the card editor only when it is opened.
@@ -8,7 +8,7 @@
  */
 (() => {
   if (window.MagicCardsSvg) return;
-  const VERSION = '2026.12.379';
+  const VERSION = '2026.12.382';
   const NS = 'http://www.w3.org/2000/svg';
   const R2 = (n) => Math.round(n * 100) / 100;
   const esc = (s) => String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
@@ -225,7 +225,7 @@
   /* ───── document → SVG text ───── */
   const shapeAttrs = (s, k) => {
     let a = '';
-    const put = (n, v) => { if (v !== '' && v !== undefined && v !== null) a += ` ${n}="${esc(v)}"`; };
+    const put = (n, v) => { if (/^[A-Za-z_][\w:.-]*$/.test(n) && !/^on/i.test(n) && v !== '' && v !== undefined && v !== null) a += ` ${n}="${esc(v)}"`; };
     const an = s.anim && s.anim.k;
     put('fill', s.fill); put('stroke', s.stroke === 'none' ? '' : s.stroke); if (s.stroke && s.stroke !== 'none') { put('stroke-width', s.sw); put('stroke-linecap', s.cap); put('stroke-linejoin', s.join); if (!(an === 'draw' || an === 'flow')) put('stroke-dasharray', s.dash); }
     if (s.op !== undefined && +s.op !== 1) put('opacity', R3(s.op));
@@ -300,12 +300,12 @@
     const all = [root, ...root.querySelectorAll('*')];
     all.forEach((el) => {
       if (!el.parentNode && el !== root) return;
-      if (BAD_TAG.test(el.localName)) { el.remove(); return; }
+      if (BAD_TAG.test(el.localName) || (/^(set|animate)/i.test(el.localName) && /href|^\s*on/i.test(el.getAttribute('attributeName') || ''))) { el.remove(); return; }
       [...el.attributes].forEach((at) => {
         const n = at.name.toLowerCase(), v = at.value;
         if (/^on/.test(n)) el.removeAttribute(at.name);
         else if ((n === 'href' || n === 'xlink:href') && !/^#/.test(v) && !/^data:image\//i.test(v)) el.removeAttribute(at.name);
-        else if (/javascript\s*:/i.test(v) || /(^|[^a-z])(https?:)?\/\/[^\s"')]+/i.test(n === 'style' || n === 'fill' || n === 'stroke' ? v : '') && /url\s*\(/i.test(v)) el.removeAttribute(at.name);
+        else if (/(javascript|vbscript):|data:text/i.test(v.replace(/[\u0000-\u0020]/g, '')) || /(^|[^a-z])(https?:)?\/\/[^\s"')]+/i.test(n === 'style' || n === 'fill' || n === 'stroke' ? v : '') && /url\s*\(/i.test(v)) el.removeAttribute(at.name);
       });
       if (el.localName === 'style') el.textContent = el.textContent.replace(/@import[^;]*;?/gi, '').replace(/url\s*\(\s*["']?\s*(https?:)?\/\/[^)]*\)/gi, 'none');
     });
@@ -889,7 +889,10 @@
     };
     const renderShapes = () => {
       let s = toSvg(effDoc(doc, true), true, animMode ? ptime : 0); s = s.replace(/^<svg[^>]*>/, '').replace(/<\/svg>$/, '');
-      gd.innerHTML = `<style>.pz *{animation-play-state:paused!important}</style>` + s;
+      /* the layers may come from an imported template: parsed where nothing runs, cleaned, only then shown */
+      const tp = document.createElement('template'); tp.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg"><style>.pz *{animation-play-state:paused!important}</style>` + s + '</svg>';
+      const root = tp.content.querySelector('svg'); sanitize(root);
+      gd.replaceChildren(...root.childNodes);
       svgEl.setAttribute('class', play ? '' : 'pz');
     };
     const ov = (tag, at) => { const e = document.createElementNS(NS, tag); Object.keys(at).forEach((k) => e.setAttribute(k, at[k])); if (at['data-hd'] || at['data-nh'] || at['data-nd'] || at['data-rot']) e.style.pointerEvents = 'all'; return e; };
