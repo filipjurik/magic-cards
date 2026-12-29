@@ -1,5 +1,5 @@
 /*!
- * magic-cards  (v2026.12.359) – part of the Magic Cards bundle
+ * magic-cards  (v2026.12.379) – part of the Magic Cards bundle
  * WYSIWYG card designer for Home Assistant – standalone, no dependency on custom:button-card.
  *   custom:magic-cards  – the card; drawn by its own renderer <mcd2-card>
  *   visual editor             – canvas (drag / resize), object tree,
@@ -303,7 +303,7 @@
       val = String(val || '').trim(); if (!/gradient\(/i.test(val)) return val;
       const g = parseGradient(val);
       if (!g || g.custom || !g.stops) { const m = /(rgba?\([^)]*\)|hsla?\([^)]*\)|#[0-9a-f]{3,8})/i.exec(val); return m ? m[1] : 'none'; }
-      const n = g.stops.length, st = g.stops.map((q, i) => `<stop offset="${q.p === '' ? (n > 1 ? i / (n - 1) : 0) : parseFloat(q.p) / 100}" stop-color="${q.c}"/>`).join('');
+      const n = g.stops.length, st = g.stops.map((q, i) => `<stop offset="${q.p === '' ? (n > 1 ? i / (n - 1) : 0) : parseFloat(q.p) / 100}" stop-color="${attrEsc(q.c)}"/>`).join('');
       if (g.type === 'conic') {
         /* SVG has no conic gradient – it is rendered into an image (canvas) and used as a pattern */
         try {
@@ -734,7 +734,7 @@
       ol.forEach((x) => {
         const n = nm.get(x.id);
         if (!n) {
-          /* an object that exists only in this theme (it was added there, it was never in the base) stays – before 2026.12.359 every edit of the base theme deleted it; an object that WAS in the base and is gone now (deleted there) is removed as before */
+          /* an object that exists only in this theme (it was added there, it was never in the base) stays – before 2026.12.379 every edit of the base theme deleted it; an object that WAS in the base and is gone now (deleted there) is removed as before */
           if (!oldIds.has(x.id)) { res.push(clone(x)); key.push(last + 0.5); }
           return;
         }
@@ -890,6 +890,21 @@
   /* ═════════════ button-card configuration generator ═════════════ */
   /* bare numbers in dimension properties are taken as px (40 → 40px, 40% stays) */
   const LEN_PROP = /^(left|right|top|bottom|inset|width|height|min-width|min-height|max-width|max-height|margin|margin-(top|right|bottom|left)|padding|padding-(top|right|bottom|left)|border-width|border-(top|right|bottom|left)-width|border-radius|border-(top|bottom)-(left|right)-radius|outline-width|font-size|letter-spacing|word-spacing|text-indent|gap|row-gap|column-gap|grid-gap)$/;
+  /* Values from the configuration that are written into HTML. A configuration may come from somebody else (an imported template), so they must never be able to leave the attribute / style they are written into. */
+  const attrEsc = (v) => String(v == null ? '' : v).replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  const cssVal = (v) => String(v == null ? '' : v).replace(/["'<>;{}\\]/g, '').trim();
+  const urlEsc = (v) => String(v == null ? '' : v).replace(/["'<>]/g, (c) => '%' + c.charCodeAt(0).toString(16).toUpperCase());
+  /* own SVG markup of an SVG object: parsed in an inert <template> (nothing runs or loads there), only SVG elements are kept and everything that can run code is removed */
+  const cleanSvg = (mk) => {
+    const t = document.createElement('template'); t.innerHTML = String(mk == null ? '' : mk);
+    const svg = t.content.querySelector('svg'); if (!svg) return '';
+    [svg, ...svg.querySelectorAll('*')].forEach((el) => {
+      if (el !== svg && (el.namespaceURI !== 'http://www.w3.org/2000/svg' || /^(script|foreignobject|handler|listener)$/i.test(el.localName)
+        || (/^(set|animate)/i.test(el.localName) && /href|^\s*on/i.test(el.getAttribute('attributeName') || '')))) { el.remove(); return; }
+      [...el.attributes].forEach((a) => { if (/^on/i.test(a.name) || /^(javascript|vbscript|data:text)/i.test(a.value.replace(/[\u0000-\u0020]/g, ''))) el.removeAttribute(a.name); });
+    });
+    return svg.outerHTML;
+  };
   const bareLen = (v) => String(v).trim().split(/\s+/).map((t) => (/^-?(\d+\.?\d*|\.\d+)$/.test(t) && parseFloat(t) !== 0 ? t + 'px' : t)).join(' ');
   const cssList = (css) => Object.keys(css || {}).filter((k) => css[k] !== '' && css[k] != null).map((k) => ({ [k]: LEN_PROP.test(k) ? bareLen(css[k]) : String(css[k]) }));
   const ACTION_KEYS = ['tap_action', 'hold_action', 'double_tap_action'];
@@ -1705,9 +1720,9 @@ c.stWhen = sts.map((x) => String(x.state == null ? '' : x.state));
     const baseDur = baseA && o.anim_dur !== undefined && o.anim_dur !== '' && +o.anim_dur > 0 ? +o.anim_dur : null;
     return deepTpl(`[[[ ${stateJs(list)}const AN = ${JSON.stringify(used)}; const base = ${JSON.stringify(baseA ? o.anim : '')}; const act = ${JSON.stringify(o.anim_when === 'active')}; const off = ${JSON.stringify(ANIM_OFF)}; `
       + `let an = c.anim !== undefined && c.anim !== '' ? c.anim : ((base && (!act || (entity && !off.includes(String(entity.state))))) ? base : ''); if (an === 'none') an = ''; `
-      + `let sty = ${JSON.stringify('--mdc-icon-size:' + size + ';display:flex')}; if (c.icon) sty += ';color:' + c.icon; let pre = ''; `
+      + `let sty = ${JSON.stringify('--mdc-icon-size:' + size + ';display:flex')}; if (c.icon) sty += ';color:' + String(c.icon).replace(/["<>;{}]/g, ''); let pre = ''; `
       + `if (an && AN[an]) { const A = AN[an]; const d = (an === base && ${JSON.stringify(baseDur)}) ? ${JSON.stringify(baseDur)} : A.dur; pre = '<style>@keyframes bcd-' + an + '{' + A.kf + '}</style>'; sty += ';animation:bcd-' + an + ' ' + d + 's ' + A.ease + ' infinite;transform-origin:' + (A.origin || 'center'); } `
-      + `return pre + '<ha-icon icon="' + (c.mdi || ${JSON.stringify(o.icon || 'mdi:help')}) + '" style="' + sty + '"></ha-icon>'; ]]]`);
+      + `return pre + '<ha-icon icon="' + String(c.mdi || ${JSON.stringify(o.icon || 'mdi:help')}).replace(/["<>]/g, '') + '" style="' + sty + '"></ha-icon>'; ]]]`);
   }
   function iconBgTemplate(o) {
     const list = iconStates(o).filter((x) => x.bg);
@@ -1802,12 +1817,26 @@ c.stWhen = sts.map((x) => String(x.state == null ? '' : x.state));
       return `<div style="position:absolute;left:0;top:0;width:100%;height:100%;z-index:-1;pointer-events:none${mk ? ';-webkit-mask:' + mk + ';mask:' + mk : ''}"><div style="position:absolute;left:${off}px;top:${off}px;right:${off}px;bottom:${off}px;box-sizing:border-box;border:${w}px solid ${col};border-radius:${rad};opacity:${op}${bl ? ';filter:blur(' + bl + 'px)' : ''}"></div></div>`;
     }).join('');
   }
+  /* Liquid (Image object, the block *Liquid*): o.liq = { entity, attr, min, max, color, opacity, shade, fill, waveAmp, waveLen, waveSpeed, shp: { d, vw, vh, keep, eo }, soft }. The element mcd2-liquid lies under the glass (z-index -2: lens and edge light are -1, the picture is above all of them),
+     takes the level from the entity itself (it finds the hass of its magic-cards) and is cut to the drawn shape (an SVG mask, its edge blurred by soft px). */
+  function liqTag(o) {
+    if (o.kind !== 'image' || !isObj(o.liq) || !Object.keys(o.liq).length) return '';
+    const L = o.liq, c = { o: o.id }, e = L.entity || o.entity, num = (v) => { const x = parseFloat(String(v == null ? '' : v).replace(',', '.')); return isNaN(x) ? undefined : x; };
+    if (e) c.e = String(e); if (L.attr) c.at = String(L.attr);
+    [['min', 'mn'], ['max', 'mx'], ['opacity', 'op'], ['shade', 'sh'], ['fill', 'fs'], ['waveAmp', 'wa'], ['waveLen', 'wl'], ['waveSpeed', 'ws'], ['soft', 'es'], ['surfLight', 'sl'], ['surfD0', 'd0'], ['surfD1', 'd1']].forEach(([k, kk]) => { const x = num(L[k]); if (x !== undefined) c[kk] = x; });
+    if (L.color) c.col = String(L.color).replace(/["<>]/g, '');
+    if (L.animEd) c.ae = 1; /* animate also in the editor (otherwise the editor shows a still picture) */
+    /* more colors = a gradient from the surface down (cols); older saved configs have color3 (middle) and color2 (bottom) */
+    { const ex = (Array.isArray(L.cols) ? L.cols : [L.color3, L.color2]).filter((x) => x && String(x).trim()).map((x) => String(x).replace(/["<>]/g, '')); if (ex.length) { c.cs = ex; if (L.gradFixed) c.gf = 1; } }
+    if (isObj(L.shp) && L.shp.d) c.sp = { d: String(L.shp.d).replace(/["<>]/g, ''), vw: +L.shp.vw > 0 ? +L.shp.vw : 100, vh: +L.shp.vh > 0 ? +L.shp.vh : 100, keep: L.shp.keep ? 1 : 0, eo: L.shp.eo === false ? 0 : 1 };
+    return `<mcd2-liquid data-c="${JSON.stringify(c).replace(/&/g, '&amp;').replace(/"/g, '&quot;')}" style="position:absolute;left:0;top:0;width:100%;height:100%;z-index:-2;pointer-events:none;display:block"></mcd2-liquid>`;
+  }
   function contentHtml(o) { return contentHtml0(o); }
   /* the content of one version of the object (the base or one object state): the glass / edge-light layers + the content; with a template content the layers are put in front of its result (PFX, see deepTpl) */
   function contentHtmlBase(o) {
-    if (!['box', 'circle', 'icon', 'image', 'shape'].includes(o.kind) || !((isObj(o.lens) && Object.keys(o.lens).length) || (Array.isArray(o.rims) && o.rims.length))) return contentHtmlBase0(o);
-    const prev = PFX, prevU = PFXU; PFX = () => lensTag(o) + rimTag(o); PFXU = false; let h0, used; try { h0 = contentHtmlBase0(o); used = PFXU; } finally { PFX = prev; PFXU = prevU; }
-    const lt = used ? '' : lensTag(o) + rimTag(o);
+    if (!['box', 'circle', 'icon', 'image', 'shape'].includes(o.kind) || !((isObj(o.lens) && Object.keys(o.lens).length) || (Array.isArray(o.rims) && o.rims.length) || (o.kind === 'image' && isObj(o.liq) && Object.keys(o.liq).length))) return contentHtmlBase0(o);
+    const prev = PFX, prevU = PFXU; PFX = () => liqTag(o) + lensTag(o) + rimTag(o); PFXU = false; let h0, used; try { h0 = contentHtmlBase0(o); used = PFXU; } finally { PFX = prev; PFXU = prevU; }
+    const lt = used ? '' : liqTag(o) + lensTag(o) + rimTag(o);
     if (!lt || /^\s*\[\[\[/.test(h0)) return h0; /* a template that did not go through deepTpl: no layers */
     if (o.kind === 'shape' && isObj(o.lens) && o.lens.ho) { /* SVG: only the glass in its shape; the drawn SVG itself is hidden by a mask (the inside of the outline is cut out) so that its shadow, which lies outside the shape, still shows */
       const S = isObj(o.shp) ? o.shp : {}; let msk = 'opacity:0';
@@ -1867,9 +1896,9 @@ c.stWhen = sts.map((x) => String(x.state == null ? '' : x.state));
 
   function contentHtmlBase0(o) {
     if (o.kind === 'icon') {
-      const size = (o.icon_size && bareLen(o.icon_size)) || Math.min(num(o.css.width, 24), num(o.css.height, 24)) + 'px';
+      const size = cssVal((o.icon_size && bareLen(o.icon_size)) || Math.min(num(o.css.width, 24), num(o.css.height, 24)) + 'px');
       const { shd, sdefs } = fxCss(o);
-      const base = (extra) => `${sdefs}<ha-icon icon="${o.icon || 'mdi:help'}" style="--mdc-icon-size:${size};display:flex${shd}${extra || ''}"></ha-icon>`;
+      const base = (extra) => `${sdefs}<ha-icon icon="${attrEsc(o.icon || 'mdi:help')}" style="--mdc-icon-size:${size};display:flex${shd}${extra || ''}"></ha-icon>`;
       const A = ANIMS[o.anim];
       if (!A) return base('');
       const dur = o.anim_dur !== undefined && o.anim_dur !== '' && +o.anim_dur > 0 ? +o.anim_dur : A.dur;
@@ -1895,7 +1924,7 @@ c.stWhen = sts.map((x) => String(x.state == null ? '' : x.state));
       /* own colors: the SVG as it is (colors, gradients, groups … of the file); its ids and classes get a prefix of this object so that two SVG objects on one card cannot clash */
       const own = S.mode === 'own' && typeof S.mk === 'string' && S.mk.indexOf('<svg') >= 0;
       const ownHtml = () => {
-        let t = S.mk.replace(/<\s*script[\s\S]*?<\/\s*script\s*>/gi, '').replace(/\son[a-z]+\s*=\s*("[^"]*"|'[^']*')/gi, '').replace(/javascript\s*:/gi, '');
+        let t = cleanSvg(S.mk);
         let hs = 0; const kk = String(o.id || ''); for (let q = 0; q < kk.length; q++) hs = (hs * 31 + kk.charCodeAt(q)) | 0; const pre = 'm' + (hs >>> 0).toString(36) + '-', rx = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
         const ids = new Set(); t.replace(/\bid="([^"]+)"/g, (m, i) => { ids.add(i); return m; });
         ids.forEach((i) => { const e = rx(i); t = t.replace(new RegExp('\\bid="' + e + '"', 'g'), 'id="' + pre + i + '"').replace(new RegExp('url\\(\\s*#' + e + '\\s*\\)', 'g'), 'url(#' + pre + i + ')').replace(new RegExp('((?:xlink:)?href)="#' + e + '"', 'g'), '$1="#' + pre + i + '"'); });
@@ -1920,6 +1949,7 @@ c.stWhen = sts.map((x) => String(x.state == null ? '' : x.state));
       return withAnim;
     }
     if (o.kind === 'image') {
+      o = Object.assign({}, o, { fit: cssVal(o.fit), pos: cssVal(o.pos) });
       const zm = parseFloat(o.zoom), bx = parseFloat(o.ix), by = parseFloat(o.iy), hasXY = !isNaN(bx) || !isNaN(by);
       const px_ = isNaN(bx) ? 50 : bx, py_ = isNaN(by) ? 50 : by, iop = o.iopacity != null && o.iopacity !== '' ? Math.min(100, Math.max(0, parseFloat(o.iopacity))) : 100;
       /* size / offset like the card background image: the image is placed by its own point (x %, y %) onto the same point of the object */
@@ -1957,9 +1987,10 @@ c.stWhen = sts.map((x) => String(x.state == null ? '' : x.state));
       /* the URL may also be a template [[[ … ]]] (e.g. the entity_picture attribute of a player): the address is returned and the element is built from it */
       if (/^\s*\[\[\[/.test(o.src || '')) {
         const inner = String(o.src).replace(/^\s*\[\[\[/, '').replace(/\]\]\]\s*$/, '');
-        return deepTpl(`[[[ const __u = (() => { ${inner} })(); return __u ? '${html("' + __u + '")}' : ''; ]]]`);
+        /* the address is a value of an entity: quotes and < > are percent-encoded before it goes into the HTML */
+        return deepTpl(`[[[ const __u = String((() => { ${inner} })() || '').replace(/["'<>]/g, (c) => '%' + c.charCodeAt(0).toString(16).toUpperCase()); return __u ? '${html("' + __u + '")}' : ''; ]]]`);
       }
-      return o.src ? html(rc === 'mask' || bdf ? String(o.src).replace(/"/g, '%22').replace(/'/g, '%27') : o.src) : '';
+      return o.src ? html(urlEsc(o.src)) : '';
     }
     const t = o.text == null ? '' : String(o.text);
     /* template in the text of a nested object: the parent card would evaluate it with its own entity – it is passed on unevaluated (deepTpl) */
@@ -2345,7 +2376,7 @@ c.stWhen = sts.map((x) => String(x.state == null ? '' : x.state));
       }
       if (o.kind === 'card') {
         cf[o.id] = { card: clone(isObj(o.card) ? o.card : { type: 'markdown', content: '' }) };
-        /* the Card object is a holder for a foreign card; since 2026.12.359 the holder may have a background, border, shadow, rounding and a backdrop filter (glass) */
+        /* the Card object is a holder for a foreign card; since 2026.12.379 the holder may have a background, border, shadow, rounding and a backdrop filter (glass) */
         Object.keys(css).forEach((k) => { if (/^(padding|overflow|color|font|text|letter|line-height)/.test(k)) delete css[k]; });
         if (css['border-radius']) css.overflow = 'hidden'; /* the rounding clips the embedded card */
         /* 'auto' explicitly: inside a Group / Tabs the parent is transparent to the mouse (none) and the embedded card would inherit it (no clicks) */
@@ -2685,7 +2716,7 @@ c.stWhen = sts.map((x) => String(x.state == null ? '' : x.state));
     if (cfg.bg_image && cfg.bg_image.src) {
       const bi = cfg.bg_image, src = String(bi.src), grad = /gradient\(/i.test(String(rootCss.background || '')) ? String(rootCss.background) : '';
       const FIT = { cover: ['cover', 'no-repeat'], contain: ['contain', 'no-repeat'], stretch: ['100% 100%', 'no-repeat'], auto: ['auto', 'no-repeat'], repeat: ['auto', 'repeat'] };
-      let [sz, rp] = FIT[bi.fit] || FIT.cover, pos = bi.pos || 'center';
+      let [sz, rp] = FIT[bi.fit] || FIT.cover, pos = cssVal(bi.pos) || 'center';
       const zm = parseFloat(bi.zoom), bx = parseFloat(bi.x), by = parseFloat(bi.y);
       if (zm > 0) sz = zm + '% auto'; /* custom size: % of the card width, height from the aspect ratio */
       if (!isNaN(bx) || !isNaN(by)) pos = (isNaN(bx) ? 50 : bx) + '% ' + (isNaN(by) ? 50 : by) + '%'; /* 50 % = stred, posun v osiach X a Y */
@@ -5930,7 +5961,7 @@ svg{position:absolute;inset:0;width:100%;height:100%;display:block;overflow:visi
         const px = (v) => (/^-?(\d+\.?\d*|\.\d+)$/.test(String(v).trim()) ? v + 'px' : String(v));
         if (c.pad !== undefined) V.push('--pad:' + px(c.pad)); if (c.gap !== undefined) V.push('--gap:' + px(c.gap));
         if (c.lineH) V.push('--lh:' + c.lineH); if (c.dim !== undefined) V.push('--dim:' + (c.dim > 1 ? c.dim / 100 : c.dim)); if (c.active) V.push('--act:' + c.active);
-        sr.innerHTML = `<style>${LCSS}</style><div class="box" style="${V.join(';')}"><div class="hd"></div><div class="vp"><div class="in"></div></div></div>`;
+        sr.innerHTML = `<style>${LCSS}</style><div class="box" style="${attrEsc(V.join(';'))}"><div class="hd"></div><div class="vp"><div class="in"></div></div></div>`;
         this._hd = sr.querySelector('.hd'); this._vp = sr.querySelector('.vp'); this._in = sr.querySelector('.in');
         this._hd.style.display = c.showTitle ? '' : 'none';
         /* manual scrolling in the automatic modes: mouse wheel or dragging with a finger / mouse; after a while the text returns to the automatic position */
@@ -6159,7 +6190,7 @@ ha-icon{--mdc-icon-size:20px;display:flex}`;
         if (c.acc) V.push('--acc:' + c.acc); if (c.rbg) V.push('--rbg:' + c.rbg); if (c.hov) V.push('--hov:' + c.hov); if (c.tbg) V.push('--tbg:' + c.tbg);
         if (c.sub !== undefined) V.push('--sub:' + (c.sub > 1 ? c.sub / 100 : c.sub));
         if (c.tile !== undefined) V.push('--tile:' + mdPx(c.tile)); if (c.smallW !== undefined) V.push('--smw:' + mdPx(c.smallW)); if (c.searchW !== undefined) V.push('--sw:' + mdPx(c.searchW));
-        sr.innerHTML = `<style>${MCSS}</style><div class="box" style="${V.join(';')}"><div class="tabs"></div><div class="bar"><button class="bk" title="Back"><ha-icon icon="mdi:arrow-left"></ha-icon></button><div class="ttl"></div><input class="srch" type="search" autocomplete="off" spellcheck="false"><button class="vw"><ha-icon></ha-icon></button><button class="rf" title="Reload"><ha-icon icon="mdi:refresh"></ha-icon></button></div><div class="list"></div></div>`;
+        sr.innerHTML = `<style>${MCSS}</style><div class="box" style="${attrEsc(V.join(';'))}"><div class="tabs"></div><div class="bar"><button class="bk" title="Back"><ha-icon icon="mdi:arrow-left"></ha-icon></button><div class="ttl"></div><input class="srch" type="search" autocomplete="off" spellcheck="false"><button class="vw"><ha-icon></ha-icon></button><button class="rf" title="Reload"><ha-icon icon="mdi:refresh"></ha-icon></button></div><div class="list"></div></div>`;
         const q = (x) => sr.querySelector(x);
         this._el = { tabs: q('.tabs'), bar: q('.bar'), bk: q('.bk'), ttl: q('.ttl'), srch: q('.srch'), vw: q('.vw'), rf: q('.rf'), list: q('.list') };
         const E = this._el;
@@ -6290,7 +6321,7 @@ ha-icon{--mdc-icon-size:20px;display:flex}`;
 .t ha-icon{--mdc-icon-size:calc(${size} * 1.4);display:flex;flex:none}
 .t{${Object.entries(c.text || {}).map(([k, v]) => k + ':' + v).join(';')}}`;
         const views = Array.isArray(c.views) ? c.views : [];
-        this.shadowRoot.innerHTML = `<style>${css}</style><div class="w"></div>`;
+        this.shadowRoot.innerHTML = `<style>${css.replace(/</g, '')}</style><div class="w"></div>`;
         const w = this.shadowRoot.querySelector('.w');
         views.forEach((v) => {
           const on = v.id === (c.active || 'main');
@@ -6891,6 +6922,94 @@ ha-icon.arr{flex:none;display:flex;--mdc-icon-size:20px;opacity:.75;transition:t
     customElements.define('mcd2-ticker', BcdTicker);
   }
 
+  /* ═════════════ Liquid (mcd2-liquid): the layer of the Image block *Liquid* – a level that follows a sensor, with a wavy surface, cut to a drawn shape ═════════════ */
+  if (!customElements.get('mcd2-liquid')) {
+    window.__mcdLq = window.__mcdLq || {}; /* per object: the level and the wave phase survive a rebuilt card (editor preview) */
+    const LQCSS = ':host{display:block;overflow:hidden;border-radius:inherit}svg{position:absolute;left:0;top:0;width:100%;height:100%;display:block;overflow:visible}';
+    class McdLiquid extends HTMLElement {
+      static get observedAttributes() { return ['data-c']; }
+      constructor() { super(); this.attachShadow({ mode: 'open' }); this._ph = 0; this._id = 'q' + Math.random().toString(36).slice(2, 8); }
+      attributeChangedCallback() { if (this.isConnected) this._build(); }
+      connectedCallback() {
+        this._build();
+        /* a hidden tab (display:none) has no size and the animation loop stops; when the size comes back the loop has to be started again (the size may be the same as before, so _build alone does nothing) */
+        if (!this._ro && window.ResizeObserver) { this._ro = new ResizeObserver(() => { this._build(); this._run(); }); this._ro.observe(this); }
+        this._tc = () => { clearTimeout(this._tt); this._tt = setTimeout(() => { if (this.isConnected) { this._build(); this._run(); } }, 150); }; window.addEventListener('mcd-tab-change', this._tc);
+        clearInterval(this._iv); this._iv = setInterval(() => { const t = this._target(); if (t !== this._tg) { this._tg = t; this._run(); } else if (!this._raf && !this._st && this.clientWidth) { this._build(); this._run(); } }, 500); /* watchdog: shown but not running -> start again */
+      }
+      disconnectedCallback() { clearInterval(this._iv); window.removeEventListener('mcd-tab-change', this._tc); clearTimeout(this._tt); if (this._ro) { this._ro.disconnect(); this._ro = null; } if (this._raf) { cancelAnimationFrame(this._raf); this._raf = 0; } const m = window.__mcdLq[this._c0 && this._c0.o]; if (m) { m.lvl = this._lvl; m.ph = this._ph; } }
+      _c() { try { return JSON.parse(this.getAttribute('data-c') || '{}'); } catch (e) { return {}; } }
+      _n(k, d) { const v = this._c0 && this._c0[k]; return v === undefined || v === null || v === '' || isNaN(+v) ? d : +v; }
+      _hs() { let n = this, g = 0; while (n && g++ < 80) { n = n.parentNode || n.host; if (n && n.localName === 'magic-cards') return n._hass || n.hass || null; } const m = document.querySelector('home-assistant'); return (m && m.hass) || window.__mcdHass || null; }
+      /* the level 0..1 from the entity (state or attribute) between min and max; without an entity a demo level is shown */
+      _target() {
+        const c = this._c0 || {}; if (!c.e) return 0.6;
+        const hs = this._hs(), st = hs && hs.states ? hs.states[c.e] : null; if (!st) return this._tg == null ? 0 : this._tg;
+        const v = parseFloat(c.at ? (st.attributes || {})[c.at] : st.state); if (isNaN(v)) return this._tg == null ? 0 : this._tg;
+        const mn = this._n('mn', 0), mx = this._n('mx', 100); return Math.max(0, Math.min(1, mx > mn ? (v - mn) / (mx - mn) : 0));
+      }
+      _build() {
+        const c = this._c(), W = this.clientWidth, H = this.clientHeight; this._c0 = c; if (!W || !H) return;
+        const key = [W, H, this.getAttribute('data-c')].join('|'); if (key === this._k && this.shadowRoot.firstChild) return; this._k = key;
+        const id = this._id, sd = Math.max(0, Math.min(100, this._n('sh', 35))) / 100;
+        this._W = W; this._H = H;
+        this.shadowRoot.innerHTML = `<style>${LQCSS}</style><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}"><defs><linearGradient id="${id}g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity="${sd}"/></linearGradient>${(c.cs && c.cs.length) ? `<linearGradient id="${id}c" ${c.gf ? `gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="${H}"` : 'x1="0" y1="0" x2="0" y2="1"'}>${[c.col || 'rgba(33, 150, 243, 1)'].concat(c.cs).map((s, i, a) => `<stop offset="${Math.round(i / (a.length - 1) * 1000) / 1000}" stop-color="${String(s)}"/>`).join('')}</linearGradient>` : ''}</defs><path class="w2"/><path class="tp"/><path class="lq"/><path class="to" fill="#fff"/><path class="gr" fill="url(#${id}g)"/><path class="ln" fill="none" stroke="#fff" stroke-opacity=".5" stroke-width="1.2"/></svg>`;
+        /* the shape: an SVG mask with a blurred edge (soft px) */
+        const sp = c.sp; let mk = '';
+        if (sp && sp.d) { const sx = W / sp.vw, sy = H / sp.vh, k = sp.keep ? Math.min(sx, sy) : (sx + sy) / 2, bl = Math.max(0, this._n('es', 0)) / (k || 1);
+          const sv = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${sp.vw} ${sp.vh}" preserveAspectRatio="${sp.keep ? 'xMidYMid meet' : 'none'}">${bl > 0 ? `<defs><filter id="b" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="${bl.toFixed(2)}"/></filter></defs>` : ''}<path d="${sp.d}" fill="#000" fill-rule="${sp.eo ? 'evenodd' : 'nonzero'}"${bl > 0 ? ' filter="url(#b)"' : ''}/></svg>`;
+          mk = `url("data:image/svg+xml,${encodeURIComponent(sv).replace(/'/g, '%27')}") 0 0 / 100% 100% no-repeat`; }
+        this.style.webkitMask = mk; this.style.mask = mk;
+        const mem = window.__mcdLq[c.o]; if (mem && this._lvl == null) { this._lvl = mem.lvl; this._ph = mem.ph || 0; }
+        this._tg = this._target(); this._run(); this._draw();
+      }
+      /* is this liquid shown inside the card editor (its stage)? */
+      _ined() { let n = this, g = 0; while (n && g++ < 120) { n = n.parentNode || n.host; if (n && n.localName === 'magic-cards-editor') return true; } return false; }
+      _run() {
+        if (this._raf || !this.isConnected) return;
+        /* in the editor the animation is off unless "Animate in the editor" is on: one still picture, nothing keeps repainting while the settings are edited */
+        if (!(this._c0 && this._c0.ae) && this._ined()) { this._st = 1; this._lvl = this._tg == null ? 0 : this._tg; this._draw(); return; }
+        this._st = 0;
+        const step = (now) => {
+          this._raf = 0; if (!this.isConnected || !this.clientWidth) { this._tl = 0; return; }
+          if (this._tl && now - this._tl < 26) { this._raf = requestAnimationFrame(step); return; }
+          const dt = this._tl ? Math.min(0.1, (now - this._tl) / 1000) : 0.016; this._tl = now;
+          const tg = this._tg == null ? 0 : this._tg; if (this._lvl == null) this._lvl = tg;
+          /* while the settings are being edited (the editor marks every key / input / click) the waves stand still, so typing is not slowed down by the animation */
+          if (now - (window.__mcdEdT || -1e9) < 1500 && Math.abs(tg - this._lvl) <= 0.0004) { this._raf = requestAnimationFrame(step); return; }
+          const tau = Math.max(0.03, this._n('fs', 0.8) / 3); this._lvl += (tg - this._lvl) * (1 - Math.exp(-dt / tau));
+          const moving = Math.abs(tg - this._lvl) > 0.0004; if (!moving) this._lvl = tg;
+          const amp = this._n('wa', 3), sp = this._n('ws', 0.35), wave = amp > 0 && sp > 0;
+          if (wave) this._ph += dt * sp * 2 * Math.PI;
+          this._draw();
+          if (moving || wave) this._raf = requestAnimationFrame(step); else { this._tl = 0; const m = window.__mcdLq[this._c0.o] = window.__mcdLq[this._c0.o] || {}; m.lvl = this._lvl; m.ph = this._ph; }
+        };
+        this._raf = requestAnimationFrame(step);
+      }
+      _draw() {
+        const svg = this.shadowRoot.querySelector('svg'), c = this._c0 || {}; if (!svg || !this._W) return;
+        const W = this._W, H = this._H, q = (s) => svg.querySelector('.' + s), set = (s, d) => { const e = q(s); if (e) e.setAttribute('d', d || ''); };
+        const f = Math.max(0, Math.min(1, this._lvl == null ? 0 : this._lvl)), col = String(c.col || 'rgba(33, 150, 243, 1)'), op = Math.max(0, Math.min(100, this._n('op', 70))) / 100;
+        ['lq', 'w2', 'tp'].forEach((s) => { const e = q(s); if (e) { e.setAttribute('fill', c.cs && c.cs.length ? `url(#${this._id}c)` : col); e.setAttribute('fill-opacity', s === 'w2' ? op * 0.5 : op); } });
+        ['lq', 'gr', 'ln', 'w2', 'tp', 'to'].forEach((s) => set(s, ''));
+        if (f <= 0.002) return;
+        const len = Math.max(10, this._n('wl', 80)), k = 2 * Math.PI / len, edge = Math.min(1, f / 0.04, (1 - f) / 0.04), amp = this._n('wa', 3) * Math.max(0, edge), ph = this._ph;
+        const ly = H * (1 - f), n = Math.max(8, Math.ceil(W / 6)), f1 = (v) => Math.round(v * 10) / 10; let t1 = '', t2 = '';
+        for (let i = 0; i <= n; i++) { const x = W * i / n; t1 += (i ? 'L' : 'M') + f1(x) + ' ' + f1(ly + amp * Math.sin(k * x + ph)); t2 += (i ? 'L' : 'M') + f1(x) + ' ' + f1(ly + amp * 0.8 * Math.sin(k * x + ph + 2.1) - 1.5); }
+        const tail = `L${f1(W)} ${f1(H + 2)}L0 ${f1(H + 2)}Z`;
+        set('w2', t2 + tail); set('lq', t1 + tail); set('gr', t1 + tail); set('ln', t1);
+        /* the surface seen by a camera: its height d (px) goes from d0 at the empty level (looking from above: a wide surface) to d1 at the full level (below 0 = looking from below); the band between the back edge and the front edge is lighter */
+        const d = this._n('d0', 12) + (this._n('d1', 0) - this._n('d0', 12)) * f;
+        if (Math.abs(d) > 0.5) {
+          let bk = ''; for (let i = n; i >= 0; i--) { const x = W * i / n; bk += 'L' + f1(x) + ' ' + f1(ly - d + amp * 0.8 * Math.sin(k * x + ph + 2.1)); }
+          const band = t1 + bk + 'Z'; set('tp', band); set('to', band);
+          const e = q('to'); if (e) e.setAttribute('fill-opacity', Math.max(0, Math.min(100, this._n('sl', 25))) / 100 * (d < 0 ? 0.6 : 1));
+        }
+      }
+    }
+    customElements.define('mcd2-liquid', McdLiquid);
+  }
+
   window.__mcDesigner2 = { buildConfig, toYaml, normalize, stubConfig, newObj, parseColor, fmtRgba, parseGradient, fmtGradient, parseYaml, importConfig, fixYamlIndent, autoFixYaml };
 
   /* ═════════════ element definitions (only when button-card exists) ═════════════ */
@@ -6908,7 +7027,7 @@ ha-icon.arr{flex:none;display:flex;--mdc-icon-size:20px;opacity:.75;transition:t
     const loadEditor = () => {
       if (customElements.get('magic-cards-editor')) return Promise.resolve(true);
       if (edP) return edP;
-      edP = fetch(edBase + 'magic-cards-editor.js?v=2026.12.359').then((r) => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.text(); })
+      edP = fetch(edBase + 'magic-cards-editor.js?v=2026.12.379').then((r) => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.text(); })
         .then((src) => { eval(src + '\n//# sourceURL=magic-cards-editor.js'); return !!customElements.get('magic-cards-editor'); }) /* direct eval: the editor sees the whole scope of define() */
         .catch((e) => { edP = null; console.warn('[magic-cards] failed to load the editor (magic-cards-editor.js)', e); return false; });
       return edP;
@@ -7961,7 +8080,7 @@ ha-icon.arr{flex:none;display:flex;--mdc-icon-size:20px;opacity:.75;transition:t
       window.customCards.push({ type: 'magic-cards', name: 'Magic Cards', preview: true,
         description: 'WYSIWYG card designer: objects, positions, colors, states, sliders, graphs, cameras….' });
     }
-    console.info('%c MAGIC-CARDS %c 2026.12.359 ', 'color:#000;background:#42a5f5;font-weight:700', 'color:#42a5f5;background:#222');
+    console.info('%c MAGIC-CARDS %c 2026.12.379 ', 'color:#000;background:#42a5f5;font-weight:700', 'color:#42a5f5;background:#222');
   };
 
   try { define(); } catch (e) { console.error('[magic-cards] startup error:', e); }

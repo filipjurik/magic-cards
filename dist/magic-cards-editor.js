@@ -1,4 +1,4 @@
-/* magic-cards-editor (v2026.12.359) - the card editor (the magic-cards-editor element) of Magic Cards
+/* magic-cards-editor (v2026.12.379) - the card editor (the magic-cards-editor element) of Magic Cards
  * Loaded by magic-cards.js only when a card is edited (not on a dashboard): it is about half of all the code.
  * NOT a standalone script: magic-cards.js runs it with a direct eval (loadEditor), so that it sees everything defined there
  * (h, walk, clone, normalize, newObj, KIND_LABEL, McdCard, ...). Keep it in the same folder as magic-cards.js. */
@@ -446,7 +446,7 @@
         const cur = inner.style.zoom || '1';
         if (String(z) !== String(cur)) { if (z === 1) inner.style.removeProperty('zoom'); else inner.style.zoom = String(z); }
       }
-      connectedCallback() { if (!this._fsH) { this._fsH = () => { try { const fs = this._isFs(); if (fs === !!this._wasFs) return; this._wasFs = fs; this._escKeys(fs); if (fs) { this._zoomPre = this._zb(); this._iz = 1; this._zoom = this._zoomPre; this._fpI = 1; } else if (this._zoomPre != null) { this._iz = 1; this._zoom = this._zoomPre; this._zoomPre = null; } this._zoomDone = !fs; this._build(); } catch (e) { /* */ } }; } document.addEventListener('fullscreenchange', this._fsH); this._spKeys(true); this._applyPrev();
+      connectedCallback() { if (!this._actH) { this._actH = () => { window.__mcdEdT = performance.now(); }; ['keydown', 'input', 'pointerdown', 'wheel'].forEach((ev) => this.shadowRoot.addEventListener(ev, this._actH, true)); } /* animations (the liquid waves) stand still while the settings are being edited: typing stays fast */ if (!this._fsH) { this._fsH = () => { try { const fs = this._isFs(); if (fs === !!this._wasFs) return; this._wasFs = fs; this._escKeys(fs); if (fs) { this._zoomPre = this._zb(); this._iz = 1; this._zoom = this._zoomPre; this._fpI = 1; } else if (this._zoomPre != null) { this._iz = 1; this._zoom = this._zoomPre; this._zoomPre = null; } this._zoomDone = !fs; this._build(); } catch (e) { /* */ } }; } document.addEventListener('fullscreenchange', this._fsH); this._spKeys(true); this._applyPrev();
         /* open in the size the editor had last time (half / full screen) – only in the card edit window of Home Assistant */
         if (!this._pfs && !this._fsRestT) { const lv = this._fsMem(); if (lv) this._fsRestT = setTimeout(() => { this._fsRestT = 0; if (this.isConnected && !this._pfs && this._hostDlg()) this._pseudoFs(lv, true); }, 350); } if (!this._pvT) this._pvT = setTimeout(() => { this._pvT = 0; this._thPaint(); }, 400); if (!this._pvI) this._pvI = setInterval(() => { try { this._fitPrev(); this._flSync(); } catch (e) { /* */ } }, 700); }
       disconnectedCallback() { if (this._fsH) document.removeEventListener('fullscreenchange', this._fsH); clearTimeout(this._fsRestT); this._fsRestT = 0; this._pfs = false; this._escKeys(false); this._spKeys(false); if (this._fl) { try { this._fl.ro.disconnect(); this._fl.host.remove(); } catch (e) { /* */ } this._fl = null; window.removeEventListener('resize', this._flWin); } if (window.__mcEditLayOn) { window.__mcEditLayOn = false; window.__mcEditLayW = 0; window.dispatchEvent(new CustomEvent('mc-edit-lay', { detail: 0 })); } if (window.__mcEditTheme) { window.__mcEditTheme = ''; window.dispatchEvent(new CustomEvent('mc-edit-theme', { detail: '' })); } if (window.__mcEditState) { window.__mcEditState = ''; window.dispatchEvent(new CustomEvent('mc-edit-state', { detail: '' })); } if (this._pvT) { clearTimeout(this._pvT); this._pvT = 0; } if (this._pvI) { clearInterval(this._pvI); this._pvI = 0; } { const d0 = this._pvDlg, pv0 = d0 && d0.shadowRoot && d0.shadowRoot.querySelector('.content > .element-preview'); if (pv0 && pv0.firstElementChild) pv0.firstElementChild.style.removeProperty('zoom'); } const d = this._pvDlg || this._hostDlg(); const st = d && d.shadowRoot && d.shadowRoot.getElementById('mc-prev-style'); if (st) st.remove(); }
@@ -859,7 +859,7 @@
         this._emitOut();
       }
       /* the config goes to Home Assistant (its preview re-renders the whole card) at most every 200 ms – dragging a color / slider fires dozens of changes per second; the last change is always sent */
-      /* QUIET updates (2026.12.359): Home Assistant re-creates the whole preview card on every config-changed (350 - 500 ms, a ticker blinks). A change that does not move or resize anything (color, opacity, glass, text ...) is therefore NOT sent to HA: the card inside HA's preview gets the config directly (setConfig, nothing is re-created) and HA receives the latest config only when it needs it - a position / size / structure change (sent as before), a click or key outside the editor (Save, Cancel ...), the editor's own Save button (_fsDlg). The first change of a session is always sent (it enables HA's Save button). */
+      /* QUIET updates (2026.12.379): Home Assistant re-creates the whole preview card on every config-changed (350 - 500 ms, a ticker blinks). A change that does not move or resize anything (color, opacity, glass, text ...) is therefore NOT sent to HA: the card inside HA's preview gets the config directly (setConfig, nothing is re-created) and HA receives the latest config only when it needs it - a position / size / structure change (sent as before), a click or key outside the editor (Save, Cancel ...), the editor's own Save button (_fsDlg). The first change of a session is always sent (it enables HA's Save button). */
       _pvCard() {
         const d = this._pvDlg || this._hostDlg(); const pv = d && d.shadowRoot && d.shadowRoot.querySelector('.content > .element-preview'); if (!pv || !pv.firstElementChild) return null;
         const deep = (n, k) => { if (!n || k > 7) return null; if (n.localName === 'magic-cards') return n; const kids = [...(n.shadowRoot ? n.shadowRoot.children : []), ...n.children]; for (const c of kids) { const r = deep(c, k + 1); if (r) return r; } return null; };
@@ -1374,6 +1374,27 @@
         for (let p = par; p;) { if (p.kind === 'group' && (p.group || {}).dir !== 'free') return null; const l = px(p.css && p.css.left), t = px(p.css && p.css.top); if (l == null || t == null) return null; x += l; y += t; const q = this._find(p.id); p = q && q.parent; }
         return { x, y };
       }
+      /* Mask needs px (2026.12.379): converts the width / height / X / Y that are in % (calc, auto ...) of the object, of its mask object and of the groups around them to px, measured on the canvas (a mask object that is not drawn: computed from the size of its parent). Returns '' when done, otherwise a message; nothing is changed on a failure. */
+      _maskToPx(o) {
+        const mo = this._find(o.mask && o.mask.use), fo = this._find(o.id); if (!fo || !mo) return 'The mask object was not found.';
+        const PXR = /^-?\d+(\.\d+)?(px)?$/, isPx = (v) => v != null && v !== '' && PXR.test(String(v).trim()), R = (n) => (Math.round(n * 100) / 100) + 'px';
+        const chain = (id) => { const a = []; for (let f = this._find(id); f; f = f.parent && this._find(f.parent.id)) a.unshift(f.o); return a; };
+        const seen = new Set(), list = []; [...chain(o.id), ...chain(mo.o.id)].forEach((q) => { if (!seen.has(q.id)) { seen.add(q.id); list.push(q); } });
+        list.sort((a, b) => chain(a.id).length - chain(b.id).length); /* the outer groups first: the origin of a child depends on the converted position of its parent */
+        const meas = {}; list.forEach((q) => { const m = this._measId(q.id); meas[q.id] = m && m.w > 0 && m.h > 0 ? m : null; });
+        const card = { w: this._cw0(), h: this._ch0() }, undo = [], bad = [];
+        const parSize = (q) => { const p = (this._find(q.id) || {}).parent; if (!p) return card; const pm = meas[p.id]; if (pm) return { w: pm.w, h: pm.h }; const c = p.css || {}; return { w: isPx(c.width) ? parseFloat(c.width) : card.w, h: isPx(c.height) ? parseFloat(c.height) : card.h }; };
+        const pct = (v) => { const m = /^(-?\d+(?:\.\d+)?)%$/.exec(String(v == null ? '' : v).trim()); return m ? parseFloat(m[1]) / 100 : null; };
+        list.forEach((q) => {
+          const css = q.css || {}, m = meas[q.id], ps = parSize(q), f = this._find(q.id), org = this._originOf(f.parent), grp = q.kind === 'group';
+          const put = (k, val) => { if (val == null || isNaN(val)) { bad.push(q.name || q.id); return; } if (!q.css) q.css = css; undo.push([q.css, k, q.css[k]]); q.css[k] = R(val); }; /* applied at once: a child is measured against the already converted origin of its parent */
+          ['width', 'height'].forEach((k) => { if (grp && q !== o) return; if (isPx(css[k])) return; const W = k === 'width', p = pct(css[k]); put(k, m ? (W ? m.w : m.h) : (p != null ? (W ? ps.w : ps.h) * p : NaN)); });
+          ['left', 'top'].forEach((k) => { if (css[k] == null || css[k] === '' || isPx(css[k])) return; const X = k === 'left', p = pct(css[k]), og = this._originOf(f.parent) || org; put(k, m && og ? (X ? m.x - og.x - m.ml : m.y - og.y - m.mt) : (p != null ? (X ? ps.w : ps.h) * p : NaN)); });
+        });
+        if (bad.length) { undo.reverse().forEach(([c, k, v]) => { if (v === undefined) delete c[k]; else c[k] = v; }); return 'Could not measure: ' + [...new Set(bad)].join(', ') + '. Select the object, wait until the canvas is drawn and try again.'; }
+        if (!undo.length) return 'There is nothing in % to convert – the reason is a different one.';
+        return '';
+      }
       _copy(id) {
         const set = this._ms, ids = !id && set.size > 1 ? [...set].filter((x) => this._find(x) && !this._hasSelAncestor(x, set)) : [id || this._sel];
         const items = ids.map((x) => x && this._find(x)).filter(Boolean).map((f) => { const c = clone(f.o); return { o: c, parent: f.parent ? f.parent.id : null, id: f.o.id, off: this._originOf(f.parent) }; });
@@ -1615,7 +1636,7 @@
       }
       _txt(label, get, set, o = {}) {
         const i = h('input', { type: 'text', value: get() == null ? '' : get(), placeholder: o.ph || '', list: o.list });
-        if (!o.list && !o.nospin && (o.spin || (NUM_RE.test(i.value) && i.value !== '') || (i.value === '' && NUM_RE.test(i.placeholder)))) this._commitOn(i, () => set(i.value)); else i.addEventListener('input', () => set(i.value));
+        if (!o.list && !o.nospin && (o.spin || (NUM_RE.test(i.value) && i.value !== '') || (i.value === '' && NUM_RE.test(i.placeholder)))) this._commitOn(i, () => set(i.value)); else if (o.commit) this._commitOn(i, () => set(i.value)); else i.addEventListener('input', () => set(i.value));
         if (o.list) {
           allOpts(i);
           const x = h('button', { class: 'tb danger', title: 'Clear', onclick: () => i._clear() }, '✕');
@@ -1654,6 +1675,29 @@
       _anchorTxt(label, obj, prop, opp) {
         const row = this._cssTxt(label, obj, prop, { px: true, ph: 'auto', nohint: true }), i = row.querySelector('input');
         if (i) i.addEventListener('change', () => { if (i.value.trim() !== '' && obj.css[opp] !== undefined && obj.css[opp] !== '') { this._setCss(obj, opp, ''); if (this._pos[opp]) this._pos[opp].value = ''; } });
+        return row;
+      }
+      /* X / Y of the CENTER of the object (2026.12.379). Stored as left / top = center - size / 2 (px), so nothing else changes: typed "0" puts the center on the left / top edge of the parent, "50%" in the middle of the parent (stored as calc(50% - size / 2)). Needs a width / height in px. */
+      _cenGet(o, ax) {
+        const P = ax === 'x' ? 'left' : 'top', S = ax === 'x' ? 'width' : 'height', c = o.css || {};
+        const px = (v) => (v != null && /^-?\d+(\.\d+)?(px)?$/.test(String(v).trim()) ? parseFloat(v) : null);
+        const w = px(c[S]); if (w == null) return '';
+        const l = px(c[P]); if (l != null) return String(Math.round((l + w / 2) * 100) / 100);
+        const m = /^calc\(\s*(-?\d+(?:\.\d+)?)%\s*-\s*(\d+(?:\.\d+)?)px\s*\)$/.exec(String(c[P] == null ? '' : c[P]).trim());
+        return m && Math.abs(parseFloat(m[2]) - w / 2) < 0.01 ? m[1] + '%' : '';
+      }
+      _cenSet(o, ax, v) {
+        const P = ax === 'x' ? 'left' : 'top', S = ax === 'x' ? 'width' : 'height', c = o.css || (o.css = {});
+        const t = String(v == null ? '' : v).trim(); if (t === '') return;
+        const ws = c[S], w = ws != null && /^-?\d+(\.\d+)?(px)?$/.test(String(ws).trim()) ? parseFloat(ws) : null; if (w == null) return;
+        const mn = /^(-?\d+(?:\.\d+)?)(px)?$/.exec(t), mp = /^(-?\d+(?:\.\d+)?)%$/.exec(t);
+        let val; if (mn) val = (Math.round((parseFloat(mn[1]) - w / 2) * 100) / 100) + 'px'; else if (mp) val = 'calc(' + mp[1] + '% - ' + (Math.round(w * 50) / 100) + 'px)'; else return;
+        const opp = ax === 'x' ? 'right' : 'bottom'; if (c[opp] !== undefined && c[opp] !== '') delete c[opp]; /* anchored to the other edge: the center position replaces it */
+        c[P] = val; this._changed(); this._syncPos();
+      }
+      _cenTxt(label, o, ax) {
+        const row = this._txt(label, () => this._cenGet(o, ax), (v) => this._cenSet(o, ax, v), { ph: 'px or %', spin: true, unit: 'px' });
+        const i = row.querySelector('input'); if (i) { this._pos['c' + ax] = i; i.addEventListener('focus', () => { i.value = this._cenGet(o, ax); }); }
         return row;
       }
       _cssTxt(label, obj, prop, o = {}) {
@@ -2879,7 +2923,7 @@
           if (!ok) { M.dlg.replaceChildren(M.head('Template library', 'mdi:storefront-outline'), h('div', { style: 'padding:16px' }, 'The file magic-cards-library.js could not be loaded. Check that it is in the same folder as magic-cards.js.')); return; }
           M.close();
         }
-        window.MagicCardsLibrary.open(this, { h, clone, walk, isObj, normalize, mergeView, hasViews, gridOn, KIND_LABEL, thEff, VERSION: '2026.12.359' }, tab || 'mine', arg || '', target || null);
+        window.MagicCardsLibrary.open(this, { h, clone, walk, isObj, normalize, mergeView, hasViews, gridOn, KIND_LABEL, thEff, VERSION: '2026.12.379' }, tab || 'mine', arg || '', target || null);
       }
       _exDlg() { return this._libDlg('examples'); }
       /* library of images and icons stored on the server (integration magic_cards_assets); opts = { kind, title, onPick(url) } */
@@ -2910,7 +2954,8 @@
       /* the card without the object o, with the place of o in it (card px) – the background for tracing a shape / aligning the vacuum map */
       _underlay(o) {
         const m = this._measId(o.id), z = this._zoom || 1, sr = this._stage && this._stage.isConnected ? this._stage.getBoundingClientRect() : null;
-        const cfg = this._pcfg(), hide = (l) => (l || []).forEach((k) => { if (k && k.id === o.id) k.hidden = true; if (k && k.children) hide(k.children); }); hide(cfg.objects);
+        /* the Liquid block of an Image traces its shape over the picture of the same object: the picture stays, only its liquid / glass layers are left out */
+        const cfg = this._pcfg(), hide = (l) => (l || []).forEach((k) => { if (k && k.id === o.id) { if (o.__liq) { delete k.liq; delete k.lens; delete k.rims; } else k.hidden = true; } if (k && k.children) hide(k.children); }); hide(cfg.objects);
         const el = document.createElement('magic-cards'); el._noPopupHide = true; el.setConfig(cfg); if (this._hass) el.hass = this._hass;
         return { el, W: Math.round(sr ? sr.width / z : this._cw0()), H: Math.round(sr ? sr.height / z : 300), x: m ? m.x : 0, y: m ? m.y : 0 };
       }
@@ -2932,6 +2977,50 @@
             if (L0 !== null && area.l) cs.left = Math.round((L0 - area.l) * 100) / 100 + 'px'; if (T0 !== null && area.t) cs.top = Math.round((T0 - area.t) * 100) / 100 + 'px';
           }
           o.shp = Object.assign({}, o.shp || {}, { d, vw, vh }); if (src) o.shp.src = src; else delete o.shp.src; if (o.shp.mode === 'own') { if (mk && mk.length < 300000) o.shp.mk = mk; else { delete o.shp.mode; delete o.shp.mk; } } this._changed(); this._renderSide(); } } });
+      }
+      /* ───── Image block *Liquid*: the level of a liquid under the picture (glass) that follows a sensor; the shape is drawn in the same SVG editor as the SVG object (stored in o.liq.shp) ───── */
+      _liqForm(o) {
+        if (o.liq && !Array.isArray(o.liq.cols) && (o.liq.color2 || o.liq.color3)) { o.liq.cols = [o.liq.color3, o.liq.color2].filter(Boolean); delete o.liq.color2; delete o.liq.color3; } /* the older middle / bottom colors become the list of colors */
+        const V = o.liq || {}, cols = Array.isArray(V.cols) ? V.cols : [];
+        const set = (k, v, redraw) => { const L = (o.liq = o.liq || {}); if (v === '' || v == null || v === false) delete L[k]; else L[k] = v; this._changed(); if (redraw) this._renderSide(); };
+        const sl = (label, k, min, max, dflt, unit, hint, step) => this._slider(label, () => (o.liq || {})[k], (v) => set(k, v === '' ? '' : +v), { min, max, step: step || 1, dflt, unit, hint });
+        const e = o.liq && o.liq.entity || this._effEnt(o), has = !!(V.shp && V.shp.d);
+        const px = this;
+        return h('div', {},
+          h('div', { class: 'hint' }, 'A liquid under the picture (put a transparent glass picture here). It fills the drawn shape up to a level that follows a sensor. Without a sensor a level of 60 % is shown.'),
+          this._txt('Sensor (the level)', () => (o.liq || {}).entity || '', (v) => set('entity', v.trim()), { list: 'bcd-ent', commit: true, hint: e ? 'Using: ' + e : 'Empty = the entity of this object / card.' }),
+          this._txt('Attribute (empty = the state)', () => (o.liq || {}).attr || '', (v) => set('attr', v.trim()), { ph: 'e.g. level', commit: true }),
+          h('div', { class: 'g2' }, this._txt('Value at empty (min)', () => (o.liq || {}).min, (v) => set('min', v.trim()), { ph: '0', spin: true }), this._txt('Value at full (max)', () => (o.liq || {}).max, (v) => set('max', v.trim()), { ph: '100', spin: true })),
+          this._chk('Animate in the editor (slows the editing down)', () => !!(o.liq || {}).animEd, (v) => set('animEd', v ? true : '')),
+          h('div', { class: 'hint' }, 'Off: the editor shows a still picture of the liquid (the level is correct), the animation runs on the dashboard.'),
+          h('div', { class: 'sec' }, 'Shape'),
+          h('div', { style: 'display:flex;gap:6px;flex-wrap:wrap;margin:4px 0' },
+            h('button', { class: 'tb', style: 'background:var(--primary-color);color:#fff;border-color:var(--primary-color)', onclick: () => this._liqShape(o) }, h('ha-icon', { icon: 'mdi:vector-curve', style: '--mdc-icon-size:16px' }), has ? ' Edit shape…' : ' Draw shape…'),
+            has ? h('button', { class: 'tb', onclick: () => { const L = o.liq; if (L) delete L.shp; this._changed(); this._renderSide(); } }, 'Remove shape') : null),
+          h('div', { class: 'hint' }, has ? 'The liquid is cut to the drawn shape. Draw it over the picture of the glass.' : 'No shape: the liquid fills the whole object. Draw a shape that follows the inside of the glass (the picture is shown under the editor to trace).'),
+          has ? sl('Edge softness', 'soft', 0, 40, 0, 'px', 'Blurs the edge of the shape (the liquid fades out at the glass).') : null,
+          h('div', { class: 'sec' }, 'Liquid'),
+          this._row(cols.length ? 'Liquid color (top)' : 'Liquid color', this._colorBox(V.color || '', (v) => set('color', v))),
+          ...cols.map((cv, i) => h('div', { style: 'display:flex;gap:6px;align-items:flex-end' }, h('div', { style: 'flex:1;min-width:0' }, this._row('Color ' + (i + 2) + (i === cols.length - 1 ? ' (bottom)' : ''), this._colorBox(cv || '', (v) => { const L = (o.liq = o.liq || {}); if (Array.isArray(L.cols)) { L.cols[i] = v; this._changed(); } }))),
+            h('button', { class: 'tb', title: 'Remove this color', style: 'margin-bottom:8px', onclick: () => { const L = o.liq; if (!L || !Array.isArray(L.cols)) return; L.cols.splice(i, 1); if (!L.cols.length) { delete L.cols; delete L.gradFixed; } this._changed(); this._renderSide(); } }, h('ha-icon', { icon: 'mdi:close', style: '--mdc-icon-size:16px' })))),
+          h('div', { style: 'margin:2px 0 6px' }, h('button', { class: 'tb', onclick: () => { const L = (o.liq = o.liq || {}); L.cols = (L.cols || []).concat([(L.cols && L.cols[L.cols.length - 1]) || L.color || 'rgba(33, 150, 243, 1)']); this._changed(); this._renderSide(); } }, h('ha-icon', { icon: 'mdi:plus', style: '--mdc-icon-size:16px' }), ' Color')),
+          cols.length ? this._chk('Gradient fixed to the shape (the level only reveals it)', () => !!(o.liq || {}).gradFixed, (v) => set('gradFixed', v ? true : '')) : null,
+          cols.length ? h('div', { class: 'hint' }, 'The colors go from the surface down. Off: the gradient lies on the liquid itself (the first color at the surface, the last at the bottom). On: it lies on the whole shape, so a low level shows only the bottom colors.') : null,
+          sl('Liquid opacity', 'opacity', 0, 100, 70, '%', '100 % = solid, lower = see-through liquid.'),
+          sl('Depth shading', 'shade', 0, 100, 35, '%', 'The liquid gets darker towards the bottom.'),
+          h('div', { class: 'sec' }, 'Surface (camera view)'),
+          sl('Surface lightness', 'surfLight', 0, 100, 25, '%', 'How much lighter the visible surface of the liquid is than the liquid below it.'),
+          sl('Surface height when empty', 'surfD0', -60, 60, 12, 'px', 'How much of the surface you see at the lowest level (like a camera looking from above: bigger = more). Below 0 = looking from below.'),
+          sl('Surface height when full', 'surfD1', -60, 60, 0, 'px', 'The same at the highest level. 0 = the surface is seen edge-on (not visible); below 0 = the camera is below the surface, you see it from underneath. The surface changes smoothly between the two values as the sensor moves.'),
+          h('div', { class: 'sec' }, 'Level'),
+          sl('Fill speed', 'fill', 0, 5, 0.8, 's', 'How long the level takes to follow a change of the sensor.', 0.1),
+          h('div', { class: 'sec' }, 'Waves'),
+          sl('Wave height', 'waveAmp', 0, 20, 3, 'px', '0 = a still surface.', 0.5), sl('Wave length', 'waveLen', 20, 300, 80, 'px'), sl('Wave speed', 'waveSpeed', 0, 1.5, 0.35, 'x', 'Waves per second. 0 = still.', 0.05));
+      }
+      async _liqShape(o) {
+        const L = (o.liq = o.liq || {}), self = o;
+        const proxy = { __liq: true, kind: 'shape', get id() { return self.id; }, get css() { return self.css; }, set css(v) { self.css = v; }, get shp() { return L.shp; }, set shp(v) { L.shp = v; } };
+        return this._shapeDlg(proxy);
       }
       async _svgDlg(opts) {
         if (!window.MagicCardsSvg) {
@@ -3732,6 +3821,7 @@
       _syncPos() {
         const o = this._layer(this._o); if (!o) return;
         ['left', 'top', 'width', 'height'].forEach((p) => { if (this._pos[p] && this._pos[p].isConnected) this._pos[p].value = o.css[p] || ''; });
+        ['x', 'y'].forEach((a) => { const e = this._pos['c' + a]; if (e && e.isConnected && document.activeElement !== e && (e.getRootNode().activeElement !== e)) e.value = this._cenGet(o, a); });
       }
 
       /* real position and size of the object on the canvas (from the preview), in canvas coordinates without zoom */
@@ -4339,6 +4429,7 @@
           else if (isBox) { /* size, position and center = one common block, without a hint */
             geo = h('div', {}, h('div', { class: 'g2' }, this._cssTxt('Width', o, 'width', { px: true, pos: true, nohint: true }), this._cssTxt('Height', o, 'height', { px: true, pos: true, nohint: true })),
               h('div', { class: 'g2' }, this._cssTxt('X (left)', o, 'left', { px: true, pos: true, nohint: true }), this._cssTxt('Y (top)', o, 'top', { px: true, pos: true, nohint: true })),
+              h('div', { class: 'g2' }, this._cenTxt('X (center)', o, 'x'), this._cenTxt('Y (middle)', o, 'y')),
               h('div', { class: 'g2' }, this._anchorTxt('X (right)', o, 'right', 'left'), this._anchorTxt('Y (bottom)', o, 'bottom', 'top')),
               o.kind === 'image' || o.kind === 'camera' ? this._aspectRow(o) : null);
             geoB = h('div', {}); tg('geo', 'Size and position', geo, o.kind === 'resolution' || (o.kind === 'group' && (o.group || {}).dir === 'tabs')); tg('shape', o.kind === 'buttons' ? 'z-index, opacity' : o.kind === 'slider' || o.kind === 'switch' || o.kind === 'keypad' || o.kind === 'text' || o.kind === 'card' ? 'Rotation, z-index, opacity' : 'Rounding, rotation, opacity', geoB);
@@ -4348,6 +4439,7 @@
           else body.append(h('div', { class: 'g2' },
             this._cssTxt('X (left)', o, 'left', { px: true, pos: true }), this._cssTxt('Y (top)', o, 'top', { px: true, pos: true }),
             this._cssTxt('Width', o, 'width', { px: true, pos: true }), this._cssTxt('Height', o, 'height', { px: true, pos: true }),
+            this._cenTxt('X (center)', o, 'x'), this._cenTxt('Y (middle)', o, 'y'),
             this._anchorTxt('X (right)', o, 'right', 'left'), this._anchorTxt('Y (bottom)', o, 'bottom', 'top')));
           if (o.kind !== 'buttons' && !SO) {
             const setC = (ax, v) => {
@@ -4384,7 +4476,7 @@
           const inText = o.kind === 'box' || o.kind === 'circle' || o.kind === 'text';
           if (o.kind === 'group' && !SO) body.append(tg('ripple', 'Ripple effect', this._ripple(o))); /* a Group reacts to a click with the ripple too (it is a nested card with the action) */
           if (['box', 'circle', 'text', 'icon', 'shape', 'group'].includes(o.kind)) body.append(tg('flt', 'Filters (CSS filter)', this._fltForm(o)));
-          if (o.kind === 'image') body.append(...[tg('border', 'Border', this._border(o)), tg('shadow', 'Object shadow (box-shadow)', this._shadow(o)), this._st ? null : tg('imgflt', 'Filters', this._imgFilters(o)), this._st ? null : tg('lens', 'Glass (blur, colors, magnify, highlights)', this._lensForm(o, SDo)), this._st ? null : tg('rim', 'Edge light (rings inside the object)', this._rimForm(o, SDo))].filter(Boolean));
+          if (o.kind === 'image') body.append(...[tg('border', 'Border', this._border(o)), tg('shadow', 'Object shadow (box-shadow)', this._shadow(o)), this._st ? null : tg('imgflt', 'Filters', this._imgFilters(o)), this._st ? null : tg('lens', 'Glass (blur, colors, magnify, highlights)', this._lensForm(o, SDo)), this._st ? null : tg('rim', 'Edge light (rings inside the object)', this._rimForm(o, SDo)), this._st || SO ? null : tg('liq', 'Liquid (level from a sensor)', this._liqForm(o))].filter(Boolean));
           /* a group is only a container – the look (colors, background, border, shadow, ripple, blending) belongs to the objects in it */
           if (o.kind !== 'slider' && o.kind !== 'text' && o.kind !== 'image' && o.kind !== 'card' && o.kind !== 'group' && o.kind !== 'switch' && o.kind !== 'keypad') body.append(...[own || inText ? null : tg('color', o.kind === 'icon' ? 'Icon color' : o.kind === 'shape' ? 'Fill color' : 'Text color', this._cssColor(o.kind === 'icon' ? 'Icon color' : o.kind === 'shape' ? 'Fill color' : 'Text color', o, 'color')), o.kind === 'buttons' ? null : tg('bg', 'Background color', SDo && ['box', 'circle', 'text', 'icon'].includes(o.kind) ? h('div', {}, this._background(o), this._bgaForm(opts.sd, o)) : this._background(o)),
             o.kind === 'buttons' ? null : tg('border', 'Border', this._border(o)), o.kind === 'buttons' ? null : tg('shadow', 'Object shadow (box-shadow)', this._shadow(o)), ['box', 'circle', 'icon', 'shape'].includes(o.kind) ? tg('lens', 'Glass (blur, colors, magnify, highlights)', this._lensForm(o, SDo)) : null, ['box', 'circle', 'icon', 'shape'].includes(o.kind) ? tg('rim', 'Edge light (rings inside the object)', this._rimForm(o, SDo)) : null, o.kind === 'buttons' || o.kind === 'camera' || o.kind === 'vacuum' || o.kind === 'box' || o.kind === 'circle' || o.kind === 'icon' || o.kind === 'shape' ? null : tg('glass', 'Background filter (glass)', this._glass(o, 'object')), ...(PK ? [own || SO ? null : tg('ripple', 'Ripple effect', this._ripple(o)), ...(o.kind === 'pager' ? [] : [tg('blend', 'Blending with the backdrop', this._blend(o))])] : [...(o.kind === 'pager' ? [] : [this._blend(o)]), own || SO ? null : this._ripple(o)])].filter(Boolean));
@@ -4503,7 +4595,7 @@
         } else if (o.kind === 'card') {
           body.append(...(SO ? [] : [this._chk('Pass clicks through (the card is display-only, the click goes to the card below it)', () => cardPass(o), (v) => { o.passClick = !!v; this._changed(); })]),
             this._cardYaml(o));
-          /* look of the holder (2026.12.359): background, border, shadow, rounding and the glass blur behind the embedded card */
+          /* look of the holder (2026.12.379): background, border, shadow, rounding and the glass blur behind the embedded card */
           const TR = ['--ha-card-background', '--card-background-color', '--ha-card-box-shadow'];
           body.append(...[
             tg('bg', 'Background color', this._background(o)), tg('border', 'Border', this._border(o)), tg('shadow', 'Object shadow (box-shadow)', this._shadow(o)),
@@ -4791,6 +4883,7 @@
           glass: () => has('backdrop-filter', '-webkit-backdrop-filter'),
           flt: () => has('filter'),
           imgbd: () => !!o.ibd,
+          liq: () => !sd && !!(o.liq && Object.keys(o.liq).length),
           rim: () => (sd ? Array.isArray(sd.rims) : !!(o.rims && o.rims.length)),
           lens: () => !!(ov.lens && Object.keys(ov.lens).some((k) => k !== 'v' && ov.lens[k] !== '' && ov.lens[k] !== undefined && (sd || ov.lens[k] !== false))),
           vcfx: () => !!(o.vac && o.vac.imgFilter),
@@ -4879,15 +4972,17 @@
         { const cf = (i) => o.kind !== 'buttons' && o.kind !== 'gauge' && i.dataset.core || (sd && o.kind === 'text' && i.dataset.blk === 'text'); items = [...items.filter(cf), ...items.filter((i) => !cf(i))]; } /* the essence of the object (content) goes on top */
         /* in a state, removing a block also cancels the values the block set (the state then no longer overrides that property) */
         /* removing a block = return to the defaults: in a state the values are cancelled (the state does not override the property), in the base the values of a new object are restored */
+        let noDef = false; /* Copy / Paste of a block: reset WITHOUT putting the defaults of a new object back (the paste writes the copied values itself) */
         const resetSd = (blk) => {
           if (blk === 'typo') { ['tfont', 'talign', 'tfam', 'tspace', ...(o.kind === 'lyrics' ? ['lyview'] : [])].forEach(resetSd); return; }
           const T = sd || o;
-          const cs = T.css || {}, dc = (re) => Object.keys(cs).forEach((k) => { if (re.test(k)) { delete cs[k]; if (!sd && DEF[k] !== undefined) cs[k] = DEF[k]; } }), dp = (...ks) => ks.forEach((k) => { delete T[k]; });
+          const cs = T.css || {}, dc = (re) => Object.keys(cs).forEach((k) => { if (re.test(k)) { delete cs[k]; if (!sd && !noDef && DEF[k] !== undefined) cs[k] = DEF[k]; } }), dp = (...ks) => ks.forEach((k) => { delete T[k]; });
           const sub = (obj, ks) => { const x = T[obj]; if (!x) return; ks.forEach((k) => { delete x[k]; }); if (!Object.keys(x).length) delete T[obj]; };
           if (blk === 'mask') delete T.mask;
           if (blk === 'lockrole') delete T.lockrole;
           /* Glass (the block *Glass* of Rectangle / Icon / SVG / Image, an older Blur behind the picture / Background filter) and the Vacuum map picture filters: removing the block clears every value it set */
           if (blk === 'rim') delete T.rims;
+          if (blk === 'liq' && !sd) delete o.liq;
           if (blk === 'lens') { delete T.lens; if (!sd) { if (o.kind === 'image') { delete o.ibd; delete o.ibds; delete o.ibda; } if (o.css) { delete o.css['backdrop-filter']; delete o.css['-webkit-backdrop-filter']; } } }
           if (blk === 'vcfx') sub('vac', ['imgFilter']);
           if (blk === 'vcbd') sub('vac', ['imgBackdrop', 'imgBackdropS']);
@@ -4916,7 +5011,9 @@
           if (blk === 'sellist') sub('select', ['list']);
           if (blk === 'selopts') sub('select', ['options', 'names', 'labels', 'auto', 'def']);
           if (blk === 'cddir' && T.slider) { if (T.slider.cd) delete T.slider.cd.up; delete T.slider.flipped; }
-          const CS = { geo: /^(width|height|left|top)$/, shape: /^(border-radius|z-index|opacity|visibility)$/, overflow: /^overflow$/, transition: /^transition$/, bg: /^(background|background-color|background-image)$/,
+          /* Size and position owns everything its block shows: size, X / Y from the left / top and from the right / bottom, aspect ratio, min / max size, margin, grid alignment and the center of rotation (Copy / Paste of the block copies all of it) */
+          if (blk === 'geo' && !sd) { delete T.cx; delete T.cy; }
+          const CS = { geo: /^(width|height|left|top|right|bottom|min-width|min-height|max-width|max-height|aspect-ratio|margin|align-self|justify-self|transform-origin)$/, shape: /^(border-radius|z-index|opacity|visibility)$/, overflow: /^overflow$/, transition: /^transition$/, bg: /^(background|background-color|background-image)$/,
             border: /^border(?!-radius)/, shadow: /^box-shadow$/, blend: /^(mix-blend-mode|background-blend-mode)$/, tcolor: /^color$/, color: /^color$/, color: /^color$/, tfont: /^(font-size|font-weight)$/, talign: /^(justify-content|align-items)$/,
             tpad: /^padding/, tfam: /^(text-align|font-family)$/, tspace: /^(letter-spacing|line-height)$/, tshadow: /^text-shadow$/, glass: /^(-webkit-)?backdrop-filter$/, flt: /^filter$/, cradius: /^border-radius$/ };
           if (CS[blk]) dc(CS[blk]);
@@ -4924,27 +5021,32 @@
           const PR = { ripple: ['ripple', 'ripple_color'], text: ['text', 'textRot'], talign: ['textRot'], icon: ['icon', 'icon_size'], image: ['src', 'fit', 'ratio', 'manualH'], imgflt: ['fhue', 'fsat', 'fbri', 'fcon', 'finv', 'fsep', 'frc', 'frcc'], ishadow: ['icon_shadow'], istroke: ['icon_stroke'], card: ['card'], ianim: ['anim', 'anim_dur', 'anim_when'] };
           if (PR[blk]) dp(...PR[blk]);
           const SLR = { sllay: /^(shape|vertical|flipped|arc)/, slrange: /^(inverse|min|max|step)$/, slbeh: /^(colorFromEntity|showValue|intermediate|bubble|swipe|allowTapping)$/, slcol: /^(track|colorTrack)$/, slprog: /^(progress|zeroOp|opFrom|opTo|opVFrom|opVTo)$/, slshadow: /^shadow$/, slticks: /^(ticks|tick)/, slthumb: /^(thumb|iconColor|iconSize|radius$)/, sltxtdef: /^(valFont|valSize|valColor|valBg|valWeight|valRadius|valPad|valW|valH)$/ };
-          if (SLR[blk] && T.slider) { Object.keys(T.slider).forEach((k) => { if (SLR[blk].test(k)) { delete T.slider[k]; if (!sd && SDEF[k] !== undefined) T.slider[k] = clone(SDEF[k]); } }); if (sd && !Object.keys(T.slider).length) delete T.slider; }
+          if (SLR[blk] && T.slider) { Object.keys(T.slider).forEach((k) => { if (SLR[blk].test(k)) { delete T.slider[k]; if (!sd && !noDef && SDEF[k] !== undefined) T.slider[k] = clone(SDEF[k]); } }); if (sd && !Object.keys(T.slider).length) delete T.slider; }
           if (blk === 'ganim' && T.graph) { ['anim', 'animDur', 'animLoop', 'animNew', 'animTap'].forEach((k) => delete T.graph[k]); }
-          if (blk === 'sltexts' && T.slider) { delete T.slider.texts; delete T.slider.label; delete T.slider.centerValue; if (!sd && SDEF.texts) T.slider.texts = clone(SDEF.texts); if (sd && !Object.keys(T.slider).length) delete T.slider; }
+          if (blk === 'sltexts' && T.slider) { delete T.slider.texts; delete T.slider.label; delete T.slider.centerValue; if (!sd && !noDef && SDEF.texts) T.slider.texts = clone(SDEF.texts); if (sd && !Object.keys(T.slider).length) delete T.slider; }
         };
         /* COPY / PASTE of one setting (block) between objects: the data a block owns = what removing the block (resetSd) changes, taken from a copy of the object; pasting resets the block in the target and writes the copied values (clip 'blk') */
         const blkOwned = (blk) => {
           const T = sd || o, bak = clone(T);
           const inplace = (d, s) => { Object.keys(d).forEach((k) => { if (!(k in s)) delete d[k]; }); Object.keys(s).forEach((k) => { if (isObj(d[k]) && isObj(s[k])) inplace(d[k], s[k]); else if (JSON.stringify(d[k]) !== JSON.stringify(s[k])) d[k] = clone(s[k]); }); };
-          resetSd(blk); const aft = clone(T); inplace(T, bak); /* the object is restored in place (references to its sub-objects stay valid) */
+          noDef = true; try { resetSd(blk); } finally { noDef = false; } const aft = clone(T); inplace(T, bak); /* the object is restored in place (references to its sub-objects stay valid) */
           const out = [];
           const walk = (a, b, p) => { Object.keys(a).forEach((k) => { const q = p.concat(k); if (!(k in b)) out.push([q, clone(a[k])]); else if (isObj(a[k]) && isObj(b[k])) walk(a[k], b[k], q); else if (JSON.stringify(a[k]) !== JSON.stringify(b[k])) out.push([q, clone(a[k])]); }); };
           walk(bak, aft, []);
+          /* values the reset puts back (the defaults of a new object, e.g. left: 16px) that the copied object does NOT have: the paste must remove them again, otherwise the target keeps a default that the source never had (X (left) 16px next to X (right) 2 %) */
+          const back = (a, b, p) => { Object.keys(b).forEach((k) => { const q = p.concat(k); if (!(k in a)) out.push([q, { $del: 1 }]); else if (isObj(a[k]) && isObj(b[k])) back(a[k], b[k], q); }); };
+          back(bak, aft, []);
           return out;
         };
+        /* a short message ('Copied' / 'Pasted') next to the icons of the block header; the panel is rebuilt right after the click, so the message is kept in this._cpMsg and drawn by the header, then removed after a moment */
+        const flash = (blk, text) => { const m = this._cpMsg = { blk, text }; clearTimeout(this._cpT); this._cpT = setTimeout(() => { if (this._cpMsg === m) this._cpMsg = null; if (this._side) this._side.querySelectorAll('.cpmsg').forEach((e) => e.remove()); }, 1500); };
         const blkPaste = (blk) => {
           const c = clip.get('blk'); if (!c || c.blk !== blk || !Array.isArray(c.data)) return;
-          resetSd(blk); const T = sd || o;
-          c.data.forEach(([p, v]) => { let x = T; for (let k = 0; k < p.length - 1; k++) { if (!isObj(x[p[k]])) x[p[k]] = {}; x = x[p[k]]; } x[p[p.length - 1]] = clone(v); });
-          this._changed(); this._updateStage(); this._renderSide();
+          noDef = true; try { resetSd(blk); } finally { noDef = false; } const T = sd || o;
+          c.data.forEach(([p, v]) => { let x = T; for (let k = 0; k < p.length - 1; k++) { if (!isObj(x[p[k]])) { if (v && v.$del) return; x[p[k]] = {}; } x = x[p[k]]; } if (v && v.$del) delete x[p[p.length - 1]]; else x[p[p.length - 1]] = clone(v); });
+          flash(blk, 'Pasted'); this._changed(); this._updateStage(); this._renderSide();
         };
-        const cpBtn = (blk, label) => h('button', { class: 'tb', type: 'button', style: 'padding:2px 6px', title: 'Copy this setting (paste it into the same setting of another object)', onclick: (ev) => { ev.preventDefault(); ev.stopPropagation(); clip.set('blk', { blk, label, kind: o.kind, data: blkOwned(blk) }); this._renderSide(); } }, h('ha-icon', { icon: 'mdi:content-copy' }));
+        const cpBtn = (blk, label) => h('button', { class: 'tb', type: 'button', style: 'padding:2px 6px', title: 'Copy this setting (paste it into the same setting of another object)', onclick: (ev) => { ev.preventDefault(); ev.stopPropagation(); clip.set('blk', { blk, label, kind: o.kind, data: blkOwned(blk) }); flash(blk, 'Copied'); this._renderSide(); } }, h('ha-icon', { icon: 'mdi:content-copy' }));
         const psBtn = (blk) => { const c = clip.get('blk'), ok = !!c && c.blk === blk; return h('button', { class: 'tb', type: 'button', style: 'padding:2px 6px', disabled: !ok, title: ok ? 'Paste the copied setting "' + c.label + '" here (replaces the values of this setting)' : 'Nothing to paste: copy the same setting from another object first', onclick: (ev) => { ev.preventDefault(); ev.stopPropagation(); blkPaste(blk); } }, h('ha-icon', { icon: 'mdi:content-paste' })); };
         const all = !!this._pkAll;
         const wrap = h('div', { class: 'pk' });
@@ -4961,7 +5063,7 @@
           const arrow = h('span', { class: 'pka' }, col ? '▸' : '▾');
           const body = h('div', { class: 'blk' }, i); if (col) body.style.display = 'none';
           rows.push({ blk, arrow, body, item: i, vis });
-          const hd = h('div', { class: 'pkh', title: 'Click to collapse / expand' }, h('span', { class: 'pkt' }, arrow, h('span', {}, i.dataset.blkl)), h('span', { style: 'display:inline-flex;gap:4px;align-items:center' }, cpBtn(blk, i.dataset.blkl), psBtn(blk), all || i.dataset.core ? null : h('button', { class: 'tb danger pkdel', title: sd ? 'Remove the setting (the values in this state are cleared)' : 'Remove the setting (the values return to defaults)', onclick: (ev) => { ev.stopPropagation(); resetSd(blk); st.delete(blk); if (st._new) st._new = st._new.filter((k) => k !== blk); savePk(); if (st.open === blk) st.open = null; this._changed(); this._updateStage(); this._renderSide(); } }, h('ha-icon', { icon: 'mdi:delete' }))));
+          const hd = h('div', { class: 'pkh', title: 'Click to collapse / expand' }, h('span', { class: 'pkt' }, arrow, h('span', {}, i.dataset.blkl)), h('span', { style: 'display:inline-flex;gap:4px;align-items:center' }, this._cpMsg && this._cpMsg.blk === blk ? h('span', { class: 'cpmsg', style: 'font-size:12px;font-weight:600;color:var(--success-color,#2e7d32);margin-right:2px' }, this._cpMsg.text) : null, cpBtn(blk, i.dataset.blkl), psBtn(blk), all || i.dataset.core ? null : h('button', { class: 'tb danger pkdel', title: sd ? 'Remove the setting (the values in this state are cleared)' : 'Remove the setting (the values return to defaults)', onclick: (ev) => { ev.stopPropagation(); resetSd(blk); st.delete(blk); if (st._new) st._new = st._new.filter((k) => k !== blk); savePk(); if (st.open === blk) st.open = null; this._changed(); this._updateStage(); this._renderSide(); } }, h('ha-icon', { icon: 'mdi:delete' }))));
           const pkb = h('div', { class: 'pkb' + (col ? '' : ' open') }, hd, body);
           rows[rows.length - 1].box = pkb; if (!vis) pkb.style.display = 'none';
           hd.addEventListener('click', () => { st.open = st.open === blk ? null : blk; rows.forEach((r) => { const c = st.open !== r.blk; r.body.style.display = c ? 'none' : ''; r.arrow.textContent = c ? '▸' : '▾'; r.box.classList.toggle('open', !c); }); });
@@ -5297,7 +5399,8 @@
           h('div', { class: 'hint' }, 'A mask is an object with a shape (circle, rounded rectangle). On the canvas it is only indicated by a dashed frame, on the card it is not visible. The mask opacity (opacity) determines how strongly it masks: at 50 % the target is covered (or kept) only by half.'),
           this._row('Apply mask from…', sel, masks.length ? null : h('div', { class: 'hint' }, 'No object is marked as a mask yet.')),
           M.use && M.use !== '-' ? this._row('Method of use', mode) : null,
-          M.use && !ok ? h('div', { class: 'hint', style: 'color:#b3261e' }, 'The mask is not applied: ' + maskWhy(o, this._cfg) + '. (Both objects need a width and height in px and an absolute position – a card without a grid or a group “Absolute position”.)') : null);
+          M.use && !ok ? (() => { const why = maskWhy(o, this._cfg); return h('div', { class: 'hint', style: 'color:#b3261e' }, 'The mask is not applied: ' + why + '. (Both objects need a width and height in px and an absolute position – a card without a grid or a group “Absolute position”.)',
+            !stt && /\bpx\b/.test(why) ? h('div', { style: 'margin-top:6px' }, h('button', { class: 'tb', type: 'button', title: 'Measures the objects on the canvas and writes their width, height and X / Y in px (they stop following the size of the card)', onclick: () => { const r = this._maskToPx(o); if (r) { alert(r); return; } this._changed(); this._updateStage(); this._renderSide(); } }, h('ha-icon', { icon: 'mdi:ruler' }), 'Convert to px')) : null); })() : null);
       }
       /* Select object: the field looks like a white rectangle, clicking it expands a list of options (an input_select / select entity or custom options) */
       _gaugeForm(o) {
@@ -6082,7 +6185,7 @@
         pad.addEventListener('pointerup', end); pad.addEventListener('pointercancel', end); pad.addEventListener('contextmenu', (e) => e.preventDefault());
         /* wheel = size; Ctrl + wheel = width only, Alt + wheel = height only; Shift = finer */
         /* Ctrl + wheel = zoom the view (picture and map together, around the pointer); wheel = size of the map (or of the chosen room), Alt = height only, Alt + Shift = width only, Shift = finer */
-        /* since 2026.12.359 the wheel does NOT change the size of the map any more (the size is changed with the buttons); only Ctrl + wheel zooms the view, a plain wheel scrolls the window */
+        /* since 2026.12.379 the wheel does NOT change the size of the map any more (the size is changed with the buttons); only Ctrl + wheel zooms the view, a plain wheel scrolls the window */
         pad.addEventListener('wheel', (e) => {
           if (!(e.ctrlKey || e.metaKey)) return;
           e.preventDefault();

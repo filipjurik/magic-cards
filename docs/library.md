@@ -33,7 +33,7 @@ You can also import YAML of a `layout-card` configuration.
 
 ### Security
 
-`[[[ … ]]]` templates are JavaScript that runs in your browser with access to your Home Assistant, so review a foreign template first. The import window lists templates, actions (for example `lock.unlock`), external addresses and missing embedded cards. Import with templates requires your consent. The option **Import without JS templates and actions** removes them.
+`[[[ … ]]]` templates are JavaScript that runs in your browser with access to your Home Assistant, so review a foreign template first. The import window lists templates, actions (for example `lock.unlock`), external addresses and missing embedded cards. Import with templates requires your consent. The option **Import without JS templates and actions** removes them. It also cleans the HTML of the template (with [DOMPurify](https://github.com/cure53/DOMPurify), bundled in the library file). HTML that would run code is listed and needs your consent too, and so do card state conditions written in JavaScript. The preview never runs code from a template: templates, actions and unsafe HTML are removed and embedded cards are drawn as a placeholder.
 
 ## My templates
 

@@ -19,7 +19,7 @@
  */
 (() => {
   'use strict';
-  const VERSION = '2026.12.359';
+  const VERSION = '2026.12.379';
   if (window.McdActionHelper && window.McdActionHelper.version === VERSION) return;
   const h = (tag, a, ...kids) => {
     const e = document.createElement(tag);

@@ -16,7 +16,7 @@
  */
 (() => {
   'use strict';
-  const VERSION = '2026.12.359';
+  const VERSION = '2026.12.379';
   if (window.McdTemplateHelper && window.McdTemplateHelper.version === VERSION) return;
 
   /* ───────────────────────── model ───────────────────────── */
@@ -72,7 +72,7 @@
       /* e.g. artist / track title from two attributes; an empty entity = the same entity as in step 1 */
       gen: (s) => {
         const E = s.entity ? `states[${J(s.entity)}]` : '__ent', sep = J(String(s.sep == null ? '' : s.sep));
-        return [`{ const a = ${E}?.attributes?.[${J(s.attr || '')}]; if (a !== undefined && a !== null && a !== '') v = (v === '' || v == null) ? String(a) : ${s.pos === 'before' ? `String(a) + ${sep} + String(v)` : `String(v) + ${sep} + String(a)`}; }`];
+        return [`{ const a = ${E}?.attributes?.[${J(s.attr || '')}]; if (a !== undefined && a !== null && a !== '') v = (v === '' || v == null) ? __esc(String(a)) : ${s.pos === 'before' ? `__esc(String(a)) + ${sep} + String(v)` : `String(v) + ${sep} + __esc(String(a))`}; }`];
       }
     },
     statetext: {
@@ -82,7 +82,7 @@
       /* state of another (or the same) entity; an unavailable / unknown state is left out */
       gen: (s) => {
         const E = s.entity ? `states[${J(s.entity)}]` : '__ent', sep = J(String(s.sep == null ? '' : s.sep));
-        return [`{ const a = ${E}?.state; if (a !== undefined && a !== null && a !== '' && a !== 'unavailable' && a !== 'unknown') v = (v === '' || v == null) ? String(a) : ${s.pos === 'before' ? `String(a) + ${sep} + String(v)` : `String(v) + ${sep} + String(a)`}; }`];
+        return [`{ const a = ${E}?.state; if (a !== undefined && a !== null && a !== '' && a !== 'unavailable' && a !== 'unknown') v = (v === '' || v == null) ? __esc(String(a)) : ${s.pos === 'before' ? `__esc(String(a)) + ${sep} + String(v)` : `String(v) + ${sep} + __esc(String(a))`}; }`];
       }
     },
     prefix: { label: 'add text before the value', fields: [{ k: 'text', t: 'txt', def: '', ph: 'e.g. Temperature: ' }], gen: (s) => [`v = ${J(String(s.text == null ? '' : s.text))} + v;`] },
@@ -244,7 +244,7 @@
         const op = ['eq', 'ne', 'has', 'gt', 'lt'].includes(r.op) ? r.op : 'eq', val = String(r.val == null ? '' : r.val), ent = String(r.entity).trim();
         const ors = J(val.split(',').map((x) => x.trim().toLowerCase()).filter((x) => x !== ''));
         const cmp = op === 'eq' ? `${ors}.includes(t)` : op === 'ne' ? `!${ors}.includes(t)` : op === 'has' ? `${ors}.some((x) => t.includes(x))` : op === 'gt' ? `(parseFloat(t) > ${NUM(val)})` : `(parseFloat(t) < ${NUM(val)})`;
-        L.push(`{ const e = states[${J(ent)}]; if (e) { const a = ${r.attr ? `e.attributes?.[${J(String(r.attr).trim())}]` : 'e.state'}; const t = a === undefined || a === null ? '' : String(a).trim().toLowerCase(); if (${cmp}) o.push(${J(String(r.text || ''))} || e.attributes?.friendly_name || ${J(ent)}); } }`);
+        L.push(`{ const e = states[${J(ent)}]; if (e) { const a = ${r.attr ? `e.attributes?.[${J(String(r.attr).trim())}]` : 'e.state'}; const t = a === undefined || a === null ? '' : String(a).trim().toLowerCase(); if (${cmp}) o.push(${J(String(r.text || ''))} || __esc(e.attributes?.friendly_name || ${J(ent)})); } }`);
       });
       L.push(`return o.length ? ${J(String(src.pre || ''))} + o.join(${J(String(src.sep == null ? ', ' : src.sep))}) + ${J(String(src.post || ''))} : ${J(String(src.none || ''))}; })()`);
       return L.join(' ');
@@ -254,11 +254,15 @@
       : src.kind === 'attribute' ? `${E}?.attributes?.[${J(src.attr || '')}]` : `${E}?.state`;
     const steps = (spec.steps || []).slice(0, upto == null ? undefined : upto).filter((s) => STEPS[s.type]);
     /* the simplest case: just the value → return entity?.state; */
-    if (!bool && !fb && !fbA && !steps.length && !keep) return `return ${ex};`;
-    const L = [`let v = ${ex};`];
+    /* Values of entities come from outside (a media title, a device name ...) and the result is written into HTML: < and > of such a value are escaped. Text typed into the steps stays as it is. A condition (true / false) compares the raw value. */
+    const ESC = bool ? 'const __esc = (x) => x;' : "const __esc = (x) => typeof x === 'string' ? x.replace(/</g, '&lt;').replace(/>/g, '&gt;') : Array.isArray(x) ? x.map(__esc) : x;";
+    const raw = mlt || tbk; /* several entities: each name is escaped where it is added; a tab name is typed by the user */
+    if (!bool && !fb && !fbA && !steps.length && !keep) return mlt ? `${ESC}\nreturn ${ex};` : tbk ? `return ${ex};` : `${ESC}\nreturn __esc(${ex});`;
+    const L = [ESC, `let v = ${ex};`];
     if (steps.some((x) => x.type === 'attrtext' || x.type === 'statetext' || x.type === 'imgrule')) L.push(`const __ent = ${E};`);
     const bad = src.kind === 'attribute' || sl || tbk || mlt ? "v === undefined || v === null || v === ''" : "v === undefined || v === null || v === '' || v === 'unavailable' || v === 'unknown'";
     if (keep) L.push(`{ const __e = ${E}; const __k = 'mcd-last:' + (__e ? __e.entity_id : '')${src.kind === 'attribute' ? ` + '|' + ${J(src.attr || '')}` : ''}; if (${bad}) { try { const __s = localStorage.getItem(__k); if (__s !== null) v = __s; } catch (e) { /* */ } } else { try { localStorage.setItem(__k, String(v)); } catch (e) { /* */ } } }`);
+    if (!bool && !raw) L.push('v = __esc(v);');
     /* nothing remembered yet and the entity is unavailable: show the "show:" text, or nothing at all (not the word "unavailable") */
     if (keep && src.kind !== 'attribute') L.push(`if (${bad}) return ${fb || none};`);
     if (fbA) {
@@ -387,7 +391,7 @@ textarea{width:100%;min-height:210px;font:12px/1.45 ui-monospace,Consolas,monosp
     if ((/^\d{4}-\d{2}-\d{2}/.test(s) && !isNaN(Date.parse(s))) || /^(?:\d+\s*days?,?\s*)?\d+:\d{1,2}(?::\d{1,2})?$/.test(s)) return 'time';
     return 'text';
   };
-  const STEPS_FOR = { bool: ['map', 'cond', 'prefix', 'suffix', 'casing'], list: ['prefix', 'suffix', 'map', 'cond', 'has', 'imgrule', 'casing', 'replace', 'cut'], num: ['round', 'calc', 'percent', 'dur', 'prefix', 'suffix', 'map', 'ranges', 'cond', 'has', 'imgrule'], text: ['prefix', 'suffix', 'map', 'cond', 'has', 'imgrule', 'casing', 'replace', 'cut'], time: ['time', 'prefix', 'suffix', 'map', 'cond', 'has', 'imgrule', 'replace', 'cut'] };
+  const STEPS_FOR = { bool: ['map', 'cond', 'prefix', 'suffix', 'casing'], list: ['prefix', 'suffix', 'map', 'cond', 'has', 'imgrule', 'casing', 'replace', 'cut'], num: ['round', 'calc', 'percent', 'dur', 'prefix', 'suffix', 'map', 'ranges', 'cond', 'has', 'imgrule'], text: ['round', 'calc', 'prefix', 'suffix', 'map', 'cond', 'has', 'imgrule', 'casing', 'replace', 'cut'], time: ['time', 'prefix', 'suffix', 'map', 'cond', 'has', 'imgrule', 'replace', 'cut'] };
   const TESTS_FOR = { bool: ['==', '!='], list: ['==', '!=', 'has', 'in'], num: ['>', '<', '>=', '<=', 'between', '==', '!=', 'in'], text: ['==', '!=', 'has', 'in'], time: ['tlt', 'tgt'] };
   /* when there is currently no value (a switched-off device, a timer not running…), the kind is guessed from the entity domain and the attribute name */
   const AK = {};

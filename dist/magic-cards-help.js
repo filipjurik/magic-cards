@@ -1,4 +1,4 @@
-/* magic-cards-help (v2026.12.359) – guide for Magic Cards
+/* magic-cards-help (v2026.12.379) – guide for Magic Cards
  * Loaded by the magic-cards editor only when the help is opened (it does not slow the dashboard down).
  * The same content is the source of the web manual (docs/).
  *
@@ -12,7 +12,7 @@
  * the examples stay here so that it can be turned on again.
  */
 (() => {
-  const VERSION = '2026.12.359';
+  const VERSION = '2026.12.379';
 
   /* ───────────── helpers for the examples ───────────── */
   const flexC = { display: 'flex', 'align-items': 'center', 'justify-content': 'center' };
@@ -164,6 +164,7 @@
 <li><b>The canvas stays in view</b>: the toolbar and the canvas window are pinned at the top while you scroll the settings below. Drag the lower right corner of the canvas to change its height. A zoomed canvas keeps its position when you change layers.</li>
 <li><b>+ Add setting…</b>: a newly added setting is placed at the top of the list (next to the canvas), the older ones follow below. The basic blocks keep their place. <i>Show all settings</i> uses the fixed order.</li>
 <li><b>Copy / Paste of one setting</b>: every setting (block) has a <b>Copy</b> and a <b>Paste</b> icon in its header. Copy the Glass of a Rectangle, select a Circle, add Glass with <i>+ Add setting…</i> and press Paste: the values are replaced. Paste only works in the same kind of setting, and a setting an object does not have cannot be pasted into it. Size and position are copied as well, if you copy that block.</li>
+<li><b>X (center) / Y (middle)</b> in <i>Size and position</i>: the position of the MIDDLE of the object (needs a width and height in px). <code>0</code> puts the middle on the left / top edge of the parent, <code>50%</code> in the middle of the parent. It is the same position as X (left) / Y (top), only measured from the middle.</li>
 <li><b>Numbers and texts in the fields</b> are applied when you press <b>Enter</b> or leave the field (the arrows apply at once); a click anywhere else first applies what you typed. Color palettes and sliders update the canvas while you drag; the Home Assistant preview follows when you pause.</li>
 <li><b>Quick updates</b>: a change that moves or resizes nothing (color, opacity, glass, text…) is shown in the preview without rebuilding the whole card, so animations such as a ticker keep running. Moving, resizing, adding or deleting objects update the preview as before. Home Assistant receives the latest card when you click outside the editor (Save, Cancel).</li>
 <li><b>Copy, duplicate and paste</b> keep everything as it is, including the <b>locks</b> of the objects inside a group, and the settings that were shown for the original.</li>

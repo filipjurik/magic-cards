@@ -72,6 +72,10 @@ Add them with **+ Add setting…** in the object panel.
 - **Blending with the backdrop** works for every object, also inside groups and Tabs. A container with its own background, border, shadow, opacity, transform or filter is an isolated layer.
 - All of these can also change in an object state (**While hovered**, **While pressed**, **After a click / tap**, entity states).
 
+## Liquid (Image object)
+
+Add the setting **Liquid (level from a sensor)** to an **Image** object, for example a picture of a transparent glass. The level of the liquid follows a sensor or an attribute between the minimum and the maximum. You can set the color or a gradient, the waves, the surface and draw the shape the liquid fills (**Draw / Edit shape**). In the editor the liquid stands still unless **Animate in the editor** is on.
+
 ## Groups and several objects
 
 - A new group is **Free** (X / Y). Resizing a Free group by its handles or by typed Width / Height scales everything inside; a lock on an object inside only stops moving it against the others.
