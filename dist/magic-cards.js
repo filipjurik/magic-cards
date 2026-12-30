@@ -1,5 +1,5 @@
 /*!
- * magic-cards  (v2026.12.382) – part of the Magic Cards bundle
+ * magic-cards  (v2026.12.384) – part of the Magic Cards bundle
  * WYSIWYG card designer for Home Assistant – standalone, no dependency on custom:button-card.
  *   custom:magic-cards  – the card; drawn by its own renderer <mcd2-card>
  *   visual editor             – canvas (drag / resize), object tree,
@@ -257,8 +257,11 @@
     else if (ORIGIN_RE.test(o.css['transform-origin'] || '')) delete o.css['transform-origin'];
   }
   const isObj = (v) => v && typeof v === 'object' && !Array.isArray(v);
+  /* a key or a part of a path from the configuration that would write into Object.prototype */
+  const badKey = (k) => k === '__proto__' || k === 'constructor' || k === 'prototype';
   const deepMerge = (a, b) => {
     for (const k of Object.keys(b || {})) {
+      if (badKey(k)) continue;
       if (isObj(b[k]) && isObj(a[k])) deepMerge(a[k], b[k]); else a[k] = clone(b[k]);
     }
     return a;
@@ -630,7 +633,7 @@
       return list;
     }
     const o = isObj(a) ? clone(a) : {};
-    Object.keys(d).forEach((k) => { if (d[k] && d[k].$del) delete o[k]; else o[k] = thApply(o[k], d[k]); });
+    Object.keys(d).forEach((k) => { if (badKey(k)) return; if (d[k] && d[k].$del) delete o[k]; else o[k] = thApply(o[k], d[k]); });
     return o;
   }
   /* the complete configuration for the given theme ('light' | 'dark'); without themes the configuration is returned as it is */
@@ -647,7 +650,8 @@
    * The card uses the layout with the smallest max_width that is >= the card width (no layout = the base). A layout changes only the geometry:
    * the whole grid (columns / rows / areas / gap / grid mode) and per object the position / size keys (left, top, right, bottom, width, height…) and abs. */
   const laySet = (o, p, val) => {
-    const a = p.split('.'), last = a.pop(); let v = o;
+    const a = p.split('.'); if (a.some(badKey)) return;
+    const last = a.pop(); let v = o;
     for (const k of a) { if (!isObj(v[k])) { if (val === '' || val === undefined || val === null) return; v[k] = {}; } v = v[k]; }
     if (val === '' || val === undefined || val === null) delete v[last]; else v[last] = val;
   };
@@ -7042,7 +7046,7 @@ ha-icon.arr{flex:none;display:flex;--mdc-icon-size:20px;opacity:.75;transition:t
     const loadEditor = () => {
       if (customElements.get('magic-cards-editor')) return Promise.resolve(true);
       if (edP) return edP;
-      edP = fetch(edBase + 'magic-cards-editor.js?v=2026.12.382').then((r) => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.text(); })
+      edP = fetch(edBase + 'magic-cards-editor.js?v=2026.12.384').then((r) => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.text(); })
         .then((src) => { eval(src + '\n//# sourceURL=magic-cards-editor.js'); return !!customElements.get('magic-cards-editor'); }) /* direct eval: the editor sees the whole scope of define() */
         .catch((e) => { edP = null; console.warn('[magic-cards] failed to load the editor (magic-cards-editor.js)', e); return false; });
       return edP;
@@ -8095,7 +8099,7 @@ ha-icon.arr{flex:none;display:flex;--mdc-icon-size:20px;opacity:.75;transition:t
       window.customCards.push({ type: 'magic-cards', name: 'Magic Cards', preview: true,
         description: 'WYSIWYG card designer: objects, positions, colors, states, sliders, graphs, cameras….' });
     }
-    console.info('%c MAGIC-CARDS %c 2026.12.382 ', 'color:#000;background:#42a5f5;font-weight:700', 'color:#42a5f5;background:#222');
+    console.info('%c MAGIC-CARDS %c 2026.12.384 ', 'color:#000;background:#42a5f5;font-weight:700', 'color:#42a5f5;background:#222');
   };
 
   try { define(); } catch (e) { console.error('[magic-cards] startup error:', e); }

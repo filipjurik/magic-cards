@@ -1,4 +1,4 @@
-/* magic-cards-editor (v2026.12.382) - the card editor (the magic-cards-editor element) of Magic Cards
+/* magic-cards-editor (v2026.12.384) - the card editor (the magic-cards-editor element) of Magic Cards
  * Loaded by magic-cards.js only when a card is edited (not on a dashboard): it is about half of all the code.
  * NOT a standalone script: magic-cards.js runs it with a direct eval (loadEditor), so that it sees everything defined there
  * (h, walk, clone, normalize, newObj, KIND_LABEL, McdCard, ...). Keep it in the same folder as magic-cards.js. */
@@ -2923,7 +2923,7 @@
           if (!ok) { M.dlg.replaceChildren(M.head('Template library', 'mdi:storefront-outline'), h('div', { style: 'padding:16px' }, 'The file magic-cards-library.js could not be loaded. Check that it is in the same folder as magic-cards.js.')); return; }
           M.close();
         }
-        window.MagicCardsLibrary.open(this, { h, clone, walk, isObj, normalize, mergeView, hasViews, gridOn, KIND_LABEL, thEff, cleanSvg, VERSION: '2026.12.382' }, tab || 'mine', arg || '', target || null);
+        window.MagicCardsLibrary.open(this, { h, clone, walk, isObj, normalize, mergeView, hasViews, gridOn, KIND_LABEL, thEff, cleanSvg, VERSION: '2026.12.384' }, tab || 'mine', arg || '', target || null);
       }
       _exDlg() { return this._libDlg('examples'); }
       /* library of images and icons stored on the server (integration magic_cards_assets); opts = { kind, title, onPick(url) } */
